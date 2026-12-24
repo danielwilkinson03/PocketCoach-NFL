@@ -79,9 +79,10 @@ class PositionCoachesTest {
 
     @Test
     fun greatDevelopersHelpGrowthWithoutBreakingBalance() {
-        // A veteran roster has only a handful of growing players, so average a few clubs.
-        fun gain(rating: Int) = listOf("kc", "chi", "ne", "car").map { id ->
-            val c = career(id, Role.HC, 21).also { setAll(it, rating) }
+        // A veteran roster has only a handful of growing players, so average several clubs: four alone swing by a third.
+        val clubs = listOf("kc" to 21L, "chi" to 21L, "ne" to 21L, "car" to 21L, "dal" to 23L, "nyj" to 23L, "sea" to 23L, "ten" to 23L)
+        fun gain(rating: Int) = clubs.map { (id, seed) ->
+            val c = career(id, Role.HC, seed).also { setAll(it, rating) }
             val before = c.roster.toList()
             playSeason(c)
             avgGain(before, c.roster)
@@ -90,7 +91,7 @@ class PositionCoachesTest {
         val g = gain(95)
         println("In-season gain: weak position coaches %.2f, great %.2f".format(w, g))
         assertTrue(g > w, "better coaches grow players faster")
-        // About half again as much growth (1.8 to 2.6 points here); the gap moves with the roster's mix of young players.
+        // About half again as much growth (1.2 to 1.55 points over 16 clubs); the gap moves with the roster's mix of young players.
         assertTrue(g < w * 1.5 && g - w < 0.95, "a modest edge: $g vs $w")
     }
 

@@ -47,7 +47,7 @@ class LeagueState(
 )
 
 /**
- * The 31 clubs you don't run. Each keeps its real players from year to year: they age, get paid, reach free agency,
+ * The clubs you don't run. Each keeps its real players from year to year: they age, get paid, reach free agency,
  * get drafted and get cut under the same rules as yours (see [FrontOffice] and [Draft]).
  */
 object League {
@@ -178,6 +178,7 @@ object League {
         val news = mutableListOf<String>()
         val bossNews = mutableListOf<String>()
         for (t in c.teams) {
+            if (Expansion.isNew(c, t.id)) continue
             val file = lg.clubs[t.id] ?: continue
             val f = finish[t.id] ?: continue
             file.finishes += f
@@ -268,6 +269,12 @@ object League {
         // Coaches who last do it because they're good at it.
         val skill = (hireSkill(prestige, rng) + years.coerceAtMost(8)).coerceAtMost(94)
         return ClubFile(coachName = real?.name ?: coachName(c, rng), coach = skill, coachYears = years)
+    }
+
+    /** A club joins the league with these players and a head coach in his first job there. */
+    fun foundClub(c: Career, teamId: String, players: List<Player>) {
+        ensure(c)
+        c.league.clubs[teamId] = newClub(c, teamId).also { it.players = players; it.coachYears = 0 }
     }
 
     private fun coachName(rng: Random): String {

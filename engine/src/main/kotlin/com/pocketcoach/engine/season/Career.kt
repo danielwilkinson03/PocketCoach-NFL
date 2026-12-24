@@ -354,6 +354,8 @@ class Career(
     var summerCamp: SummerCampState = SummerCampState(),
     /** Flexed games, early flights and resting starters. */
     var gameWeek: GameWeekState = GameWeekState(),
+    /** Clubs that moved or joined the league, and the expansion draft. */
+    var growth: GrowthState = GrowthState(),
     /** Super Bowl week, the Pro Bowl Games, NFL Honors night and Hall of Fame day. */
     var bigStage: BigStageState = BigStageState(),
     /** The waiver wire, holdouts and your say with the GM. */

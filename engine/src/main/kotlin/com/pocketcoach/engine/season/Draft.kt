@@ -126,10 +126,10 @@ object Draft {
     }
 
     /** Where the media expect him to go. */
-    fun projection(id: Int): String = when {
+    fun projection(c: Career, id: Int): String = when {
         id < 5 -> "Top 5"
-        id < 32 -> "1st round"
-        id < 224 -> "${GameRules.ordinal(id / 32 + 1)} round"
+        id < c.teams.size -> "1st round"
+        id < c.teams.size * ROUNDS -> "${GameRules.ordinal(id / c.teams.size + 1)} round"
         else -> "Undrafted"
     }
 
@@ -229,7 +229,8 @@ object Draft {
         val over = c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON
         val sos = c.teams.associate { it.id to TieBreakers.scheduleStrength(c, it.id) }
         return c.teams.sortedWith(
-            compareBy<TeamSeason> { if (over || c.phase == SeasonPhase.POSTSEASON) Postseason.roundReached(c, it.id) else 0 }
+            // New clubs pick first.
+            compareBy<TeamSeason> { if (Expansion.isNew(c, it.id)) 0 else 1 }.thenBy { if (over || c.phase == SeasonPhase.POSTSEASON) Postseason.roundReached(c, it.id) else 0 }
                 .thenBy { if (it.games == 0) it.strength / 200.0 else it.pct }.thenBy { sos[it.id] ?: 0.5 }.thenBy { it.id },
         ).map { it.id }.also { if (set) c.draft.order = it }
     }
@@ -350,7 +351,7 @@ object Draft {
     fun rookieDeal(c: Career, overall: Int): ContractOffer {
         val f = FrontOffice.capK(c.season + 1) / FrontOffice.CAP_2026_K.toDouble()
         val salary = ((1_080 + 12_600 * exp(-0.045 * (overall - 1))) * f).roundToInt()
-        val share = when { overall <= 32 -> 1.0; overall <= 64 -> 0.7; overall <= 100 -> 0.2; else -> 0.05 }
+        val share = when { overall <= c.teams.size -> 1.0; overall <= c.teams.size * 2 -> 0.7; overall <= 100 -> 0.2; else -> 0.05 }
         return ContractOffer(4, salary, (salary * 4 * share).roundToInt())
     }
 

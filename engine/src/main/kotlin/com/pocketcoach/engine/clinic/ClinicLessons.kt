@@ -30,6 +30,7 @@ object ClinicLessons {
             addAll(indexOf(trades) + 1, RosterLessons.all)
             addAll(indexOf(nflDraft) + 1, DraftLessons.all)
             addAll(indexOf(summerConditioning) + 1, SummerLessons.all)
+            addAll(indexOf(rulesCommittee) + 1, ExpansionLessons.all)
             addAll(indexOf(titleRace) + 1, SeasonLessons.all)
             addAll(indexOf(honors) + 1, BigStageLessons.all)
         }
@@ -1993,7 +1994,7 @@ object ClinicLessons {
 
     private val trades = ClinicLesson(
         id = "trades", chapter = ClinicChapter.CLUB, title = "Trades",
-        summary = "Swap players and draft picks with 31 other clubs.",
+        summary = "Swap players and draft picks with the other clubs.",
         pages = listOf(
             ClinicPage(
                 "Making a deal",
@@ -2880,7 +2881,7 @@ object ClinicLessons {
             ClinicPage(
                 "Rules change over time",
                 listOf(
-                    "Your career starts with the real 2026 NFL rules. Like the real league, a competition committee brings proposals to the owners' meeting in March, and 24 of the 32 clubs have to vote yes.",
+                    "Your career starts with the real 2026 NFL rules. Like the real league, a competition committee brings proposals to the owners' meeting in March, and three out of four clubs have to vote yes.",
                     "Expect something that changes the game every few seasons, not every year.",
                 ),
             ),

@@ -528,10 +528,13 @@ object SeasonEngine {
 
     /** Every club's power score, best first (record, strength, schedule, point margin): the power rankings. */
     fun powerScores(c: Career): List<Pair<TeamSeason, Double>> {
+        val underWay = c.teams.any { it.games > 0 }
         val scored = c.teams.map { t ->
             val played = t.games
             val oppStrength = c.schedule.filter { it.played && it.involves(t.id) }.map { c.ts(it.opponentOf(t.id))?.strength ?: 80 }.average().let { if (it.isNaN()) 80.0 else it }
-            val score = if (played == 0) t.strength * 1.0 + t.prestige * 0.08
+            // A new club that hasn't played yet sits below everyone who has.
+            val score = if (played == 0 && underWay) -100.0 + t.strength * 0.1
+            else if (played == 0) t.strength * 1.0 + t.prestige * 0.08
             // Early on the roster still counts for a lot; by December it's what you've done.
             else (t.pct - 0.5) * 40 * (played / (played + 3.0)) + (t.strength - 80) * 0.7 + (oppStrength - 80) * 0.5 +
                 (t.pointsFor - t.pointsAgainst) / played.toDouble() * 0.5 + Postseason.roundReached(c, t.id) * 4
@@ -595,7 +598,9 @@ object SeasonEngine {
         c.lastChampion = c.champion ?: ""
         // Every computer head coach's season goes on his record.
         RivalCoaches.reviewSeason(c)
-        c.offers = Jobs.offers(c).toMutableList()
+        // Clubs that join next season open their doors, and one may want you.
+        Expansion.foundClubs(c)
+        c.offers = (Jobs.offers(c) + listOfNotNull(Expansion.jobOffer(c))).toMutableList()
         c.offers.forEach { Contracts.terms(c, it) }
         Contracts.offerExtension(c, grade)
         // After a second season everyone knows what kind of developer a player is.
@@ -706,6 +711,7 @@ object SeasonEngine {
         PreDraft.open(c)
         // The competition committee meets in March: maybe a rule change for next season, which you can weigh in on.
         RulesCommittee.meet(c)
+        Expansion.leagueMeeting(c)
     }
 
     /** Move to the next offseason step, letting staff make any decision you skipped. */
@@ -714,6 +720,7 @@ object SeasonEngine {
         when (c.offseasonStep) {
             OffseasonStep.NONE -> {}
             OffseasonStep.RESIGN -> {
+                Expansion.finishDraft(c)
                 val gone = FrontOffice.closeReSigning(c)
                 if (gone.isNotEmpty()) c.news.add(0, "${plural(gone.size, "player")} on your roster hit free agency: " +
                     gone.take(4).joinToString { "${it.position.label} ${it.name}" } + (if (gone.size > 4) " and more." else "."))

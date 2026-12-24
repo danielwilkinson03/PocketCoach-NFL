@@ -874,7 +874,7 @@ internal fun FieldView(
     art: List<com.pocketcoach.engine.sim.ArtLine> = emptyList(),
 ) {
     val measurer = rememberTextMeasurer()
-    val logo = remember(home.id) { Logos.forTeam(home) }
+    val logo = remember(home.id, home.logo) { Logos.forTeam(home) }
     val homeColor = teamColor(home.primaryColor)
     val homeAlt = teamColor(home.secondaryColor)
     Canvas(Modifier.fillMaxSize().background(turfFor(home))) {

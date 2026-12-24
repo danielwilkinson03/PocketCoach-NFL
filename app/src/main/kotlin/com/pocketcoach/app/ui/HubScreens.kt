@@ -517,7 +517,7 @@ fun RankingsTab(c: Career, act: HubActions) {
                     Text("${if (power) t.rank else i + 1}", style = FoType.body.copy(color = if (picture && i >= 7) Fo.Faint else Fo.Text2), modifier = Modifier.weight(0.5f))
                     Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
                         TeamBadge(info, 22.dp); HGap(8.dp)
-                        Text(if (picture) info.club else "${info.club} ${info.nickname}", style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(if (picture) info.club else info.fullName, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         if (picture && i == 0) { HGap(6.dp); Text("bye", style = FoType.small.copy(color = Fo.Gold)) }
                         else if (picture && i < 4) { HGap(6.dp); Text(info.division.substringAfter(' '), style = FoType.small.copy(color = Fo.Text2)) }
                     }
@@ -832,6 +832,11 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Rulebook) }) {
             Text(com.pocketcoach.app.ui.rulebookLine(c), style = FoType.bodyStrong)
             Text("The rules your games use, the competition committee's proposals and your veto.", style = FoType.small.copy(color = Fo.Muted))
+        }
+        SectionLabel("League map")
+        PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.LeagueMap) }) {
+            Text(com.pocketcoach.engine.season.Expansion.headline(c), style = FoType.bodyStrong)
+            Text("Clubs that move, new clubs, and how often it happens.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Retirement")
         RetirementCard(vm, c)

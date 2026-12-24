@@ -161,7 +161,7 @@ object Logos {
 /** A team's logo, or its abbreviation on a team-color disc when the pack has no logo. */
 @Composable
 fun TeamBadge(info: TeamInfo, size: Dp = 40.dp) {
-    val logo = remember(info.id) { Logos.forTeam(info) }
+    val logo = remember(info.id, info.logo) { Logos.forTeam(info) }
     if (logo != null) {
         Image(logo, contentDescription = info.club, modifier = Modifier.size(size), contentScale = ContentScale.Fit)
     } else {

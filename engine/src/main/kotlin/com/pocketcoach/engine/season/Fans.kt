@@ -308,7 +308,7 @@ object Fans {
                 }
                 rank > 25 && f.lastRank in 1..25 -> {
                     move(c, -2, "Sank to No. $rank in the power rankings")
-                    fanPost(c, cast[Persona.DOOMER]!!, "No. $rank out of 32. Cool. Cool cool cool.", -1, r)
+                    fanPost(c, cast[Persona.DOOMER]!!, "No. $rank out of ${c.teams.size}. Cool. Cool cool cool.", -1, r)
                 }
             }
             f.lastRank = rank

@@ -43,6 +43,7 @@ import com.pocketcoach.engine.season.CapMoves
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.ContractOffer
 import com.pocketcoach.engine.season.Draft
+import com.pocketcoach.engine.season.Expansion
 import com.pocketcoach.engine.season.FrontOffice
 import com.pocketcoach.engine.season.GmSay
 import com.pocketcoach.engine.season.Waivers
@@ -488,7 +489,7 @@ fun ProspectLine(c: Career, p: Player, note: String? = null, onClick: () -> Unit
         Text("${p.id + 1}", style = FoType.body.copy(color = Fo.Muted), modifier = Modifier.weight(0.5f))
         Column(Modifier.weight(3f)) {
             Text("${p.spotLabel} ${p.name}" + if (starred) " ★" else "", style = FoType.bodyStrong.copy(color = if (starred) Fo.Gold else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(note ?: "${p.college} · ${Draft.projection(p.id)}", style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(note ?: "${p.college} · ${Draft.projection(c, p.id)}", style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.End) {
             Text(r.now, style = FoType.bodyStrong, maxLines = 1)
@@ -543,7 +544,7 @@ fun yourPicksLine(c: Career): String {
     val mine = Draft.yourPicks(c).filter { it.season == c.season + 1 }
     if (mine.isEmpty()) return "You have no picks in the ${c.season + 1} draft."
     val about = if (c.phase == SeasonPhase.OFFSEASON) "" else "about "
-    return "Your picks: " + mine.joinToString { "$about" + "No. ${Draft.slotOf(c, it)}" + (if (it.comp > 0) " (comp)" else if (it.from != c.userTeamId) " (from ${c.info(it.from).abbr})" else "") }.replace(", about ", ", ")
+    return "Your picks: " + mine.joinToString { "$about" + "No. ${Draft.slotOf(c, it)}" + (if (it.comp == Expansion.EXTRA_PICK) " (extra)" else if (it.comp > 0) " (comp)" else if (it.from != c.userTeamId) " (from ${c.info(it.from).abbr})" else "") }.replace(", about ", ", ")
 }
 
 /** One draft prospect: the scouting report and what to do about him. */
@@ -570,7 +571,7 @@ internal fun ProspectPage(c: Career, p: Player, act: HubActions, back: Screen) {
                 Triple("Could be", r.ceiling, Fo.Text),
             )
             Panel("Scouting report", trailing = listOf("Tape only", "One trip", "Two trips", "Fully scouted")[r.level]) {
-                KeyValueRow("Projection", Draft.projection(p.id))
+                KeyValueRow("Projection", Draft.projection(c, p.id))
                 Hairline(Fo.LineSoft)
                 KeyValueRow("Size", "${p.height / 12}'${p.height % 12}\", ${p.weight} lb")
                 Hairline(Fo.LineSoft)

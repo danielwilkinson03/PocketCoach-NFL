@@ -9,7 +9,7 @@ object Jobs {
         val rng = Random(c.worldSeed + c.season * 53L)
         val current = c.userSeason.prestige
         val rep = c.reputation
-        val pool = c.teams.filter { it.id != c.userTeamId }
+        val pool = c.teams.filter { it.id != c.userTeamId && !Expansion.isNew(c, it.id) }
         val result = mutableListOf<JobOffer>()
         if (c.fired) {
             // A fired coach always lands somewhere: weaker clubs first, then the smallest openings in the league.

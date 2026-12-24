@@ -170,7 +170,8 @@ fun App(vm: AppViewModel) {
         Screen.Facilities -> vm.career?.let { com.pocketcoach.app.ui.facilitiesBack(it) }
         is Screen.Positions -> if (s.playerId != null) Screen.Positions() else Screen.Offseason
         Screen.GeneralManager -> vm.career?.let { com.pocketcoach.app.ui.adBack(it) }
-        Screen.Rulebook -> vm.career?.let { com.pocketcoach.app.ui.rulebookBack(it) }
+        Screen.Rulebook, Screen.LeagueMap -> vm.career?.let { com.pocketcoach.app.ui.rulebookBack(it) }
+        Screen.ExpansionDraft -> Screen.Offseason
         Screen.HardKnocks -> Screen.Offseason
         is Screen.News -> s.back
         is Screen.PreviewShow -> s.back
@@ -246,6 +247,8 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         is Screen.Positions -> com.pocketcoach.app.ui.PositionChangesScreen(vm, s.playerId)
         Screen.GeneralManager -> com.pocketcoach.app.ui.GeneralManagerScreen(vm)
         Screen.Rulebook -> com.pocketcoach.app.ui.RulebookScreen(vm)
+        Screen.LeagueMap -> com.pocketcoach.app.ui.LeagueMapScreen(vm)
+        Screen.ExpansionDraft -> com.pocketcoach.app.ui.ExpansionDraftScreen(vm)
         Screen.HardKnocks -> com.pocketcoach.app.ui.HardKnocksScreen(vm)
         is Screen.News -> com.pocketcoach.app.ui.NewsScreen(vm, s.back)
         is Screen.PreviewShow -> com.pocketcoach.app.ui.PreviewShowScreen(vm, s.back)

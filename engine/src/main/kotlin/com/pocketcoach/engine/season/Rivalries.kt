@@ -28,7 +28,7 @@ class Meeting(
 class SeriesState(
     val a: String,
     val b: String,
-    val name: String,
+    var name: String,
     val trophy: String = "",
     /** Trophy shared with other clubs (Commander-in-Chief's Trophy); this pair's games count toward it. */
     val group: String = "",
@@ -258,9 +258,9 @@ object Rivalries {
                     out += "${c.info(winner).club} reclaims the ${s.trophy} from ${c.info(loser).club}."
                 }
             }
-            if (snapped >= 5) out += "${c.info(winner).club} snaps a $snapped-game losing streak to ${c.info(loser).club} in the ${s.name}."
+            if (snapped >= 5) out += "${c.info(winner).club} snaps a $snapped-game losing streak to ${c.info(loser).club} in the ${s.name.ifEmpty { "series" }}."
             else if (s.streak >= 5 && (winner == c.userTeamId || loser == c.userTeamId || isNotable(c, winner, loser))) {
-                out += "${c.info(winner).club} has now won ${s.streak} straight in the ${s.name}."
+                out += "${c.info(winner).club} has now won ${s.streak} straight in the ${s.name.ifEmpty { "series" }}."
             }
             if (s.group.isNotEmpty()) settleGroup(c, s.group)?.let { out += it }
         }

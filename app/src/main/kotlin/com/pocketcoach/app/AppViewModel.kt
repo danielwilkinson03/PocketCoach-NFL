@@ -79,6 +79,9 @@ sealed interface Screen {
     data object GeneralManager : Screen
     /** The competition committee's proposal and veto, and the rules your career's games use. */
     data object Rulebook : Screen
+    /** The league map: clubs that move, new clubs and how often it happens. */
+    data object LeagueMap : Screen
+    data object ExpansionDraft : Screen
     /** The training camp show, in a summer it follows your club. */
     data object HardKnocks : Screen
     data class News(val back: Screen = Hub()) : Screen
