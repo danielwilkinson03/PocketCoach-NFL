@@ -8,6 +8,7 @@ import com.pocketcoach.engine.sim.GameTeam
 import com.pocketcoach.engine.sim.TeamFactory
 import kotlinx.serialization.Serializable
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -205,7 +206,8 @@ object NationalStats {
         val bests = HashMap<Pair<String, Stat>, GameMark>()
         val points = HashMap<String, TeamGameMark>()
         val margins = HashMap<String, TeamGameMark>()
-        val lines = userLines(c)
+        // Season stats and records are regular-season only, like the real books (playoff games have their own box scores).
+        val lines = userLines(c).filter { it.week <= c.regularWeeks }
         val userWeeks = lines.map { it.week }.toSet()
         val totals = HashMap<String, TeamTotals>()
         // A side of one game: [pass yds, rush yds, pass TD, rush TD, INT thrown, sacks made].
@@ -248,7 +250,7 @@ object NationalStats {
         }
         // Every other game.
         for (g in c.schedule) {
-            if (!g.played) continue
+            if (!g.played || g.week > c.regularWeeks) continue
             val hs = g.homeScore!!; val aw = g.awayScore!!
             for ((id, pf, pa, opp) in listOf(Quad(g.homeId, hs, aw, g.awayId), Quad(g.awayId, aw, hs, g.homeId))) {
                 if (c.ts(id) == null) continue
@@ -418,7 +420,7 @@ object NationalStats {
 
         // Rushing: carries first, then yards by carries (faster backs gain more per carry), then touchdowns for ball carriers.
         val qbRun = when { qb.ratings.speed >= 82 -> 0.24; qb.ratings.speed >= 74 -> 0.14; else -> 0.06 }
-        val rushW = listOf<Pair<Player?, Double>>(qb to qbRun, rbs[0] to 0.5 * talent(rbs[0]), rbs.getOrNull(1) to 0.26 * talent(rbs.getOrElse(1) { rbs[0] }), null to 0.14)
+        val rushW = listOf<Pair<Player?, Double>>(qb to qbRun, rbs[0] to 0.46 * talent(rbs[0]).pow(0.75), rbs.getOrNull(1) to 0.26 * talent(rbs.getOrElse(1) { rbs[0] }), null to 0.14)
         val carries = (rushYds / 4.4).roundToInt().coerceIn(12, 48)
         val carriesBy = LinkedHashMap<Player, Int>()
         splitAmount(rng, carries, rushW) { p, n -> if (n > 0) carriesBy[p] = (carriesBy[p] ?: 0) + n }
@@ -432,8 +434,8 @@ object NationalStats {
 
         // Receiving: catches first, then yards by catches (receivers gain more per catch than backs), then touchdowns for players who caught one.
         val recW = listOf<Pair<Player?, Double>>(
-            wrs.getOrNull(0) to 0.3, wrs.getOrNull(1) to 0.2, wrs.getOrNull(2) to 0.13, te to 0.14, rbs[0] to 0.08, rbs.getOrNull(1) to 0.03,
-        ).map { (p, w) -> p to if (p == null) 0.0 else w * talent(p) } + listOf(null to 0.12)
+            wrs.getOrNull(0) to 0.25, wrs.getOrNull(1) to 0.2, wrs.getOrNull(2) to 0.13, te to 0.15, rbs[0] to 0.09, rbs.getOrNull(1) to 0.04,
+        ).map { (p, w) -> p to if (p == null) 0.0 else w * talent(p).pow(0.75) } + listOf(null to 0.14)
         val catchesBy = LinkedHashMap<Player, Int>()
         splitAmount(rng, cmp, recW) { p, n -> if (n > 0) catchesBy[p] = (catchesBy[p] ?: 0) + n }
         catchesBy.forEach { (p, n) -> add(p, Stat.REC, n) }
@@ -454,12 +456,12 @@ object NationalStats {
             d.safeties.forEachIndexed { i, p -> add(p to 0.09 * (1 - i * 0.1)) }
             d.cbs.take(2).forEachIndexed { i, p -> add(p to 0.06 * (1 - i * 0.1)) }
         }.map { (p, w) -> p to w * (0.6 + (p?.ratings?.tackling ?: 60) / 120.0) } + listOf(null to 0.12)
-        splitAmount(rng, (plays * 1.0).roundToInt(), tackleW) { p, n -> add(p, Stat.TACKLES, n) }
+        splitAmount(rng, (plays * 0.8).roundToInt(), tackleW) { p, n -> add(p, Stat.TACKLES, n) }
         val oppOl = opp?.ol?.map { it.overall }?.average() ?: 60.0
         val rushers = d.dl.map { it.ratings.passRush }.average()
         val sacks = poisson(rng, (2.4 + (rushers - oppOl) / 14.0).coerceIn(0.5, 4.5))
-        splitEvents(rng, sacks, d.dl.mapIndexed { i, p -> p as Player? to (p.ratings.passRush / 70.0).let { it * it } * (1 - i * 0.12) } +
-            d.lbs.map { it as Player? to 0.35 } + listOf<Pair<Player?, Double>>(d.safeties.firstOrNull() to 0.1)) {
+        splitEvents(rng, sacks, d.dl.mapIndexed { i, p -> p as Player? to (p.ratings.passRush / 70.0).let { it * it } * (1 - i * 0.12) } + listOf<Pair<Player?, Double>>(null to 0.6) +
+            d.lbs.map { it as Player? to 0.4 } + listOf<Pair<Player?, Double>>(d.safeties.firstOrNull() to 0.1)) {
             add(it, Stat.SACKS, 1); add(it, Stat.TACKLES, 1)
         }
         splitEvents(rng, box.ints, d.cbs.take(2).map { it as Player? to it.ratings.ballSkills / 60.0 } +

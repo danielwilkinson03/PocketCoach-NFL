@@ -465,11 +465,12 @@ object SeasonEngine {
     fun simOther(c: Career, g: ScheduledGame, rng: Random) {
         val h = c.ts(g.homeId)
         val a = c.ts(g.awayId)
-        val hOff = h?.offense ?: 50; val hDef = h?.defense ?: 50
-        val aOff = a?.offense ?: 50; val aDef = a?.defense ?: 50
+        // Points better or worse than an average club, on offense and on defense.
+        val off = unitPoints(c) { it.offense }
+        val def = unitPoints(c) { it.defense }
         val homeEdge = if (g.neutral) 0.0 else 0.9
-        var hs = snap((22.6 + (hOff - aDef) * 0.55 + homeEdge + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
-        var asc = snap((22.6 + (aOff - hDef) * 0.55 - homeEdge + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
+        var hs = snap((22.6 + off(h) - def(a) + homeEdge + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
+        var asc = snap((22.6 + off(a) - def(h) - homeEdge + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
         if (hs == asc) {
             // Overtime: about one in fifteen ends in a tie, never in the playoffs.
             if (Postseason.isPlayoffGame(g) || rng.nextInt(15) > 0) { val n = if (rng.nextInt(10) < 6) 3 else 6; if (rng.nextBoolean()) hs += n else asc += n }
@@ -477,6 +478,20 @@ object SeasonEngine {
         g.homeScore = hs
         g.awayScore = asc
     }
+
+    /**
+     * What a unit is worth in points a game against the league's average one. The gap between the best and the worst
+     * is set from the real NFL, where the usual club is about 5 or 6 points a game better or worse than average.
+     */
+    private fun unitPoints(c: Career, rating: (TeamSeason) -> Int): (TeamSeason?) -> Double {
+        val all = c.teams.map { rating(it).toDouble() }
+        val mean = all.average()
+        val sd = kotlin.math.sqrt(all.sumOf { (it - mean) * (it - mean) } / all.size)
+        val scale = (UNIT_SPREAD / sd.coerceAtLeast(1.0)).coerceAtMost(2.2)
+        return { t -> if (t == null) 0.0 else (rating(t) - mean) * scale }
+    }
+
+    private const val UNIT_SPREAD = 3.7
 
     /** Round to scores football actually produces. */
     private fun snap(p: Int): Int = when (p) {

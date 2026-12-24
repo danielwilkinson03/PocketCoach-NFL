@@ -44,20 +44,20 @@ object AiCoach {
      */
     internal fun baseConceptWeights(down: Int, dist: Int, qbFast: Boolean): MutableMap<OffConcept, Double> {
         val w = mutableMapOf(
-            OffConcept.INSIDE_RUN to 4.0, OffConcept.OUTSIDE_RUN to 2.5, OffConcept.QUICK_PASS to 1.2,
-            OffConcept.MEDIUM_PASS to 1.0, OffConcept.DEEP_SHOT to 0.45, OffConcept.SCREEN to 0.35,
+            OffConcept.INSIDE_RUN to 2.9, OffConcept.OUTSIDE_RUN to 1.75, OffConcept.QUICK_PASS to 1.6,
+            OffConcept.MEDIUM_PASS to 1.3, OffConcept.DEEP_SHOT to 0.4, OffConcept.SCREEN to 0.4,
             OffConcept.PLAY_ACTION to 0.6, OffConcept.QB_OPTION to (if (qbFast) 0.6 else 0.2),
         )
         if (down >= 2 && dist in 3..7) {
             // 2nd and medium is still a running down; 3rd and medium leans pass.
             val runCut = if (down == 2) 1.0 else 0.4
-            w[OffConcept.INSIDE_RUN] = 2.9 * runCut; w[OffConcept.OUTSIDE_RUN] = 1.6 * runCut
+            w[OffConcept.INSIDE_RUN] = 2.5 * runCut; w[OffConcept.OUTSIDE_RUN] = 1.4 * runCut
             w[OffConcept.QB_OPTION] = w.getValue(OffConcept.QB_OPTION) * (runCut + 0.2)
             if (down >= 3) { w[OffConcept.QUICK_PASS] = 1.8; w[OffConcept.MEDIUM_PASS] = 1.4; w[OffConcept.PLAY_ACTION] = 0.3 }
         }
         if (dist >= 8 && down >= 2) {
             val third = down >= 3
-            w[OffConcept.INSIDE_RUN] = if (third) 0.35 else 1.8; w[OffConcept.OUTSIDE_RUN] = if (third) 0.2 else 1.0
+            w[OffConcept.INSIDE_RUN] = if (third) 0.3 else 1.5; w[OffConcept.OUTSIDE_RUN] = if (third) 0.15 else 0.8
             w[OffConcept.QB_OPTION] = w.getValue(OffConcept.QB_OPTION) * (if (third) 0.4 else 0.8)
             w[OffConcept.MEDIUM_PASS] = 1.8; w[OffConcept.DEEP_SHOT] = if (third) 0.7 else 0.8; w[OffConcept.SCREEN] = 0.6
             if (third) w[OffConcept.PLAY_ACTION] = 0.2

@@ -14,6 +14,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -44,7 +45,7 @@ object DataPackLoader {
     private val rivalryCache by lazy { text("rivalries.json")?.let { json.decodeFromString(PackRivalries.serializer(), it) } }
     private val coachCache by lazy { text("coaches.json")?.let { json.decodeFromString(PackCoaches.serializer(), it).coaches }.orEmpty().associateBy { it.team } }
     private val collegeCache by lazy {
-        text("colleges.json")?.let { t -> json.parseToJsonElement(t).jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.int } }.orEmpty()
+        text("colleges.json")?.let { t -> json.parseToJsonElement(t).jsonObject.getValue("colleges").jsonArray.map { it.jsonArray[0].jsonPrimitive.content to it.jsonArray[1].jsonPrimitive.int } }.orEmpty()
     }
 
     fun load(): DataPack = packCache

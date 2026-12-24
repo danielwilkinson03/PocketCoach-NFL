@@ -7,13 +7,11 @@ import kotlin.random.Random
  * quarterback, a sloppy week of practice, a hot hand). Rolled once per game from the game's seed, before kickoff,
  * and the same for the whole game: it never looks at the score, so it cannot stage a comeback or a collapse.
  *
- * Without it, the gap between ratings decided games more tightly than real college football: 17-35 point underdogs
- * won about half as often as real ones (Phil Steele's records of every FBS line since 1997). [SPREAD] is set so the
- * spread of final margins around the expected margin matches the real ~15 points.
+ * Without it, the gap between ratings decided games more tightly than the real NFL, where any team can win on a
+ * given Sunday. [SPREAD] is set so final margins average about 11 points, as they really do.
  */
 object DayForm {
-    /** Standard deviation of a team's form, in play-edge units (a halftime "fire them up" speech is worth up to 0.3).
-     * At 0.28 final margins sit 15.4 points around the expected margin (real FBS 15.35) over 6,000 simulated games.. */
+    /** Standard deviation of a team's form, in play-edge units (a halftime "fire them up" speech is worth up to 0.3). */
     const val SPREAD = 0.28
     /** Most a team can be off its normal level either way. */
     const val CAP = 0.5

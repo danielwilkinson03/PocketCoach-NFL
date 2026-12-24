@@ -465,7 +465,7 @@ object FrontOffice {
                 val starter = League.at(file.players, p.position).indexOfFirst { it.id == p.id } < RosterGen.startersAt(p.position)
                 val a = ask(c, p, id, own = true)
                 val room = spaceK(c, id) - 9_000
-                val keep = if (starter) 0.72 else if (p.overall >= 66) 0.4 else 0.2
+                val keep = (if (starter) 0.7 else if (p.overall >= 66) 0.4 else 0.2) + League.smarts(c, id) * 0.09
                 val deal = when {
                     a.salaryK <= room && rng.nextDouble() < keep -> a
                     starter && tag && p.overall >= 86 && tagPriceK(c, p) <= room && rng.nextDouble() < 0.5 -> { tag = false; tagPriceK(c, p).let { ContractOffer(1, it, it) } }
@@ -555,9 +555,10 @@ object FrontOffice {
                     val better = p.overall > (League.at(f.players, p.position).getOrNull(RosterGen.startersAt(p.position) - 1)?.overall ?: 0)
                     n > 0 && (better || n >= 5) && spaceK(c, id) - 8_000 >= price * discount * 0.9
                 }
-                .sortedByDescending { it.third + rng.nextDouble() * 6 }.take(4)
+                .map { it to it.third + rng.nextDouble() * 6 }.sortedByDescending { it.second }.take(4).map { it.first }
                 .map { (id, f, _) ->
-                    val pay = maxOf(minimumK(p, year), (price * discount * (0.88 + rng.nextDouble() * 0.24)).roundToInt() / 50 * 50)
+                    // Badly run clubs overpay, and it catches up with them.
+                    val pay = maxOf(minimumK(p, year), (price * discount * (0.93 - League.smarts(c, id) * 0.09 + rng.nextDouble() * 0.24)).roundToInt() / 50 * 50)
                     val offer = ContractOffer(ask.years, pay, fairGuaranteeK(p, pay, ask.years))
                     Bid(id, offer, appeal(p, ask, offer) + extras(id, p.overall > (League.at(f.players, p.position).getOrNull(RosterGen.startersAt(p.position) - 1)?.overall ?: 0)))
                 }.toMutableList()
@@ -620,7 +621,27 @@ object FrontOffice {
         }
         for ((pos, n) in RosterGen.rosterShape) while (out.count { it.position == pos } < n) sign(pos)
         while (out.size < ROSTER_LIMIT) sign(RosterGen.rosterTarget.maxBy { (pos, n) -> n - out.count { it.position == pos } }.key)
-        file.players = out
+        // A specialist signed on top of a full roster pushes the last man off it.
+        val kept = League.bestRoster(out).toMutableList()
+        out.filter { p -> kept.none { it.id == p.id } }.forEach { pool += unsigned(it, id) }
+        // All 53 deals count from here on: a club still over the cap swaps its worst values for minimum players.
+        val year = c.season + 1
+        fun charge() = kept.sumOf { it.salaryK } + (c.office.deadK[id] ?: 0)
+        val limit = capK(year) + (c.office.carryK[id] ?: 0)
+        var guard = 0
+        while (charge() > limit && guard++ < 25) {
+            val cut = kept.filter { cutSavingsK(it) > 1_500 && it.position != Position.QB }
+                .maxByOrNull { cutSavingsK(it) / 1000.0 - (League.keepValue(it) - 60) * 0.35 } ?: break
+            kept.remove(cut)
+            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + cut.guaranteedK
+            pool += unsigned(cut, id)
+            if (cut.overall >= 82) wire(c, "${c.info(id).club} released ${cut.position.label} ${cut.name} to get under the cap.")
+            val cheap = pool.filter { it.position == cut.position && it.id != cut.id }.maxByOrNull { League.keepValue(it) }
+                ?: RosterGen.player(c.league.nextId++, cut.position, rng.nextInt(56, 64), rng, 24, 1, RosterGen.college(rng))
+            pool.remove(cheap)
+            kept += cheap.copy(salaryK = minimumK(cheap, year), contractEnd = year, guaranteedK = 0)
+        }
+        file.players = kept
         c.league.freeAgents = pool
     }
 

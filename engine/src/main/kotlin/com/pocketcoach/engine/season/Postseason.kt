@@ -131,6 +131,7 @@ object Postseason {
             title?.winnerId()?.let {
                 c.champion = it
                 c.news.add(0, "${c.info(it).fullName} win ${title.label}!")
+                Honors.superBowlMvp(c, title)
             }
             c.phase = SeasonPhase.REVIEW
             return

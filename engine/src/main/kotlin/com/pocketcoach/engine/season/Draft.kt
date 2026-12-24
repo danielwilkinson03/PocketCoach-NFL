@@ -78,19 +78,19 @@ object Draft {
         val deep = RosterGen.gauss(rng) * 0.8
         val list = slots.mapIndexed { i, pos ->
             // Later on this is where he stands; camp adds a little before his first game.
-            val talent = (59 + 20 * exp(-0.0105 * i) + deep + RosterGen.gauss(rng) * 2.2).roundToInt().coerceIn(50, 88)
+            val talent = (58 + 20 * exp(-0.0105 * i) + deep + RosterGen.gauss(rng) * 2.2).roundToInt().coerceIn(50, 88)
             // Quarterbacks take longer to get there.
             val now = if (pos == Position.QB) talent - 3 else talent
             val age = if (rng.nextInt(100) < 35) 20 else if (rng.nextInt(100) < 75) 21 else 22
             val p = RosterGen.withOverall(RosterGen.player(i, pos, now, rng, age, -1, RosterGen.college(rng)), now)
-            val room = (13 - i / 45.0 + RosterGen.gauss(rng) * 4.5 + (if (pos == Position.QB) 3 else 0)).roundToInt().coerceIn(1, 24)
+            val room = (10 - i / 40.0 + RosterGen.gauss(rng) * 4.5 + (if (pos == Position.QB) 3 else 0)).roundToInt().coerceIn(1, 24)
             p.copy(potential = (p.overall + room).coerceAtMost(99), spot = spotFor(pos, i, rng))
         } + listOf(Position.K, Position.K, Position.P, Position.P).mapIndexed { i, pos ->
             val t = rng.nextInt(68, 80)
             RosterGen.withOverall(RosterGen.player(1000 + i, pos, t, rng, 22, -1, RosterGen.college(rng)), t).let { it.copy(potential = (it.overall + rng.nextInt(2, 10)).coerceAtMost(97)) }
         }
         // The consensus board is good but never perfect: that's where busts and steals come from.
-        val ordered = list.sortedByDescending { trueGrade(it) + RosterGen.gauss(rng) * 3.0 }
+        val ordered = list.map { it to trueGrade(it) + RosterGen.gauss(rng) * 3.0 }.sortedByDescending { it.second }.map { it.first }
         val old = c.draft
         c.draft = DraftState(season = c.season + 1, prospects = ordered.mapIndexed { i, p -> p.copy(id = i) }, points = weeklyPoints(c)).also { it.past += old.past.take(60) }
     }
@@ -177,7 +177,7 @@ object Draft {
         val lvl = level(c, id)
         val rng = Random(RosterGen.mix(c.worldSeed + state(c).season, id * 31L))
         // The first look can be off in either direction, but the truth is always inside the range.
-        val wide = when (lvl) { 0 -> 12; 1 -> 7; 2 -> 3; else -> 0 }
+        val wide = when (lvl) { 0 -> 12; 1 -> 7; 2 -> 3; else -> 0 }.let { (it * (2 - PositionCoaches.scoutingFactor(c, p.position))).roundToInt() }
         val offA = rng.nextDouble(); val offB = rng.nextDouble()
         val low = (p.overall - (wide * offA).roundToInt()).coerceAtLeast(40)
         val cw = (wide * 1.3).roundToInt()
@@ -307,10 +307,12 @@ object Draft {
         // Set at quarterback: nobody spends an early pick on another.
         val qb = League.at(roster, Position.QB).firstOrNull()
         val rng = Random(RosterGen.mix(c.worldSeed + s.season, (s.selections.size + 1) * 977L))
+        // How far off a club's board is: the best front offices barely miss.
+        val eye = if (mine) 1.6 else (3.6 - League.smarts(c, team) * 1.6).coerceIn(0.6, 7.0)
         return s.prospects.indices.asSequence().filter { it !in gone }.take(28).maxByOrNull { i ->
             val p = s.prospects[i]
             val drafted = s.selections.count { it.teamId == team && s.prospects[it.prospect].position == p.position }
-            var v = trueGrade(p) + RosterGen.gauss(rng) * 1.6 + (needs[p.position] ?: 0.0).coerceAtMost(16.0) * 0.28 - drafted * 3.0
+            var v = trueGrade(p) + RosterGen.gauss(rng) * eye + (needs[p.position] ?: 0.0).coerceAtMost(16.0) * 0.28 - drafted * 3.0
             if (p.position == Position.QB && qb != null && qb.overall >= 80 && qb.age <= 33) v -= if (pick.round <= 3) 14 else 5
             if ((p.position == Position.K || p.position == Position.P) && (League.at(roster, p.position).firstOrNull()?.overall ?: 0) >= 75) v -= 20
             if (mine) {
@@ -377,7 +379,7 @@ object Draft {
         val rng = Random(c.worldSeed * 91 + c.season)
         val left = s.prospects.indices.filter { it !in gone }.map { s.prospects[it].copy(id = c.league.nextId++) }.toMutableList()
         // Forty of the best stay on the board for you to call first; computer clubs fill out their camps with the rest.
-        val open = left.sortedByDescending { trueGrade(it) + RosterGen.gauss(rng) * 3 }.take(40)
+        val open = left.map { it to trueGrade(it) + RosterGen.gauss(rng) * 3 }.sortedByDescending { it.second }.take(40).map { it.first }
         for (p in left.filter { it !in open }) {
             val club = c.league.clubs.entries.filter { it.key != c.userTeamId && it.value.players.size < FrontOffice.CAMP_LIMIT }.maxByOrNull { FrontOffice.need(it.value.players, p.position) + rng.nextDouble() * 6 } ?: continue
             club.value.players = club.value.players + p.copy(salaryK = FrontOffice.minimumK(p, c.season + 1), contractEnd = c.season + 3)

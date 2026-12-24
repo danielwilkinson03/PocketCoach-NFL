@@ -2089,7 +2089,7 @@ class GameSim(val setup: GameSetup) {
                 prepareSnap()
                 val tempo = AiCoach.tempo(this)
                 if (clockRunning) {
-                    runOffPreSnap(when (tempo) { Tempo.HURRY -> 13; Tempo.NORMAL -> 31; Tempo.MILK -> playClockSeconds - SNAP_AT })
+                    runOffPreSnap(when (tempo) { Tempo.HURRY -> 13; Tempo.NORMAL -> 34; Tempo.MILK -> playClockSeconds - SNAP_AT })
                     if (clock <= 0) {
                         clockRunning = false
                         clearPrepared()

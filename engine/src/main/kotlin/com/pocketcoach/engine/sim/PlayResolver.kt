@@ -630,12 +630,12 @@ class PlayResolver(
         // A safety rolled over their best receiver is one fewer man against the run.
         val doubleCost = if (MatchupAdjustment.DOUBLE_TOP_RECEIVER in ctx.defense.liveMatchups) 0.35 else 0.0
         val mean = (if (shortYardage) (if (ctx.tushPush) 2.0 else 1.5) + 0.5 * trench + 0.3 * edge
-        else 4.8 + 1.1 * (edge + shadeBonus) + 0.85 * trench + 0.6 * skillGap + doubleCost) - RZ_RUN * shortField(ctx)
+        else 4.15 + 1.1 * (edge + shadeBonus) + 0.85 * trench + 0.6 * skillGap + doubleCost) - RZ_RUN * shortField(ctx)
         var yards = (mean + gauss() * (if (shortYardage) 1.4 else spread)).roundToInt()
         val tflP = (if (rd.scheme == RunScheme.OUTSIDE) 0.08 else 0.055) - 0.02 * trench - 0.02 * edge
         if (!shortYardage && chance(tflP)) yards = -rng.nextInt(1, 4)
         val safetySpeed = def.filter { it.label == "S" }.map { it.player.ratings.speed }.average()
-        val breakP = (0.04 + 0.02 * (edge + shadeBonus) + soft((cr.speed - safetySpeed) / 350.0 + (cr.elusiveness - tackleD) / 450.0, 0.04) + 0.01 * skillGap +
+        val breakP = (0.032 + 0.02 * (edge + shadeBonus) + soft((cr.speed - safetySpeed) / 350.0 + (cr.elusiveness - tackleD) / 450.0, 0.04) + 0.01 * skillGap +
             (if (rd.scheme == RunScheme.OUTSIDE) 0.01 else 0.0)).coerceIn(0.005, 0.18) * ctx.conditions.footing
         val broke = !shortYardage && yards > 3 && chance(breakP)
         if (broke) yards += 8 + (rng.nextDouble() * rng.nextDouble() * 70).toInt()
@@ -1116,10 +1116,10 @@ class PlayResolver(
         val handsEdge = soft((recvCatch - cvr.ballSkills) * 0.0015, 0.025)
         val baseP = when {
             screen -> 0.8
-            depth < 6 -> 0.66
-            depth < 15 -> 0.52
-            depth < 25 -> 0.38
-            else -> 0.30
+            depth < 6 -> 0.72
+            depth < 15 -> 0.57
+            depth < 25 -> 0.39
+            else -> 0.29
         }
         val trickP = if (tr == null) 0.0 else if (tr.sniffed) -0.08 else 0.06 * (tr.bite - 0.3)
         // Defenders who've seen this exact play all day jump the route.
@@ -1161,11 +1161,11 @@ class PlayResolver(
             val dc = ctx.defCall
             var yac = when {
                 screen -> 4.0 + gauss() * 5 + (if (dc == DefCall.BLITZ) 9.0 else 0.0) + (if (dc == DefCall.RUN_STUFF) -2.0 else 0.0)
-                depth < 6 -> 3.5 + gauss() * 3
-                depth < 15 -> 3.8 + gauss() * 3.5
-                else -> 4.0 + gauss() * 8
+                depth < 6 -> 2.1 + gauss() * 3
+                depth < 15 -> 2.1 + gauss() * 3.2
+                else -> 1.8 + gauss() * 6
             } + soft((rr.elusiveness + rr.speed - cover.player.ratings.tackling - cover.player.ratings.speed) / 25.0, 1.5)
-            if (chance(0.05 + pick.open * 0.02 + (rr.speed - 80) / 400.0)) yac += 10 + rng.nextDouble() * rng.nextDouble() * 60
+            if (chance(0.035 + pick.open * 0.02 + (rr.speed - 86) / 500.0)) yac += 10 + rng.nextDouble() * rng.nextDouble() * 60
             if (!dp.man && depth >= 15) yac -= 2
             var total = (depth + yac.coerceAtLeast(0.0) * ctx.conditions.footing).roundToInt()
             // Hook and ladder: the catcher pitches to a teammate running past him.
@@ -1942,29 +1942,28 @@ class PlayResolver(
         /** How much passRush a doubled rusher loses (a guard sliding over plus a chip from the back). */
         const val DOUBLED_RUSH = 9
         /** Sack chance once the rush gets home before the throw (NFL teams are sacked on about 6% of dropbacks). */
-        const val SACK_BASE = 0.19
+        const val SACK_BASE = 0.215
         const val SACK_MIN = 0.08
-        const val SACK_MAX = 0.30
+        const val SACK_MAX = 0.33
         /** Seconds before a quick hot route is thrown. */
         const val HOT_TIME = 1.7
         /** Catches a receiver gets before the defense starts keying on him, open-ness off per catch after that, and its cap. */
-        const val KEY_FREE_CATCHES = 2
-        const val KEY_PER_CATCH = 0.15
-        const val KEY_MAX = 1.0
+        const val KEY_FREE_CATCHES = 1
+        const val KEY_PER_CATCH = 0.2
+        const val KEY_MAX = 1.4
         /**
          * How much a quarterback's eyes lean toward his better players, per 10 overall points above the average of
          * the receivers on the play: offenses are built to get their best receiver the ball.
          */
-        const val TALENT_PREF = 0.4
+        const val TALENT_PREF = 0.08
         /** How far inside the end line (the back of the end zone) a route runner stays. */
         const val ROUTE_END_LINE_GAP = 1.0f
         private val SETTLE_ROUTES = setOf("Hitch", "Stick", "Curl", "Comeback", "Sit")
         /**
          * The short field near the goal line (see [shortField]), at its fullest: a run's average gain drops this many
-         * yards and a throw's completion chance this much. Set so about 62% of red zone trips end in a touchdown and
-         * 84% score, like real FBS (2024: 62.1% and 83.9%); before, the sim scored touchdowns on about 70%.
+         * yards and a throw's completion chance this much. Set so scoring lands near the real NFL's 23 points a team.
          */
-        const val RZ_RUN = 2.0
-        const val RZ_COMP = 0.24
+        const val RZ_RUN = 2.2
+        const val RZ_COMP = 0.33
     }
 }

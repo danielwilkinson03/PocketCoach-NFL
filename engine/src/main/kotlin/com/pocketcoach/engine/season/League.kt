@@ -103,6 +103,16 @@ object League {
     fun keepValue(p: Player): Double = p.overall + (if (p.exp <= 2) (p.potential - p.overall).coerceAtLeast(0) * 0.35 else 0.0) +
         (if (p.draftPick in 1..100 && p.exp <= 1) 4 else 0)
 
+    /**
+     * How well a computer club is run upstairs, about -2 (a mess) to +2 (a model club): how it drafts, spends and
+     * develops. A new front office comes in every five years or so, which is how dynasties and droughts begin and end.
+     */
+    fun smarts(c: Career, teamId: String): Double {
+        val h = teamId.hashCode().toLong()
+        val era = (c.season + Math.floorMod(h, 5L)) / 5
+        return RosterGen.gauss(Random(RosterGen.mix(c.worldSeed xor h, era * 311L))).coerceIn(-2.0, 2.0)
+    }
+
     fun club(c: Career, teamId: String): ClubFile? = ensure(c).clubs[teamId]
 
     /** The head coach's skill at a computer club. */
@@ -286,6 +296,7 @@ object League {
             if (id == c.userTeamId) continue
             file.players = file.players.filter { p ->
                 val gone = retires(c, p)
+                if (gone) Honors.playerRetired(c, id, p)?.let { line -> if (p.overall >= 85) out += 200 to line }
                 if (gone && p.overall >= 80) out += p.overall to "${c.info(id).club} ${p.position.label} ${p.name} retired at ${p.age} after ${plural(p.exp + 1, "season")}."
                 !gone
             }
@@ -301,10 +312,12 @@ object League {
     fun advance(c: Career) {
         val lg = ensure(c)
         val pool = mutableListOf<Player>()
+        // Good staffs make players better, bad ones waste them: measured against the rest of the league, so it evens out overall.
+        val typical = lg.clubs.filterKeys { it != c.userTeamId }.values.map { it.coach }.average()
         for ((id, file) in lg.clubs) {
             if (id == c.userTeamId) continue
             val rng = Random(RosterGen.mix(c.worldSeed xor id.hashCode().toLong(), c.season * 2_003L + 17))
-            val dev = (file.coach - 66) / 22.0
+            val dev = (file.coach - typical) / 11.0 - 0.35 + smarts(c, id) * 0.9
             // This season's growth counts first, then the offseason's.
             val now = roster(c, id, Development.weeksFor(c, id)).zip(file.players) { a, b -> b.copy(ratings = a.ratings) }
             val grown = (if (now.size == file.players.size) now else file.players).map { grow(it, dev, rng) }

@@ -224,6 +224,8 @@ object Aging {
         val room = (p.potential - p.overall).coerceAtLeast(0)
         val past = p.age + 1 - declineAge(p.position)
         if (past >= 0) return -(rng.nextInt(0, 3) + past / 2).coerceAtMost(7)
+        // Some years a player just stalls.
+        if (rng.nextInt(100) < 25) return 0
         val base = when (p.devTrait) {
             DevTrait.NORMAL -> 2; DevTrait.FAST -> 3; DevTrait.ELITE -> 4
             DevTrait.LATE_BLOOMER -> if (p.exp >= 2) 4 else 1

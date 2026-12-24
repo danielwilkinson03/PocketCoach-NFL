@@ -444,7 +444,7 @@ object Honors {
         if (votes.isNotEmpty()) result.awards += AwardResult(Award.MVP, votes.first().who, votes.take(5).map { it.who })
         val rookies = rookieKeys(c)
         // The offensive award usually goes to a back or a receiver: voters save quarterbacks for MVP.
-        award(Award.OPOY, byScore({ !isDefense(it.pos) }) { positionScore(c, it) * (if (it.pos == Position.QB) 0.82 else 1.0) })
+        award(Award.OPOY, byScore({ !isDefense(it.pos) && !(it.pos == Position.QB && it.key == result.awards.firstOrNull()?.winner?.key) }) { positionScore(c, it) * (if (it.pos == Position.QB) 0.82 else 1.0) })
         award(Award.DPOY, byScore({ isDefense(it.pos) }) { defenseScore(c, it) })
         award(Award.OROY, byScore({ it.key in rookies && !isDefense(it.pos) }) { prod(it) * (if (it.pos == Position.QB) 1.0 else 0.95) + it.ovr * 0.5 })
         award(Award.DROY, byScore({ it.key in rookies && isDefense(it.pos) }) { defenseScore(c, it) })
