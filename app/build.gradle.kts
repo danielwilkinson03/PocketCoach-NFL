@@ -18,8 +18,8 @@ android {
         targetSdk = 35
         // Every build from GitHub Actions gets a higher versionCode than the one before it (100 + the run number),
         // so the phone always sees a new APK as an update of the installed one. Local builds stay at 3.
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.let { 100 + it } ?: 3
-        versionName = "0.3.0"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.let { 100 + it } ?: 4
+        versionName = "0.4.0"
     }
 
     // The fixed debug key. CI decodes the DEBUG_KEYSTORE_B64 repository secret to a file and passes its path in
