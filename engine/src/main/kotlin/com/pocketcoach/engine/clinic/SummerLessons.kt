@@ -31,7 +31,7 @@ object SummerLessons {
             ClinicPage(
                 "The players on the bubble",
                 listOf(
-                    "When the starters come out, the second string plays, and the third string gets the 4th quarter. Give a player a longer look and he goes in first.",
+                    "When the starters come out, the second string plays, and each quarter after that goes deeper down the bench. Give a player a longer look and he goes in first.",
                     "Every player gets a grade. After ${com.pocketcoach.engine.season.Preseason.REVEAL_SNAPS} snaps you learn how fast he develops, and the best young players get a little better. The cut list shows how each one did.",
                 ),
             ),

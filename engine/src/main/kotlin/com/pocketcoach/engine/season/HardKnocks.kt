@@ -159,7 +159,7 @@ object HardKnocks {
         val scenes = mutableListOf("The gates open, and there are cameras on every field.")
         member(c, s, CastRole.STAR)?.let { scenes += "${it.position.label} ${it.name} arrives first and heads straight for the weight room." }
         member(c, s, CastRole.ROOKIE)?.let { scenes += "Rookie ${it.lastName}${if (it.college.isNotEmpty()) " (${it.college})" else ""} has to sing in front of the whole team. It does not go well." }
-        member(c, s, CastRole.LONG_SHOT)?.let { scenes += "${it.position.label} ${it.name} calls home: \"I just need one good night.\"" }
+        member(c, s, CastRole.LONG_SHOT)?.let { scenes += "${it.spotLabel} ${it.name} calls home: \"I just need one good night.\"" }
         air(c, s, "Camp opens", scenes)
     }
 

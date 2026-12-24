@@ -166,6 +166,7 @@ class FrontOfficeScreenshotTest {
         SeasonEngine.advanceOffseason(c)
         SeasonEngine.advanceOffseason(c)
         SeasonEngine.advanceOffseason(c)
+        SeasonEngine.advanceOffseason(c)
         shot("cuts") { CutsStep(c, act, 0) {} }
     }
 

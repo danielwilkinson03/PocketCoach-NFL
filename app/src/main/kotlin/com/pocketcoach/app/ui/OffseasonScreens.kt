@@ -189,15 +189,7 @@ fun OffseasonScreen(vm: AppViewModel) {
     val v = vm.version
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("${c.season + 1} offseason: ${c.offseasonStep.label}", onBack = null, subtitle = capLine(c), right = { SmallButton("News") { vm.go(Screen.News(Screen.Offseason)) } })
-        // Calendar strip.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf(
-                OffseasonStep.RESIGN to "Re-sign", OffseasonStep.FREE_AGENCY to "Market", OffseasonStep.DRAFT to "Draft",
-                OffseasonStep.SUMMER to "Summer", OffseasonStep.CAMP to "Camp", OffseasonStep.CUTS to "Cuts",
-            ).forEach { (s, label) ->
-                MiniChip((if (s.ordinal < c.offseasonStep.ordinal) "✓ " else "") + label, s == c.offseasonStep, Modifier.weight(1f)) {}
-            }
-        }
+        OffseasonStrip(c.offseasonStep)
         if (c.offseasonStep != OffseasonStep.NONE) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SmallButton("Front office" + if (c.office.incoming != null) " (trade offer)" else "", selected = c.office.incoming != null) {
@@ -213,6 +205,7 @@ fun OffseasonScreen(vm: AppViewModel) {
                 SmallButton("Competition committee") { vm.go(Screen.Rulebook) }
             }
         }
+        HardKnocksBar(c) { vm.go(Screen.HardKnocks) }
         val act = vm.hubActions()
         when (c.offseasonStep) {
             OffseasonStep.RESIGN -> ReSignStep(c, act, v, toDraft = { vm.simToDraft() }) { vm.offseasonNext() }
@@ -220,6 +213,7 @@ fun OffseasonScreen(vm: AppViewModel) {
             OffseasonStep.DRAFT -> DraftStep(c, act, v) { vm.offseasonNext() }
             OffseasonStep.SUMMER -> SummerStep(vm, c)
             OffseasonStep.CAMP -> CampStep(vm, c)
+            OffseasonStep.PRESEASON -> PreseasonStep(vm, c)
             OffseasonStep.CUTS -> CutsStep(c, act, v) { vm.offseasonNext() }
             OffseasonStep.NONE -> Box(Modifier.weight(1f)) { BigButton("Back to the season", Modifier.fillMaxWidth().padding(14.dp)) { vm.go(Screen.Hub()) } }
         }
@@ -451,6 +445,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.CutsStep(c: Career, 
                 Column(Modifier.weight(2.6f)) {
                     Text(p.name, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${p.overall} now, ${p.potential} at his best · ${p.classLabel.lowercase()} · ${FrontOffice.cutSavingsK(p).let { k -> if (k < 0) "costs ${FrontOffice.money(-k)}" else "saves ${FrontOffice.money(k)}" }}", style = FoType.small, maxLines = 2)
+                    com.pocketcoach.engine.season.Preseason.cutLine(c, p.id)?.let { Text(it, style = FoType.small.copy(color = Fo.Muted)) }
                 }
                 SmallButton("Cut", enabled = FrontOffice.ownsPosition(c.role, p.position)) { act.update { msg = FrontOffice.release(it, p.id) ?: "${p.name} was released." } }
             }
@@ -511,7 +506,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.CampStep(vm: AppViewM
         SectionLabel("Retirement")
         RetirementCard(vm, c)
         SectionLabel("Next")
-        Text("After camp you cut the roster to 53. Battle winners start ahead of the player they beat.", style = FoType.small.copy(color = Fo.Muted))
+        Text("After camp come three preseason games, then the cut to 53. Battle winners start ahead of the player they beat.", style = FoType.small.copy(color = Fo.Muted))
     }
     Box(Modifier.padding(14.dp)) {
         BigButton(if (camp.played) "Break camp" else "Let the staff run the scrimmage and break camp", Modifier.fillMaxWidth(), gold = true) { vm.offseasonNext(focus) }

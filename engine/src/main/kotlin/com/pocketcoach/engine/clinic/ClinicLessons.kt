@@ -2687,6 +2687,7 @@ object ClinicLessons {
                     "NFL Draft" to "Seven rounds, then undrafted players.",
                     "Summer conditioning" to "Pick a strength focus for each position group.",
                     "Training camp" to "Pick a growth focus and settle position battles.",
+                    "Preseason" to "Three games that decide the last roster spots.",
                     "Cut to 53" to "The final roster and the practice squad.",
                 )),
             ),

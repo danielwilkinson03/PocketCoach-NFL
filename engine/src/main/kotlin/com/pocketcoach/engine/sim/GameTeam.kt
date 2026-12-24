@@ -129,9 +129,9 @@ class GameTeam(
     /** Starters are resting (a blowout, the automatic rule): the next men up on the depth chart play instead. Kickers stay. */
     var resting: Boolean = false
 
-    /** Preseason only: how long the starters play. Then the second string plays, and the third string gets the 4th quarter. */
+    /** Preseason only: how long the starters play. Then the second string plays a quarter, and every quarter after goes deeper down the bench. */
     var starterPlan: StarterPlan = StarterPlan.QUARTER
-    /** Which string plays while the starters rest: 1 = the second, 2 = the third. */
+    /** How deep the bench is right now while the starters rest: 1 = the second string, 2 = the third, 3 = the rest. */
     private var restString: Int = 1
 
     /** Preseason: who should be out there in [quarter]. Returns the change to announce, or null. */
@@ -142,13 +142,14 @@ class GameTeam(
             StarterPlan.QUARTER -> quarter > 1
             StarterPlan.HALF -> quarter > 2
         }
-        val string = if (quarter >= 4) 2 else 1
+        val from = when (starterPlan) { StarterPlan.SIT, StarterPlan.SERIES -> 1; StarterPlan.QUARTER -> 2; StarterPlan.HALF -> 3 }
+        val string = (quarter - from + 1).coerceIn(1, 3)
         val was = resting to restString
         resting = sit
         restString = string
         return when {
             sit && !was.first -> "${info.abbr}'s starters are done for the day."
-            sit && string != was.second -> "${info.abbr} sends in the third string."
+            sit && string != was.second -> "${info.abbr} goes deeper down the bench."
             else -> null
         }
     }

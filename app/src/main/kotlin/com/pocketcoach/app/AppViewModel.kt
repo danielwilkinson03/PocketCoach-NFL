@@ -76,6 +76,8 @@ sealed interface Screen {
     data object GeneralManager : Screen
     /** The competition committee's proposal and veto, and the rules your career's games use. */
     data object Rulebook : Screen
+    /** The training camp show, in a summer it follows your club. */
+    data object HardKnocks : Screen
     data class News(val back: Screen = Hub()) : Screen
     data class PreviewShow(val back: Screen = Hub()) : Screen
     data class Fans(val back: Screen = Hub()) : Screen
@@ -196,6 +198,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Set while the open game is this offseason's camp scrimmage (your own team split into two squads). */
     var campGame by mutableStateOf(false)
         private set
+
+    /** The [campGame] on screen is a preseason game, not the camp scrimmage. */
+    val preseasonGame: Boolean get() = campGame && game?.setup?.preseason == true
 
     /** Plays from exhibitions and the camp scrimmage can't be starred into the career's highlights. */
     val noHighlights: Boolean get() = exhibition != null || campGame
@@ -497,7 +502,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             loaded = c
             if (c != null && c.retired == null) {
                 com.pocketcoach.engine.season.Atmosphere.announce(c)
-                camp = CampGame.resume(c)
+                camp = CampGame.resume(c) ?: com.pocketcoach.engine.season.Preseason.resume(c)
                 if (camp == null) resumed = SeasonEngine.resumeLiveGame(c)
             }
         }, then = {
@@ -688,9 +693,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Game
     }
 
+    /** Play, watch or quick-sim the next preseason game. */
+    fun startPreseasonGame(mode: PlayMode, watch: Boolean) = guarded {
+        if (screen != Screen.Offseason) return@guarded
+        val c = career ?: return@guarded
+        val (off, def) = CampGame.calls(c, watch)
+        exhibition = null
+        if (mode == PlayMode.QUICK_SIM) {
+            var sim: GameSim? = null
+            runSlow("Simulating the preseason game", work = {
+                sim = com.pocketcoach.engine.season.Preseason.start(c, mode, off, def)?.also {
+                    it.simToEnd()
+                    com.pocketcoach.engine.season.Preseason.record(c, it)
+                }
+            }, then = {
+                sim?.let { game = it; campGame = true; savedAfterSlow(); screen = Screen.PostGame }
+            })
+            return@guarded
+        }
+        game = com.pocketcoach.engine.season.Preseason.start(c, mode, off, def) ?: return@guarded
+        campGame = true
+        recordGame(force = true)
+        screen = Screen.Game
+    }
+
     /** Leave the camp scrimmage unfinished: it can be started again, or the staff run it when camp ends. */
     fun quitCampGame() {
-        update { CampGame.abandon(it) }
+        val preseason = preseasonGame
+        update { if (preseason) com.pocketcoach.engine.season.Preseason.abandon(it) else CampGame.abandon(it) }
         campGame = false
         game = null
         screen = Screen.Offseason
@@ -698,7 +728,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun finishCampGame() {
         val sim = game ?: return
-        update { CampGame.finish(it, sim) }
+        update { if (sim.setup.preseason) com.pocketcoach.engine.season.Preseason.finishGame(it, sim) else CampGame.finish(it, sim) }
         campGame = false
         game = null
         screen = Screen.Offseason
@@ -720,7 +750,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val c = career ?: return
-        if (campGame) CampGame.record(c, sim) else SeasonEngine.recordLiveGame(c, sim)
+        if (sim.setup.preseason) com.pocketcoach.engine.season.Preseason.record(c, sim) else if (campGame) CampGame.record(c, sim) else SeasonEngine.recordLiveGame(c, sim)
         version++
         unsavedGameInputs++
         if (force || unsavedGameInputs >= GAME_SAVE_EVERY) saveGameNow()

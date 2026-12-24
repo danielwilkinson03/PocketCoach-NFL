@@ -727,7 +727,7 @@ fun GameScreen(vm: AppViewModel) {
                 onFullGame = { sim.changeMode(PlayMode.FULL); vm.recordGame(); paused = false; refreshPending() },
                 onSimRest = { paused = false; vm.simRestOfGame() },
                 onQuit = if (vm.exhibition != null) ({ paused = false; vm.quitExhibition() }) else if (vm.campGame) ({ paused = false; vm.quitCampGame() }) else null,
-                quitLabel = if (vm.campGame) "Leave the camp scrimmage" else "Quit to menu",
+                quitLabel = if (vm.preseasonGame) "Leave the preseason game" else if (vm.campGame) "Leave the camp scrimmage" else "Quit to menu",
                 onDepth = { depthStart = null; depthOpen = true },
             )
             if (depthOpen) {
