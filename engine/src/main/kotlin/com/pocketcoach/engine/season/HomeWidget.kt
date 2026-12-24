@@ -89,6 +89,7 @@ object HomeWidget {
                 put(WidgetStat.NEXT_GAME, "$live$where $oppRank${opp.club}", hint)
             }
             c.offseasonStep != OffseasonStep.NONE -> put(WidgetStat.NEXT_GAME, "Offseason", c.offseasonStep.label)
+            BigStage.isWeek(c) -> put(WidgetStat.NEXT_GAME, "Super Bowl week", "Your season is over")
             c.phase == SeasonPhase.POSTSEASON -> put(WidgetStat.NEXT_GAME, "Season over", "")
             c.phase == SeasonPhase.REVIEW -> put(WidgetStat.NEXT_GAME, "Season complete", "Season review")
             else -> put(WidgetStat.NEXT_GAME, "Bye week", "")

@@ -493,10 +493,8 @@ object Honors {
         for (a in done.awards) if (!a.award.coach) credit(c, a.winner, "${c.season} ${a.award.label}", major = true, mvp = a.award == Award.MVP)
         for (s in allPro) credit(c, s.who, "${c.season} All-Pro (${ordinal(s.team)} team)", aa = s.team)
         for (ch in conferences) for (s in ch.team) credit(c, s.who, "${c.season} Pro Bowl", proBowl = true)
-        val mvp = done.awards.firstOrNull { it.award == Award.MVP }?.winner
-        if (mvp != null) c.news.add(0, "${Award.MVP.label}: ${mvp.name} (${mvp.pos}, ${c.info(mvp.teamId).club}) wins the league's top award.")
-        val ours = done.awards.filter { it.winner.teamId == c.userTeamId && it.award != Award.MVP }
-        if (ours.isNotEmpty()) c.news.add(0, "Awards: " + ours.joinToString("; ") { "${it.winner.name} wins the ${it.award.label}" } + ".")
+        // The award winners stay secret until NFL Honors; the All-Pro and Pro Bowl teams are out now.
+        HonorsNight.announceFinalists(c)
         val aa = allPro.count { it.who.teamId == c.userTeamId }
         if (aa > 0) c.news.add(0, "$aa of your players made All-Pro (${allPro.count { it.who.teamId == c.userTeamId && it.team == 1 }} on the first team).")
         val bowlers = conferences.sumOf { ch -> ch.team.count { it.who.teamId == c.userTeamId } }
@@ -883,8 +881,13 @@ object Honors {
      * The Pro Football Hall of Fame's real rule: a player waits five full seasons after his last game
      * ([HonorsState.hallWait]). Up to 6 players a year.
      */
+    /** Vote in the coming class (at NFL Honors, or at the season review if the show never ran) and tell the user. */
+    internal fun electHallClass(c: Career) = hallOfFameClass(c, c.season + 1).forEach { c.news.add(0, it) }
+
     private fun hallOfFameClass(c: Career, classOf: Int): List<String> {
         val st = state(c)
+        // Already introduced at NFL Honors.
+        if (st.hall.any { it.classOf == classOf }) return emptyList()
         val eligible = st.legacies.filter { it.done && !it.hallOfFame && classOf - it.finalSeason > st.hallWait }
         val picked = eligible.map { it to hallScore(it) }
             .filter { it.second >= HALL_BAR }.sortedByDescending { it.second }.take(6).map { it.first }

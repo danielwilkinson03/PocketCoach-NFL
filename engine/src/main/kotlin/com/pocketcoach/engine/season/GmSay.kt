@@ -91,7 +91,7 @@ object GmSay {
         val back = theirs.maxOfOrNull { it.overall } ?: 0
         when (GeneralManagers.state(c).gm.style) {
             GmStyle.WIN_NOW -> if (best != null && best.overall >= 80 && back < best.overall - 3) out += 40.0 to "${best.name} helps us win now. I'm not trading him for the future."
-            GmStyle.BUILDER -> if (picks(t.sendPicks).any { it.round == 1 }) out += 34.0 to "We build through the draft. I don't like giving up a first-round pick."
+            GmStyle.BUILDER -> if (picks(t.sendPicks).any { it.round == 1 } && picks(t.getPicks).none { it.round == 1 }) out += 34.0 to "We build through the draft. I don't like giving up a first-round pick."
             GmStyle.BUDGET_HAWK -> (theirs.sumOf { it.salaryK } - mine.sumOf { it.salaryK }).let { if (it > 8_000) out += (30.0 + (it - 8_000) / 1_000.0) to "That adds ${FrontOffice.money(it)} a year to the payroll." }
             GmStyle.SHOWMAN -> if (best != null && best.overall >= 86 && back < best.overall - 2) out += 42.0 to "Fans buy tickets to see ${best.name}."
             GmStyle.SPOTLIGHT -> if (best != null && best.overall >= 86 && back < best.overall - 2) out += 38.0 to "${best.name} puts us on national television."

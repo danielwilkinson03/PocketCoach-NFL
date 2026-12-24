@@ -141,7 +141,7 @@ class RosterMovesTest {
         SeasonEngine.advanceOffseason(c)
         assertTrue(him().overall <= camp, "no camp, no growth"); assertEquals(p.age + 1, him().age)
         assertNotNull(FrontOffice.fromReserve(c, p.id))
-        SeasonEngine.advanceOffseason(c)
+        while (c.offseasonStep != OffseasonStep.NONE) SeasonEngine.advanceOffseason(c)
         assertEquals(53, FrontOffice.active(c).size)
         assertTrue(him().holdingOut)
         val back = reload(c)
@@ -185,6 +185,31 @@ class RosterMovesTest {
         assertNull(FrontOffice.release(c, r.id))
         assertTrue(Holdouts.open(c).isEmpty())
         assertFalse(c.league.freeAgents.last().holdingOut)
+    }
+
+    @Test
+    fun restructuredBonusMoneyStaysOnTheCap() {
+        val c = offseasonAt(OffseasonStep.CAMP)
+        c.office.deadK.clear(); c.office.carryK[c.userTeamId] = 90_000
+        c.moves.holdouts = HoldoutState()
+        val p = star(c)
+        c.roster.replaceAll { if (it.id == p.id) it.copy(prorateK = 500, bonusLeftK = 1_500) else it }
+        val h = Holdouts.begin(c, c.roster.first { it.id == p.id }, 80)
+        assertEquals("He's holding out for a new contract", CapMoves.restructureProblem(c, c.roster.first { it.id == p.id }))
+        assertTrue(Holdouts.pay(c, p.id, ContractOffer(1, h.ask.salaryK, h.ask.guaranteedK)).contains("shorter"))
+        assertTrue(Holdouts.pay(c, p.id, h.ask).startsWith("Deal"))
+        val him = c.roster.first { it.id == p.id }
+        assertEquals(h.ask.salaryK + 500, him.capHitK); assertEquals(1_500, him.bonusLeftK)
+
+        // A claimed player's guarantee moves to his new club; the bonus he was already paid does not.
+        val d = career()
+        val kid = young(d).copy(guaranteedK = 700, prorateK = 300, bonusLeftK = 900)
+        d.roster.replaceAll { if (it.id == kid.id) kid else it }
+        val dead = d.office.deadK[d.userTeamId] ?: 0
+        assertNull(FrontOffice.release(d, kid.id))
+        assertEquals(dead + 1_600, d.office.deadK[d.userTeamId])
+        assertEquals(700, d.moves.waivers.entries.last().chargedK)
+        assertEquals(0, d.league.freeAgents.last().bonusLeftK)
     }
 
     @Test

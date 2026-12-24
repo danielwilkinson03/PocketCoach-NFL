@@ -55,7 +55,7 @@ object WeekPlanner {
     fun projectedEnergy(c: Career, p: Player): Int {
         val load = if (p.id in c.prep.rested) 0 else weekLoad(c, p.position.group)
         val carry = (100 - p.energy) * 0.3
-        return (106 - load - carry).toInt().coerceIn(40, 100)
+        return (106 - load - carry + TravelRest.userEnergy(c)).toInt().coerceIn(40, 100)
     }
 
     fun teamEnergy(c: Career): Int = PositionGroup.entries.map { projectedEnergy(c, it) }.average().toInt()
@@ -154,6 +154,9 @@ object WeekPlanner {
 
     const val MAX_PLAN_POINTS = 3
 
+    /** Game plan points you may pick this week (the Super Bowl's extra week can add one). */
+    fun maxPlanPoints(c: Career) = MAX_PLAN_POINTS + SuperBowlWeek.extraPlanPoints(c)
+
     /** Where team chemistry settles when nothing is pushing it: the middle of the "OK" band. */
     const val CHEMISTRY_MIDDLE = 55
     /** Share of the distance from the middle that team chemistry gives back each week. */
@@ -174,7 +177,7 @@ object WeekPlanner {
     }
 
     fun staffGamePlan(c: Career) {
-        val picks = scoutingReport(c).map { it.point }.distinct().take(MAX_PLAN_POINTS)
+        val picks = scoutingReport(c).map { it.point }.distinct().take(TravelRest.planKeys(c))
         c.prep.gamePlan = picks.ifEmpty { planOptions(c.role).take(2) }.toMutableSet()
         c.prep.planSet = true
     }
@@ -339,17 +342,19 @@ object WeekPlanner {
     // ---------- after the game ----------
 
     /** After the user's game: fatigue, game injuries, morale. Returns the players injured in this game. */
-    fun afterGame(c: Career, sim: GameSim, won: Boolean): Set<Int> {
+    fun afterGame(c: Career, sim: GameSim, won: Boolean, satOut: Set<Int> = emptySet()): Set<Int> {
         val hurt = mutableSetOf<Int>()
         val rng = Random(c.worldSeed + c.season * 7L + c.week * 3L)
         // Who suited up: healthy players and the questionable ones cleared to play.
         val playedHurt = c.roster.filter { Injuries.canPlayHurt(it) && Injuries.playsThisWeek(c, it) }.map { it.id }.toSet()
-        val starterIds = Position.entries.flatMap { pos -> ordered(c, pos).filter { (!it.injured || it.id in playedHurt) && !it.suspended && !it.reserve }.take(RosterGen.startersAt(pos)) }.map { it.id }.toSet()
+        val starterIds = Position.entries.flatMap { pos -> ordered(c, pos).filter { (!it.injured || it.id in playedHurt) && !it.suspended && !it.reserve && it.id !in satOut }.take(RosterGen.startersAt(pos)) }.map { it.id }.toSet()
         // Games with in-game injuries: the injuries are the ones that happened on the field.
         val fieldInjuries = sim.setup.injuries
         val injuries = mutableListOf<String>()
         val injuryFactor = Facilities.gameInjuryFactor(c)
         c.roster = c.roster.map { p ->
+            // Rested for the playoffs: no wear, and he keeps his place in the lineup.
+            if (p.id in satOut) return@map p
             val starter = p.id in starterIds
             // A two-way player who starts on both sides plays twice the snaps: more wear, more injury risk.
             val bothWays = starter && p.twoWay != null && ordered(c, p.twoWay).filter { !it.injured }.take(RosterGen.startersAt(p.twoWay)).any { it.id == p.id } &&

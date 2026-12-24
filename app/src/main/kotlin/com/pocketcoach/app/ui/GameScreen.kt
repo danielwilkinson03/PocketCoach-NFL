@@ -727,7 +727,7 @@ fun GameScreen(vm: AppViewModel) {
                 onFullGame = { sim.changeMode(PlayMode.FULL); vm.recordGame(); paused = false; refreshPending() },
                 onSimRest = { paused = false; vm.simRestOfGame() },
                 onQuit = if (vm.exhibition != null) ({ paused = false; vm.quitExhibition() }) else if (vm.campGame) ({ paused = false; vm.quitCampGame() }) else null,
-                quitLabel = if (vm.campGame) "Leave the camp scrimmage" else "Quit to menu",
+                quitLabel = if (vm.preseasonGame) "Leave the preseason game" else if (vm.campGame) "Leave the camp scrimmage" else "Quit to menu",
                 onDepth = { depthStart = null; depthOpen = true },
             )
             if (depthOpen) {
@@ -1181,7 +1181,10 @@ internal fun HalftimeOverlay(
             }
         }
         Text(form.speech.blurb, style = PcType.small)
-        if (form.speech == HalftimeSpeech.FIX) {
+        // The Super Bowl's long halftime leaves time to fix one thing after any speech.
+        val long = sim.setup.longHalftime
+        if (long && form.speech != HalftimeSpeech.FIX) SectionLabel("Long halftime: also fix one thing")
+        if (form.speech == HalftimeSpeech.FIX || long) {
             Gap(6.dp)
             FixTarget.entries.filter { it.side in scope }.forEach { t ->
                 SmallButton(t.label, Modifier.fillMaxWidth().padding(vertical = 3.dp), selected = form.fix == t) { form.fix = t }
@@ -1198,13 +1201,13 @@ internal fun HalftimeOverlay(
             Text(form.defStyle.blurb, style = PcType.small)
         }
         Text("Styles steer your staff's calls whenever you aren't calling that side (and on quiet snaps in Key moments).", style = PcType.small)
-        SectionLabel("Adjustments (up to 3)")
+        SectionLabel("Adjustments (up to ${sim.planPointsAtHalf})")
         Text("What did you see in the first half? Adjust the game plan.", style = PcType.small)
         Gap(6.dp)
         GamePlanPoint.entries.forEach { gp ->
             val on = gp in plan
             SmallButton(gp.label, Modifier.fillMaxWidth().padding(vertical = 3.dp), selected = on) {
-                if (on) plan.remove(gp) else if (plan.size < 3) plan.add(gp)
+                if (on) plan.remove(gp) else if (plan.size < sim.planPointsAtHalf) plan.add(gp)
             }
         }
         if (mySides.isNotEmpty()) {
@@ -1225,7 +1228,7 @@ internal fun HalftimeOverlay(
             // Once only: a second tap (or coming back from a pause) never applies the changes again.
             if (!form.applied) {
                 form.applied = true
-                onApply(form.off, form.def, plan.toSet(), matchups.toSet(), HalftimeChoices(form.speech, form.fix.takeIf { form.speech == HalftimeSpeech.FIX }, form.offStyle, form.defStyle))
+                onApply(form.off, form.def, plan.toSet(), matchups.toSet(), HalftimeChoices(form.speech, form.fix.takeIf { form.speech == HalftimeSpeech.FIX || sim.setup.longHalftime }, form.offStyle, form.defStyle))
                 val said = sim.userSpeech
                 if (said == null || form.speech == HalftimeSpeech.NONE) onDone() else form.result = said.text
             }

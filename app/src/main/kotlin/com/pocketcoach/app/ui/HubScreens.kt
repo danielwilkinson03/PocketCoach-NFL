@@ -101,6 +101,7 @@ private fun sectionOf(tab: HubTab) = if (tab == HubTab.RANKINGS) HubTab.SCHEDULE
 fun HubShell(c: Career, tab: HubTab, act: HubActions, version: Int, content: @Composable () -> Unit) {
     val game = c.userGameThisWeek()
     val weekLabel = when {
+        com.pocketcoach.engine.season.BigStage.isWeek(c) -> "Super Bowl week"
         c.phase == SeasonPhase.POSTSEASON -> "Playoffs"
         else -> "Week ${c.week}"
     }
@@ -148,6 +149,7 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
         act.vm?.let { PressCard(it, c) }
         HandshakeCard(c)
         IncomingTradeCard(c, act)
+        SuperBowlWeekCard(c, act, version)
         if (game != null) {
             val oppId = game.opponentOf(c.userTeamId)
             val opp = c.info(oppId)
@@ -208,10 +210,12 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
                 ForecastLine(wx, crowd, userHome = home, neutral = game.neutral, gate = gate)
                 BigGameBanner(c, game, act.vm?.version ?: 0, act.vm?.let { vm -> { block: (Career) -> Unit -> vm.update(block) } })
             }
+            RestStartersPanel(c, act)
+            RestTravelPanel(c, act)
             RivalryCountdownCard(c, version, act)
             PrepPanel(c, act)
             act.vm?.let { SimAheadButtons(it, c) }
-        } else {
+        } else if (!com.pocketcoach.engine.season.BigStage.isWeek(c)) {
             Panel("This week") {
                 Column(Modifier.padding(12.dp)) {
                     Text(when {
@@ -372,6 +376,7 @@ private fun todoTarget(t: com.pocketcoach.engine.season.TodoTarget): Screen = wh
     com.pocketcoach.engine.season.TodoTarget.DEPTH_CHART -> Screen.DepthChart
     com.pocketcoach.engine.season.TodoTarget.LOCKER_ROOM -> Screen.LockerRoom
     com.pocketcoach.engine.season.TodoTarget.INJURY_REPORT -> Screen.InjuryReport()
+    com.pocketcoach.engine.season.TodoTarget.REST_STARTERS -> Screen.RestStarters
     com.pocketcoach.engine.season.TodoTarget.OPPONENT_FILM -> Screen.OpponentFilm
 }
 
@@ -450,7 +455,7 @@ fun ScheduleTab(c: Career, act: HubActions) {
                         Column {
                             val r = c.ts(oppId)?.rank ?: 0
                             Text((if (g.neutral) "vs " else if (home) "vs " else "at ") + (if (r in 1..5) "No. $r " else "") + opp.club, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val tag = listOf(g.rivalry, g.label, bigGameTag(c, g), g.date.takeIf { it.isNotBlank() }?.let { prettyDate(it) } ?: "").filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                            val tag = listOf(g.rivalry, g.label, bigGameTag(c, g), flexTag(c, g), g.date.takeIf { it.isNotBlank() }?.let { prettyDate(it) } ?: "").filter { it.isNotBlank() }.distinct().joinToString(" · ")
                             if (tag.isNotBlank()) Text(tag, style = FoType.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -665,6 +670,7 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
                     }
                 }
             }
+            FifthYearPanel(c, vm.hubActions(), only = p)
             ContractPanel(c, p, vm.hubActions())
             PlayerFilmPanel(c, p)
             Panel("Profile") {
@@ -713,7 +719,7 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
             if (legacy != null && (legacy.honors.isNotEmpty() || legacy.totals.any { it > 0 })) {
                 SectionLabel("Honors and career")
                 PcCard(Modifier.fillMaxWidth()) {
-                    legacy.honors.forEach { Text(it, style = FoType.small.copy(color = Fo.Gold)) }
+                    legacy.honors.filter { h -> Award.entries.none { a -> h == "${c.season} ${a.label}" } || !com.pocketcoach.engine.season.HonorsNight.sealed(c) }.forEach { Text(it, style = FoType.small.copy(color = Fo.Gold)) }
                     com.pocketcoach.engine.season.Stat.RECORDS.filter { legacy.totals[it.ordinal] > 0 }.forEach { s ->
                         KeyValue("Career ${s.label.lowercase()}", "%,d".format(legacy.totals[s.ordinal]))
                     }
@@ -791,7 +797,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         SectionLabel("Awards & history")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Honors()) }) {
             val last = com.pocketcoach.engine.season.Honors.state(c).seasons.lastOrNull()
-            val mvp = last?.awards?.firstOrNull { it.award == com.pocketcoach.engine.season.Award.MVP }?.winner
+            val mvp = last?.let { com.pocketcoach.engine.season.HonorsNight.public(c, it) }?.firstOrNull { it.award == com.pocketcoach.engine.season.Award.MVP }?.winner
             Text(if (mvp != null && last != null) "${last.season} ${Award.MVP.short}: ${mvp.name}, ${c.info(mvp.teamId).club}" else "${Award.MVP.short} watch, league stats and awards night", style = FoType.bodyStrong)
             Text("Awards, league stats, club, conference and league record books, Ring of Honor and the Hall of Fame.", style = FoType.small.copy(color = Fo.Muted))
         }

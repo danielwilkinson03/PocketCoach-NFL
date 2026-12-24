@@ -153,13 +153,13 @@ object Waivers {
             val out = file.players.filter { it.position == p.position }.minByOrNull { League.keepValue(it) } ?: file.players.minBy { League.keepValue(it) }
             // He takes the other man's place in the list, so nobody else's week changes (see [Injuries.computerReport]).
             file.players = file.players.map { if (it.id == out.id) claimed else it }
-            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + out.guaranteedK
+            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + out.deadMoneyK
             c.league.freeAgents = c.league.freeAgents + FrontOffice.unsigned(out, id)
         } else file.players = file.players + claimed
         refund(c, e)
     }
 
-    /** The claiming club takes over the guarantee, so it comes off the old club's cap. */
+    /** The claiming club takes over the guarantee, so it comes off the old club's cap. Restructured bonus money stays. */
     private fun refund(c: Career, e: WaiverEntry) {
         if (e.chargedK > 0) c.office.deadK[e.from] = ((c.office.deadK[e.from] ?: 0) - e.chargedK).coerceAtLeast(0)
     }
@@ -208,7 +208,7 @@ object Waivers {
                 }
                 break
             }
-            if (winner != null && (p.overall >= 68 || winner == c.userTeamId)) FrontOffice.note(c, "${c.info(winner).club} claimed ${name(p)} off waivers from ${c.info(e.from).club}.")
+            if (winner != null && (p.overall >= 68 || winner == c.userTeamId)) FrontOffice.wire(c, "${c.info(winner).club} claimed ${name(p)} off waivers from ${c.info(e.from).club}.")
         }
         // Whoever is left has cleared waivers and can sign anywhere.
         s.entries.removeAll(batch)
@@ -242,7 +242,7 @@ object Waivers {
         val price = FrontOffice.minimumK(next, c.season)
         if (next.overall < out.overall - 12 || price > FrontOffice.spaceK(c, id) + FrontOffice.cutSavingsK(out)) return
         file.players = file.players.map { if (it.id == out.id) next.copy(salaryK = price, contractEnd = c.season, guaranteedK = 0) else it }
-        c.office.deadK[id] = (c.office.deadK[id] ?: 0) + out.guaranteedK
+        c.office.deadK[id] = (c.office.deadK[id] ?: 0) + out.deadMoneyK
         c.league.freeAgents = c.league.freeAgents.filter { it.id != next.id } + FrontOffice.unsigned(out, id)
         put(c, out, out.id, id, out.guaranteedK)
     }

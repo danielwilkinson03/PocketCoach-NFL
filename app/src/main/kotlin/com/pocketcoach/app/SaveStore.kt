@@ -263,6 +263,10 @@ class RetiredStore(context: Context) {
         return id
     }
 
+    /** Rewrite a stored yearbook (your Hall of Fame speech was added). */
+    fun saveYearbook(id: String, yb: com.pocketcoach.engine.season.Yearbook): Boolean =
+        meta(id).exists() && write(book(id), com.pocketcoach.engine.season.Retirement.encode(yb))
+
     fun yearbook(id: String): com.pocketcoach.engine.season.Yearbook? =
         runCatching { com.pocketcoach.engine.season.Retirement.decode(book(id).readText()) }.getOrNull()
             ?: runCatching { SaveCodec.decode(career(id).readText()).retired }.getOrNull()

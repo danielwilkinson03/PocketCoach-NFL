@@ -17,8 +17,12 @@ import kotlin.random.Random
 
 /** A draft pick: whose it was first, and who owns it now. */
 @Serializable
-class DraftPick(val season: Int, val round: Int, val from: String, var owner: String) {
-    val key get() = "$season-$round-$from"
+class DraftPick(
+    val season: Int, val round: Int, val from: String, var owner: String,
+    /** A compensatory pick: its place among that year's (0 = a normal pick). They come at the end of a round. */
+    val comp: Int = 0,
+) {
+    val key get() = "$season-$round-$from" + if (comp > 0) "-c$comp" else ""
 }
 
 /** A contract on the table: length, yearly cap cost and guaranteed money (thousands of dollars). */
@@ -54,6 +58,14 @@ class OfficeState(
     val hungUp: MutableSet<String> = mutableSetOf(),
     /** Players let go or traded after training camp: they are a year older already, so the new season doesn't age them again. */
     val aged: MutableSet<Int> = mutableSetOf(),
+    /** Bonus money of players who retired, charged when the next league year opens. */
+    val nextDeadK: MutableMap<String, Int> = mutableMapOf(),
+    /** Free agents on the market because their contract ran out (not cut): losing one counts toward a compensatory pick. */
+    val unrestricted: MutableSet<Int> = mutableSetOf(),
+    /** This spring's signings that count in the compensatory pick formula. */
+    val moves: MutableList<FreeAgentMove> = mutableListOf(),
+    /** Your players whose fifth-year option you turned down this offseason. */
+    val optionsDeclined: MutableSet<Int> = mutableSetOf(),
 )
 
 /** A trade: what you send and what you get. Picks are by [DraftPick.key]; players by id (theirs from [LeagueState]). */
@@ -105,7 +117,7 @@ object FrontOffice {
     /** Cap charges in the current league year: the roster (only the 51 biggest deals in the offseason), the practice squad and dead money. */
     fun payrollK(c: Career, teamId: String): Int {
         val year = leagueYear(c)
-        val deals = rosterOf(c, teamId).filter { it.contractEnd >= year }.map { it.salaryK }.sortedDescending()
+        val deals = rosterOf(c, teamId).filter { it.contractEnd >= year }.map { it.capHitK }.sortedDescending()
         val counted = if (c.phase == SeasonPhase.OFFSEASON) deals.take(51) else deals
         val squad = if (teamId == c.userTeamId && c.phase != SeasonPhase.OFFSEASON) c.office.practiceSquad.size * SQUAD_PAY_K else 0
         return counted.sum() + squad + (c.office.deadK[teamId] ?: 0)
@@ -191,21 +203,19 @@ object FrontOffice {
         Role.DC -> pos.side == Side.DEFENSE
     }
 
-    /** A line for the league's transaction wire. */
-    fun note(c: Career, line: String) = wire(c, line)
-
-    private fun wire(c: Career, line: String) {
+    internal fun wire(c: Career, line: String) {
         c.office.wire.add(0, line)
         while (c.office.wire.size > 80) c.office.wire.removeAt(c.office.wire.lastIndex)
     }
 
-    fun unsigned(p: Player, from: String = p.formerClub) = p.copy(formerClub = from, salaryK = 0, contractEnd = 0, guaranteedK = 0, energy = 100, startStreak = 0, morale = Morale.NEUTRAL, reserve = false, reserveGames = 0)
+    fun unsigned(p: Player, from: String = p.formerClub) = p.copy(formerClub = from, salaryK = 0, contractEnd = 0, guaranteedK = 0, energy = 100, startStreak = 0, morale = Morale.NEUTRAL, reserve = false, reserveGames = 0,
+        prorateK = 0, bonusLeftK = 0, reliefK = 0, optionK = 0)
 
     fun signed(c: Career, p: Player, o: ContractOffer) =
-        p.copy(salaryK = o.salaryK, contractEnd = leagueYear(c) + o.years - 1, guaranteedK = o.guaranteedK)
+        p.copy(salaryK = o.salaryK, contractEnd = leagueYear(c) + o.years - 1, guaranteedK = o.guaranteedK, prorateK = 0, bonusLeftK = 0, reliefK = 0, optionK = 0)
 
     /** Training camp is over, so your own players have already had this offseason's birthday. */
-    private fun campOver(c: Career) = c.phase == SeasonPhase.OFFSEASON && c.offseasonStep == OffseasonStep.CUTS
+    private fun campOver(c: Career) = c.phase == SeasonPhase.OFFSEASON && (c.offseasonStep == OffseasonStep.PRESEASON || c.offseasonStep == OffseasonStep.CUTS)
 
     /** A player arriving after camp has his birthday (and his offseason's growth or decline) as he walks in. */
     private fun caughtUp(c: Career, p: Player): Player =
@@ -232,8 +242,8 @@ object FrontOffice {
 
     fun rosterLimit(c: Career): Int = if (c.phase == SeasonPhase.OFFSEASON) CAMP_LIMIT else ROSTER_LIMIT
 
-    /** Cap room gained by letting [p] go (his salary less the guaranteed money that stays on the books). */
-    fun cutSavingsK(p: Player): Int = p.salaryK - p.guaranteedK
+    /** Cap room gained by letting [p] go (his cap hit less the guaranteed and bonus money that stays on the books). */
+    fun cutSavingsK(p: Player): Int = p.capHitK - p.deadMoneyK
 
     /** Release a player. Returns the reason you can't, or null when he's gone. */
     fun release(c: Career, id: Int): String? {
@@ -244,7 +254,7 @@ object FrontOffice {
         return null
     }
 
-    /** Released for his conduct: his guaranteed money is void, so nothing stays on the cap. */
+    /** Released for his conduct: his guaranteed money is void, so only bonuses already paid stay on the cap. */
     fun releaseForConduct(c: Career, id: Int) {
         val p = c.roster.firstOrNull { it.id == id } ?: return
         letGo(c, p.copy(guaranteedK = 0))
@@ -253,7 +263,7 @@ object FrontOffice {
     private fun letGo(c: Career, p: Player) {
         c.roster.removeAll { it.id == p.id }
         c.depth.values.forEach { it.remove(p.id) }
-        if (p.guaranteedK > 0) c.office.deadK[c.userTeamId] = (c.office.deadK[c.userTeamId] ?: 0) + p.guaranteedK
+        if (p.deadMoneyK > 0) c.office.deadK[c.userTeamId] = (c.office.deadK[c.userTeamId] ?: 0) + p.deadMoneyK
         val free = unsigned(p, c.userTeamId).copy(id = c.league.nextId++)
         c.league.freeAgents = c.league.freeAgents + free
         if (campOver(c)) c.office.aged += free.id
@@ -414,13 +424,14 @@ object FrontOffice {
         val o = c.office
         val space = c.teams.associate { t -> t.id to (capK(c.season) + (o.carryK[t.id] ?: 0) - seasonPayrollK(c, t.id)).coerceIn(0, 25_000) }
         o.carryK.clear(); o.carryK.putAll(space)
-        o.deadK.clear()
-        fun paid(p: Player) = p.copy(guaranteedK = (p.guaranteedK - p.salaryK).coerceAtLeast(0), reserve = false, reserveGames = 0)
+        o.deadK.clear(); o.deadK.putAll(o.nextDeadK); o.nextDeadK.clear()
+        fun paid(p: Player) = CapMoves.rolled(p, c.season + 1).copy(reserve = false, reserveGames = 0)
         c.roster.replaceAll(::paid)
         c.league.clubs.values.forEach { f -> f.players = f.players.map(::paid) }
         o.talks.clear(); o.tries.clear(); o.offers.clear(); o.hungUp.clear(); o.aged.clear()
         o.tagUsed = false; o.wave = 0; o.incoming = null
         c.moves.newLeagueYear()
+        o.unrestricted.clear(); o.optionsDeclined.clear()
         expiring(c).forEach { o.talks[it.id] = ReSign.OPEN }
         // Practice squad deals are over: the young ones sign to come to camp, the rest are free.
         val (young, old) = o.practiceSquad.partition { it.exp <= 1 }
@@ -428,9 +439,10 @@ object FrontOffice {
         for (p in young) addPlayer(c, p.copy(salaryK = minimumK(p, c.season + 1), contractEnd = c.season + 1, guaranteedK = 0))
         c.league.freeAgents = c.league.freeAgents + old.map { unsigned(it, c.userTeamId).copy(id = c.league.nextId++) }
         ensurePicks(c)
+        CapMoves.awardCompPicks(c)
     }
 
-    private fun seasonPayrollK(c: Career, id: String) = rosterOf(c, id).filter { it.contractEnd >= c.season }.sumOf { it.salaryK } + (c.office.deadK[id] ?: 0) +
+    private fun seasonPayrollK(c: Career, id: String) = rosterOf(c, id).filter { it.contractEnd >= c.season }.sumOf { it.capHitK } + (c.office.deadK[id] ?: 0) +
         (if (id == c.userTeamId) c.office.practiceSquad.size * SQUAD_PAY_K else 0)
 
     /** The one-year price of the franchise tag at a position: the average of the five biggest deals. */
@@ -500,6 +512,8 @@ object FrontOffice {
         c.roster.removeAll { p -> leaving.any { it.id == p.id } }
         c.depth.values.forEach { d -> d.removeAll { id -> leaving.any { it.id == id } } }
         val pool = leaving.map { unsigned(it, c.userTeamId).copy(id = c.league.nextId++) }.toMutableList()
+        c.office.unrestricted.clear()
+        pool.forEach { c.office.unrestricted += it.id }
         for ((id, file) in League.ensure(c).clubs) {
             if (id == c.userTeamId) continue
             val rng = Random(RosterGen.mix(c.worldSeed xor id.hashCode().toLong(), c.season * 97L))
@@ -521,6 +535,7 @@ object FrontOffice {
                 } else {
                     file.players = file.players.filter { it.id != p.id }
                     pool += unsigned(p, id)
+                    c.office.unrestricted += p.id
                 }
             }
         }
@@ -531,8 +546,9 @@ object FrontOffice {
 
     /** A computer club over the cap lets its worst contracts go until it fits. */
     private fun getUnderCap(c: Career, id: String, players: List<Player>, pool: MutableList<Player>): List<Player> {
-        val out = players.toMutableList()
         val file = c.league.clubs[id] ?: return players
+        file.players = players
+        val out = CapMoves.computerRestructures(c, players, 12_000 - spaceK(c, id)).toMutableList()
         var guard = 0
         while (guard++ < 15) {
             file.players = out
@@ -541,7 +557,7 @@ object FrontOffice {
                 .maxByOrNull { it.salaryK - marketK(it, c.season + 1) + cutSavingsK(it) * 0.2 } ?: break
             if (worst.salaryK < marketK(worst, c.season + 1) * 0.9 && spaceK(c, id) >= 0) break
             out.remove(worst)
-            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + worst.guaranteedK
+            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + worst.deadMoneyK
             pool += unsigned(worst, id)
             if (worst.overall >= 82) wire(c, "${c.info(id).club} released ${worst.position.label} ${worst.name} to clear cap room.")
         }
@@ -624,6 +640,7 @@ object FrontOffice {
                 if (my != null) mine += "${p.position.label} ${p.name} is still listening. He wants closer to ${money(ask.salaryK)} a year."
                 continue
             }
+            if (p.id in o.unrestricted && p.formerClub.isNotEmpty() && best!!.team != p.formerClub) o.moves += FreeAgentMove(p.name, p.position.label, p.formerClub, best.team, best.offer.salaryK, year)
             val line = "${p.position.label} ${p.name} (${p.overall}) signed with ${c.info(best!!.team).club}: ${plural(best.offer.years, "year")}, ${money(best.offer.salaryK)} a year."
             if (best.team == c.userTeamId) { addPlayer(c, signed(c, p, best.offer)); mine += "Signed! $line"; if (p.overall >= 80) Fans.bigAddition(c, p, "signed") }
             else {
@@ -639,7 +656,7 @@ object FrontOffice {
         }
         c.league.freeAgents = stay
         o.wave = if (wave >= WAVES) 0 else wave + 1
-        if (o.wave == 0) o.offers.clear()
+        if (o.wave == 0) { o.offers.clear(); o.unrestricted.clear() }
         return mine
     }
 
@@ -680,13 +697,14 @@ object FrontOffice {
         out.filter { p -> kept.none { it.id == p.id } }.forEach { pool += unsigned(it, id) }
         // All 53 deals count from here on: a club still over the cap swaps its worst values for minimum players.
         val year = c.season + 1
-        fun charge() = kept.sumOf { it.salaryK } + (c.office.deadK[id] ?: 0)
+        fun charge() = kept.sumOf { it.capHitK } + (c.office.deadK[id] ?: 0)
         val limit = capK(year) + (c.office.carryK[id] ?: 0)
+        CapMoves.computerRestructures(c, kept.toList(), charge() - limit).let { kept.clear(); kept += it }
         var guard = 0
         while (charge() > limit && guard++ < 25) {
             val cut = kept.filter { cutSavingsK(it) > 1_500 && it.position != Position.QB }.maxByOrNull { cutValue(it, year) } ?: break
             kept.remove(cut)
-            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + cut.guaranteedK
+            c.office.deadK[id] = (c.office.deadK[id] ?: 0) + cut.deadMoneyK
             pool += unsigned(cut, id)
             if (cut.overall >= 82) wire(c, "${c.info(id).club} released ${cut.position.label} ${cut.name} to get under the cap.")
             val cheap = pool.filter { it.position == cut.position && it.id != cut.id }.maxByOrNull { League.keepValue(it) }
@@ -774,25 +792,25 @@ object FrontOffice {
         if (c.role != Role.HC && (t.sendPicks + t.getPicks).isNotEmpty()) return "Only the head coach trades draft picks."
         if (mine.any { it.contractEnd < leagueYear(c) } || theirs.any { it.contractEnd < leagueYear(c) }) return "He isn't under contract."
         if (active(c).size - mine.count { !it.reserve } + theirs.size > rosterLimit(c)) return "You'd be over the roster limit (${rosterLimit(c)})."
-        // The guaranteed money of a player you send stays on your cap.
-        val change = theirs.sumOf { it.salaryK } - mine.sumOf { it.salaryK - it.guaranteedK }
+        // The guaranteed and bonus money of a player you send stays on your cap.
+        val change = theirs.sumOf { it.tradeHitK } - mine.sumOf { cutSavingsK(it) }
         if (change > 0 && change > spaceK(c, c.userTeamId)) return "It doesn't fit under your cap (${money(spaceK(c, c.userTeamId))} of room)."
-        val theirChange = mine.sumOf { it.salaryK } - theirs.sumOf { it.salaryK - it.guaranteedK }
+        val theirChange = mine.sumOf { it.tradeHitK } - theirs.sumOf { cutSavingsK(it) }
         if (theirChange > 0 && theirChange > spaceK(c, t.teamId)) return "They can't fit those contracts under their cap."
         return null
     }
 
-    private fun carryOut(c: Career, t: TradeOffer) {
+    internal fun carryOut(c: Career, t: TradeOffer) {
         val mine = t.sendPlayers.mapNotNull { id -> c.roster.firstOrNull { it.id == id } }
         val theirs = theirs(c, t)
         val file = c.league.clubs[t.teamId]!!
         c.roster.removeAll { p -> mine.any { it.id == p.id } }
         c.depth.values.forEach { d -> d.removeAll { id -> mine.any { it.id == id } } }
-        c.office.deadK[c.userTeamId] = (c.office.deadK[c.userTeamId] ?: 0) + mine.sumOf { it.guaranteedK }
-        c.office.deadK[t.teamId] = (c.office.deadK[t.teamId] ?: 0) + theirs.sumOf { it.guaranteedK }
+        c.office.deadK[c.userTeamId] = (c.office.deadK[c.userTeamId] ?: 0) + mine.sumOf { it.deadMoneyK }
+        c.office.deadK[t.teamId] = (c.office.deadK[t.teamId] ?: 0) + theirs.sumOf { it.deadMoneyK }
         file.players = file.players.filter { p -> theirs.none { it.id == p.id } } +
-            mine.map { Holdouts.traded(c, t.teamId, it) }.map { it.copy(id = c.league.nextId++.also { id -> if (campOver(c)) c.office.aged += id }, formerClub = c.userTeamId, guaranteedK = 0, morale = Morale.NEUTRAL, reserve = false, startStreak = 0) }
-        theirs.forEach { addPlayer(c, it.copy(guaranteedK = 0, formerClub = t.teamId)) }
+            mine.map { Holdouts.traded(c, t.teamId, it) }.map { it.copy(id = c.league.nextId++.also { id -> if (campOver(c)) c.office.aged += id }, formerClub = c.userTeamId, guaranteedK = 0, prorateK = 0, bonusLeftK = 0, morale = Morale.NEUTRAL, reserve = false, startStreak = 0) }
+        theirs.forEach { addPlayer(c, it.copy(guaranteedK = 0, prorateK = 0, bonusLeftK = 0, formerClub = t.teamId)) }
         c.office.picks.filter { it.key in t.sendPicks }.forEach { it.owner = t.teamId }
         c.office.picks.filter { it.key in t.getPicks }.forEach { it.owner = c.userTeamId }
         fun list(players: List<Player>, picks: List<String>) = (players.map { "${it.position.label} ${it.name}" } + picks.map { pickLabel(c, it) }).ifEmpty { listOf("nothing") }.joinToString(", ")
@@ -827,6 +845,7 @@ object FrontOffice {
     fun pickLabel(c: Career, key: String): String {
         val p = c.office.picks.firstOrNull { it.key == key } ?: return key
         val round = com.pocketcoach.engine.sim.GameRules.ordinal(p.round)
+        if (p.comp > 0) return "${p.season} $round-round compensatory pick" + if (p.from != p.owner || p.from != c.userTeamId) " (${c.info(p.from).abbr})" else ""
         return "${p.season} $round-round pick" + if (p.from != p.owner || p.from != c.userTeamId) " (${c.info(p.from).abbr})" else ""
     }
 
@@ -873,7 +892,7 @@ object FrontOffice {
         c.roster.replaceAll { if (it.contractEnd < year) it.copy(contractEnd = year, salaryK = minimumK(it, year), guaranteedK = 0) else it }
         val keep = League.bestRoster(c.roster.filter { !it.reserve }).map { it.id }.toMutableSet()
         // Over the cap: the least useful savings go first.
-        fun charge() = c.roster.filter { it.id in keep || it.reserve }.sumOf { it.salaryK } + c.roster.filter { it.id !in keep && !it.reserve }.sumOf { it.guaranteedK } +
+        fun charge() = c.roster.filter { it.id in keep || it.reserve }.sumOf { it.capHitK } + c.roster.filter { it.id !in keep && !it.reserve }.sumOf { it.deadMoneyK } +
             (c.office.deadK[c.userTeamId] ?: 0) + PRACTICE_SQUAD * SQUAD_PAY_K
         var guard = 0
         while (charge() > capLimitK(c, c.userTeamId) && guard++ < 25) {

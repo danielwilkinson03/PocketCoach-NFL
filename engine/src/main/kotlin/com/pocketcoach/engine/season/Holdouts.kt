@@ -102,24 +102,28 @@ object Holdouts {
 
     // ---------- what you can do ----------
 
+    /** A new deal on top of the old one: bonus money from a restructure was already paid, so it stays on the cap. */
+    private fun signed(c: Career, p: Player, o: ContractOffer) = FrontOffice.signed(c, p, o).copy(prorateK = p.prorateK, bonusLeftK = p.bonusLeftK)
+
     /** Offer him a new contract that replaces the one he has. Returns his answer. */
     fun pay(c: Career, id: Int, offer: ContractOffer): String {
         val h = of(c, id) ?: return "That's settled."
         val p = c.roster.first { it.id == id }
         if (!FrontOffice.ownsPosition(c.role, p.position)) return "Not your side of the ball."
         val room = FrontOffice.spaceK(c, c.userTeamId)
-        if (offer.salaryK - p.salaryK > room) return "That doesn't fit under the cap (${FrontOffice.money(room)} of room)."
+        if (offer.salaryK - (p.salaryK - p.reliefK) > room) return "That doesn't fit under the cap (${FrontOffice.money(room)} of room)."
+        if (FrontOffice.leagueYear(c) + offer.years - 1 < p.contractEnd) return "That's shorter than the deal he already has."
         if (offer.guaranteedK < p.guaranteedK) return "He already has ${FrontOffice.money(p.guaranteedK)} guaranteed. He won't take less."
         if (h.tries >= TRIES) return "His agent has stopped calling back. Try again " + (if (c.phase == SeasonPhase.OFFSEASON) "after the next step of the offseason." else "next week.")
         // The closer he is to giving in, the less it takes.
         val enough = 0.82 + 0.15 * (h.resolve / 60.0).coerceAtMost(1.0)
         val a = FrontOffice.appeal(p, h.ask, offer)
         if (a >= enough) {
-            set(c, id) { FrontOffice.signed(c, it, offer).copy(morale = Morale.HAPPY) }
+            set(c, id) { signed(c, it, offer).copy(morale = Morale.HAPPY) }
             end(c, h, HoldoutStage.PAID)
             c.chemistry = (c.chemistry + 2).coerceAtMost(100)
             val line = "${name(p)} ends his holdout: ${plural(offer.years, "year")}, ${FrontOffice.money(offer.salaryK)} a year."
-            c.news.add(0, line); FrontOffice.note(c, line)
+            c.news.add(0, line); FrontOffice.wire(c, line)
             return "Deal! ${p.name} signs for ${plural(offer.years, "year")} at ${FrontOffice.money(offer.salaryK)} a year." + if (away(c, id)) " You need an open roster spot to activate him." else ""
         }
         h.tries++
@@ -143,7 +147,7 @@ object Holdouts {
         set(c, id) { it.copy(salaryK = pay, morale = Morale.NEUTRAL) }
         end(c, h, HoldoutStage.RAISED)
         val line = "${name(p)} ends his holdout and takes a raise to ${FrontOffice.money(pay)} a year on the deal he has."
-        c.news.add(0, line); FrontOffice.note(c, line)
+        c.news.add(0, line); FrontOffice.wire(c, line)
         return "He takes it. ${p.name} plays for ${FrontOffice.money(pay)} a year through ${p.contractEnd}." + if (away(c, id)) " You need an open roster spot to activate him." else ""
     }
 
@@ -243,9 +247,9 @@ object Holdouts {
             val deal = ContractOffer(FrontOffice.wantedYears(p).coerceAtLeast(3), market, FrontOffice.fairGuaranteeK(p, market, 3))
             val club = c.info(id).club
             if (FrontOffice.spaceK(c, id) - 12_000 >= market - p.salaryK) {
-                c.league.clubs[id]?.let { f -> f.players = f.players.map { if (it.id == p.id) FrontOffice.signed(c, it, deal) else it } }
-                FrontOffice.note(c, "$club ended a holdout by ${name(p)}: ${plural(deal.years, "year")}, ${FrontOffice.money(deal.salaryK)} a year.")
-            } else FrontOffice.note(c, "${name(p)} skipped the start of $club's camp over his contract, then reported without a new one.")
+                c.league.clubs[id]?.let { f -> f.players = f.players.map { if (it.id == p.id) signed(c, it, deal) else it } }
+                FrontOffice.wire(c, "$club ended a holdout by ${name(p)}: ${plural(deal.years, "year")}, ${FrontOffice.money(deal.salaryK)} a year.")
+            } else FrontOffice.wire(c, "${name(p)} skipped the start of $club's camp over his contract, then reported without a new one.")
         }
     }
 }

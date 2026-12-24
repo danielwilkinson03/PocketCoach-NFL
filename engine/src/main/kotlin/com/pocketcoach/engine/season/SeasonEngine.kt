@@ -114,21 +114,21 @@ object SeasonEngine {
     }
 
     fun refreshUserRatings(c: Career) {
-        val gt = userGameTeam(c, emptySet())
+        val gt = userGameTeam(c, emptySet(), restStarters = false)
         c.userSeason.offense = gt.offenseRating
         c.userSeason.defense = gt.defenseRating
     }
 
     // ---------- game teams ----------
 
-    fun userGameTeam(c: Career, plan: Set<com.pocketcoach.engine.sim.GamePlanPoint>, film: com.pocketcoach.engine.sim.FilmReads = com.pocketcoach.engine.sim.FilmReads.NONE): GameTeam {
+    fun userGameTeam(c: Career, plan: Set<com.pocketcoach.engine.sim.GamePlanPoint>, film: com.pocketcoach.engine.sim.FilmReads = com.pocketcoach.engine.sim.FilmReads.NONE, restStarters: Boolean = true): GameTeam {
         val info = c.userTeam
         val seed = TeamFactory.teamSeed(c.worldSeed, info.id, c.season)
         // Suspended players and players on injured reserve don't dress.
         val roster = Injuries.gameDayRoster(c).filter { !it.suspended && !it.reserve }.map { p ->
             // Upset players play slightly worse; it shows up as lower energy.
             if (p.morale == Morale.UPSET) p.copy(energy = max(40, p.energy - 8)) else p
-        }
+        }.let { if (restStarters) RestStarters.userPlayers(c, it) else it }
         val chem = when {
             c.chemistry >= 70 -> 1
             c.chemistry <= 35 -> -1
@@ -152,7 +152,7 @@ object SeasonEngine {
     fun opponentGameTeam(c: Career, opponentId: String): GameTeam {
         val gt = computerTeam(c, opponentId)
         val report = opponentReport(c, opponentId, gt.players)
-        return preparedLikeYou(GameTeam(gt.info, Injuries.applyReport(gt.players, report), TeamFactory.bestDepth(gt.players), gt.offenseCoach, gt.defenseCoach, gt.defTendencies, gt.offTendencies, gt.gamePlan, gt.chemistry), RivalCoaches.style(c, opponentId))
+        return preparedLikeYou(GameTeam(gt.info, RestStarters.clubPlayers(c, gt, Injuries.applyReport(gt.players, report)), TeamFactory.bestDepth(gt.players), gt.offenseCoach, gt.defenseCoach, gt.defTendencies, gt.offTendencies, gt.gamePlan, gt.chemistry), RivalCoaches.style(c, opponentId), TravelRest.clubEnergy(c, opponentId))
     }
 
     /** A computer team's availability report this week. */
@@ -166,10 +166,11 @@ object SeasonEngine {
 
     /**
      * Your opponent practiced this week too: its players take the field at the energy of a standard week, the same
-     * as yours would, so neither side gets a free edge from fatigue.
+     * as yours would, so neither side gets a free edge from fatigue. [rest] is what its rest and travel add or cost.
      */
-    private fun preparedLikeYou(gt: GameTeam, style: com.pocketcoach.engine.sim.CoachStyle = gt.style): GameTeam {
-        val players = gt.players.map { if (it.energy > STANDARD_WEEK_ENERGY) it.copy(energy = STANDARD_WEEK_ENERGY) else it }
+    private fun preparedLikeYou(gt: GameTeam, style: com.pocketcoach.engine.sim.CoachStyle = gt.style, rest: Int = 0): GameTeam {
+        val energy = (STANDARD_WEEK_ENERGY + rest).coerceIn(40, 100)
+        val players = gt.players.map { if (it.energy > energy) it.copy(energy = energy) else it }
         return GameTeam(gt.info, players, TeamFactory.bestDepth(players), gt.offenseCoach, gt.defenseCoach, gt.defTendencies, gt.offTendencies, gt.gamePlan, gt.chemistry, style)
     }
 
@@ -192,10 +193,12 @@ object SeasonEngine {
     fun gameSetup(c: Career, mode: PlayMode, hcOffense: Boolean, hcDefense: Boolean, scouting: Boolean = true, playbook: com.pocketcoach.engine.sim.CustomPlaybook = c.customPlays, separateAnimRng: Boolean = true, rules: com.pocketcoach.engine.sim.GameRules = c.rulebook.rules, uniform: Int = -1, gate: Boolean = true): GameSetup {
         val game = c.userGameThisWeek() ?: error("No game this week")
         val userHome = game.homeId == c.userTeamId
-        val me = userGameTeam(c, c.prep.gamePlan, OpponentFilm.reads(c))
+        val me = userGameTeam(c, c.prep.gamePlan, SuperBowlWeek.film(c, OpponentFilm.reads(c)))
         val opp = opponentGameTeam(c, game.opponentOf(c.userTeamId))
         // Bulletin-board material from your press conference fires them up.
-        if (Media.opponentFiredUp(c)) opp.chemistry = (opp.chemistry + 1).coerceAtMost(1)
+        if (Media.opponentFiredUp(c) || SuperBowlWeek.opponentFiredUp(c)) opp.chemistry = (opp.chemistry + 1).coerceAtMost(1)
+        // Sending out the backups is an insult to a division rival.
+        if (RestStarters.insulted(c)) opp.chemistry = (opp.chemistry + 1).coerceAtMost(1)
         me.matchups = WeekPlanner.gameMatchups(c, me, opp)
         // A feud with the other head coach: his team plays fired up, and yours does too if he won the last one.
         RivalCoaches.edge(c, game.opponentOf(c.userTeamId))?.let { e ->
@@ -229,6 +232,7 @@ object SeasonEngine {
             uniforms = UniformDay.matchup(c, game, uniform),
             injuries = true,
             rules = rules,
+            longHalftime = Postseason.isSuperBowl(game),
         )
     }
 
@@ -236,7 +240,7 @@ object SeasonEngine {
      * Version of the rules that build the two teams for your game. A game in progress from older rules would replay
      * differently, so it restarts.
      */
-    const val TEAM_RULES = 1
+    const val TEAM_RULES = 2
 
     /** Start (or restart) this week's game and remember it so it can be resumed after the app closes. */
     fun startLiveGame(c: Career, mode: PlayMode, hcOffense: Boolean, hcDefense: Boolean, uniform: Int = -1): GameSim {
@@ -282,6 +286,7 @@ object SeasonEngine {
         if (c.discipline.case != null) Discipline.staffDecides(c)
         if (!c.prep.practiceApplied) {
             WeekPlanner.applyPractice(c)
+            SuperBowlWeek.afterPractice(c)
             c.prep.practiceApplied = true
         }
     }
@@ -304,6 +309,7 @@ object SeasonEngine {
         if (sim.setup.scouting && sim.tendencies.snaps.isNotEmpty()) c.userFilm = sim.tendencies.mergedFilm(c.userFilm)
         // The odds before kickoff, for judging the result (a loss as a big favorite hurts more).
         val preChance = Analysis.winChance(c, game)
+        val satOut = RestStarters.sitting(c)
         val (prePf, prePa) = Analysis.projectedScore(c, game)
         // The report card, graded against the odds before kickoff.
         GameGrades.forCareer(c, sim, game, keyCalls, preChance, prePf, prePa)
@@ -316,7 +322,8 @@ object SeasonEngine {
         c.news.addAll(0, Honors.recordWatch(c, game.week))
         val won = game.winnerId() == c.userTeamId
         val dressed = WeekTodo.starterIds(c)
-        val hurtToday = WeekPlanner.afterGame(c, sim, won)
+        val hurtToday = WeekPlanner.afterGame(c, sim, won, satOut)
+        RestStarters.afterGame(c, satOut)
         val opp = c.info(game.opponentOf(c.userTeamId))
         val us = if (game.homeId == c.userTeamId) sim.homeScore else sim.awayScore
         val them = if (game.homeId == c.userTeamId) sim.awayScore else sim.homeScore
@@ -364,6 +371,8 @@ object SeasonEngine {
     fun endWeek(c: Career, userClips: List<Clip> = emptyList(), hurtInGame: Set<Int> = emptySet()): Boolean {
         if (c.userGameThisWeek() != null) return false
         if (c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON) return false
+        // Super Bowl week without you: the game is played and the season is over.
+        if (BigStage.isWeek(c)) { Postseason.simWithoutYou(c, through = true); return true }
         val rng = Random(c.worldSeed + c.season * 977L + c.week * 13L)
         // A bye week: the practice plan still runs (development and injury risk), and players get extra rest.
         val bye = c.phase == SeasonPhase.REGULAR && c.schedule.none { it.week == c.week && it.involves(c.userTeamId) }
@@ -412,6 +421,7 @@ object SeasonEngine {
         Fans.weekEnd(c)
         c.week++
         c.prep = WeekPrep(practice = c.prep.practice, focus = c.prep.focus)
+        GameWeek.weekStart(c)
         WeekPlanner.maybeEvent(c, rng)
         Media.weekStart(c)
         RivalryWeek.weekStart(c)
@@ -474,9 +484,12 @@ object SeasonEngine {
         // Points better or worse than an average club, on offense and on defense.
         val off = unitPoints(c) { it.offense }
         val def = unitPoints(c) { it.defense }
-        val homeEdge = if (g.neutral) 0.0 else 0.9
-        var hs = snap((22.6 + off(h) - def(a) + homeEdge + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
-        var asc = snap((22.6 + off(a) - def(h) - homeEdge + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
+        val homeEdge = (if (g.neutral) 0.0 else 0.9) + TravelRest.homeEdge(c, g) / 2
+        fun rest(id: String, side: com.pocketcoach.engine.model.Side) = RestStarters.cost(c, id, g, side)
+        val hRest = rest(g.homeId, com.pocketcoach.engine.model.Side.OFFENSE) - rest(g.awayId, com.pocketcoach.engine.model.Side.DEFENSE)
+        val aRest = rest(g.awayId, com.pocketcoach.engine.model.Side.OFFENSE) - rest(g.homeId, com.pocketcoach.engine.model.Side.DEFENSE)
+        var hs = snap((22.6 + off(h) - def(a) + homeEdge - hRest + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
+        var asc = snap((22.6 + off(a) - def(h) - homeEdge - aRest + gauss(rng) * 9.2).roundToInt().coerceAtLeast(0))
         if (hs == asc) {
             // Overtime: about one in fifteen ends in a tie, never in the playoffs.
             if (Postseason.isPlayoffGame(g) || rng.nextInt(15) > 0) { val n = if (rng.nextInt(10) < 6) 3 else 6; if (rng.nextBoolean()) hs += n else asc += n }
@@ -681,6 +694,7 @@ object SeasonEngine {
         // Careers end first: yours, then around the league.
         val done = c.roster.filter { League.retires(c, it) }
         for (p in done) {
+            CapMoves.retired(c, c.userTeamId, p)
             c.roster.removeAll { it.id == p.id }
             c.depth.values.forEach { it.remove(p.id) }
             Honors.playerRetired(c, c.userTeamId, p)?.let { c.news.add(0, it) }
@@ -689,6 +703,7 @@ object SeasonEngine {
         c.news.addAll(0, League.retirements(c))
         FrontOffice.openOffseason(c)
         Draft.holdCombine(c)
+        PreDraft.open(c)
         // The competition committee meets in March: maybe a rule change for next season, which you can weigh in on.
         RulesCommittee.meet(c)
     }
@@ -704,38 +719,52 @@ object SeasonEngine {
                     gone.take(4).joinToString { "${it.position.label} ${it.name}" } + (if (gone.size > 4) " and more." else "."))
                 Fans.lostPlayers(c, gone)
                 c.offseasonStep = OffseasonStep.FREE_AGENCY
+                PreDraft.step(c)
                 FrontOffice.maybeCall(c)
             }
             OffseasonStep.FREE_AGENCY -> {
                 while (c.office.wave > 0) nextWave(c)
                 c.offseasonStep = OffseasonStep.DRAFT
+                PreDraft.step(c)
                 Draft.staffScout(c)
                 Draft.open(c)
                 FrontOffice.maybeCall(c)
             }
             OffseasonStep.DRAFT -> {
                 Draft.finishAll(c)
+                CapMoves.closeOptions(c)
                 Fans.draftPosts(c)
                 c.offseasonStep = OffseasonStep.SUMMER
                 Holdouts.summer(c)
+                HardKnocks.choose(c)
             }
             OffseasonStep.SUMMER -> {
                 Conditioning.runSummer(c)
                 c.offseasonStep = OffseasonStep.CAMP
                 Holdouts.campOpens(c)
                 CampGame.state(c)
+                HardKnocks.campOpens(c)
             }
             OffseasonStep.CAMP -> {
                 finishCamp(c, campFocus ?: Focus.FUNDAMENTALS)
+                c.offseasonStep = OffseasonStep.PRESEASON
+                Preseason.open(c)
+            }
+            OffseasonStep.PRESEASON -> {
+                Preseason.finish(c)
                 c.offseasonStep = OffseasonStep.CUTS
+                HardKnocks.cutdownDay(c)
             }
             OffseasonStep.CUTS -> {
                 Holdouts.cutdown(c)
+                Preseason.staffReserve(c)
                 val cut = FrontOffice.staffCuts(c)
                 if (cut.isNotEmpty()) c.news.add(0, "Final cuts: ${plural(cut.size, "player")} released to get to ${FrontOffice.ROSTER_LIMIT}.")
                 Waivers.clearYourCuts(c).forEach { c.news.add(0, it) }
                 FrontOffice.fillSquad(c)
                 startNextSeason(c)
+                Preseason.openingDay(c)
+                HardKnocks.finale(c)
             }
         }
     }

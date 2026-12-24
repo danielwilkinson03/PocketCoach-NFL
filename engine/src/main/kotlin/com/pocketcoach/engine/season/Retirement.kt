@@ -140,6 +140,8 @@ class Yearbook(
     val highlights: List<Clip> = emptyList(),
     /** Phone time (ms) the coach retired, for sorting the Retired list. */
     val retiredAt: Long = 0,
+    /** Your Hall of Fame induction, when the voters elect you (see [HallDay]). */
+    var hall: HallCeremony? = null,
 ) {
     fun info(id: String): TeamInfo = teams.firstOrNull { it.id == id } ?: Career.UNKNOWN_TEAM
     val years get() = if (firstSeason == lastSeason) "$firstSeason" else "$firstSeason-$lastSeason"
@@ -354,11 +356,10 @@ object Retirement {
         for (s in seasons.filter { it.champion }) accolades += YbLine("Super Bowl champion", "${s.season} · ${c.info(s.teamId).club}, ${s.record}", s.teamId, s.season)
         val resume = Honors.coachResume(c)
         val retiredAfter = hist.lastOrNull()?.season ?: c.season
+        val hall = HallDay.electCoach(c, retiredAfter)
         val hof = when {
-            resume.meets && resume.titles > 0 ->
-                "Hall of Fame: a Hall of Fame record (${plural(resume.wins, "win")} as head coach and ${plural(resume.titles, "Super Bowl")}). Voters can pick you once you have been out of the game a year."
-            resume.meets ->
-                "Hall of Fame: ${plural(resume.wins, "win")} as head coach puts you on the ballot; a Super Bowl would have sealed it."
+            hall != null ->
+                "Hall of Fame: elected in the class of ${hall.classOf}${if (hall.firstBallot) ", the first time you were on the ballot" else ""} (${hall.resume})."
             resume.seasons == 0 ->
                 "Hall of Fame: coaches get in for what they did as head coaches. Coordinators go in through their players."
             else ->
@@ -413,6 +414,7 @@ object Retirement {
             farewellTour = c.farewellNotes.toList(),
             highlights = c.savedHighlights.toList(),
             retiredAt = now,
+            hall = hall,
         )
     }
 
@@ -506,6 +508,10 @@ object Retirement {
         if (y.rivals.isNotEmpty()) { h2("Head to head"); sb.append("<table>"); y.rivals.forEach { row("vs ${y.info(it.teamId).club}", it.record) }; sb.append("</table>\n") }
         if (y.records.isNotEmpty()) { h2("Records set"); sb.append("<table>"); y.records.forEach { row(it.title, it.detail) }; sb.append("</table>\n") }
         if (y.farewellTour.isNotEmpty()) { h2("The farewell tour"); y.farewellTour.forEach { sb.append("<p>").append(esc(it)).append("</p>\n") } }
+        y.hall?.takeIf { it.given }?.let { h ->
+            h2("Hall of Fame day, class of ${h.classOf}")
+            HallDay.coachSpeech(y, h.presenter, h.thanks).forEach { sb.append("<p>").append(esc(it)).append("</p>\n") }
+        }
         sb.append("<p style=\"margin-top:30px;font-size:12px;color:#777\">PocketCoach NFL · ${esc(y.mode.label)} · ${esc(y.difficulty.label)}</p>\n")
         sb.append("</main></body></html>\n")
         return sb.toString()

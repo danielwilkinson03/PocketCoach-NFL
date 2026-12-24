@@ -81,6 +81,13 @@ data class GameSetup(
     val postseason: Boolean = false,
     /** The rulebook this game is played under (a career's competition committee can change it; default: the real 2026 rules). */
     val rules: GameRules = GameRules(),
+    /** A preseason game: starters come out on each team's [GameTeam.starterPlan], and a tie stays a tie (no overtime). */
+    val preseason: Boolean = false,
+    /**
+     * The Super Bowl's halftime show: about twice the usual break. Time for a 4th adjustment and for a speech AND one
+     * fix, and tired players get more back. The same for both teams.
+     */
+    val longHalftime: Boolean = false,
 )
 
 /**
@@ -1768,7 +1775,7 @@ class GameSim(val setup: GameSetup) {
                         matchups: Set<MatchupAdjustment>? = null, choices: HalftimeChoices? = null) {
         // Only at halftime, and once: it ends the halftime break (nothing is recorded otherwise).
         if (!atHalftime || isOver) return
-        val plan3 = plan.take(3).toSet()
+        val plan3 = plan.take(planPointsAtHalf).toSet()
         val head = (plan3.map { it.name } + (if (matchups != null) listOf(MATCHUP_MARK) + matchups.map { it.name } else emptyList())).joinToString(",")
         val id = if (choices == null) head else Halftime.encode(head, choices)
         actions += GameAction(GameAction.HALF, id, flag = callOffense, n = if (callDefense) 1 else 0)
@@ -1784,7 +1791,8 @@ class GameSim(val setup: GameSetup) {
             val r = Halftime.speak(choices.speech, choices.fix?.takeIf { it.side in scope }, diff, me.chemistry, halftimeRng)
             if (Side.OFFENSE in scope) me.liftOff = r.lift
             if (Side.DEFENSE in scope) me.liftDef = r.lift
-            if (r.fix != null) { me.fix = r.fix; me.fixLift = r.fixLift } else if (me.fix?.side in scope) { me.fix = null; me.fixLift = 0.0 }
+            val extra = longFix(choices.speech, choices.fix?.takeIf { it.side in scope }, diff, me.chemistry)
+            if (r.fix != null) { me.fix = r.fix; me.fixLift = r.fixLift } else if (extra != null) { me.fix = extra.fix; me.fixLift = extra.fixLift } else if (me.fix?.side in scope) { me.fix = null; me.fixLift = 0.0 }
             userSpeech = r
             if (choices.speech != HalftimeSpeech.NONE) log += "Halftime: ${me.info.abbr} - ${r.text}"
         }
@@ -1801,6 +1809,13 @@ class GameSim(val setup: GameSetup) {
         setup.userCallsDefense && !setup.userCallsOffense -> setOf(Side.DEFENSE)
         else -> setOf(Side.OFFENSE, Side.DEFENSE)
     }
+
+    /** Game plan points you can carry into the second half. */
+    val planPointsAtHalf get() = if (setup.longHalftime) 4 else 3
+
+    /** A long halftime leaves time to work on one thing after any speech. */
+    private fun longFix(speech: HalftimeSpeech, fix: FixTarget?, diff: Int, chemistry: Int): SpeechResult? =
+        if (!setup.longHalftime || speech == HalftimeSpeech.FIX || fix == null) null else Halftime.speak(HalftimeSpeech.FIX, fix, diff, chemistry, halftimeRng)
 
     /** Halftime speeches roll their own dice, so they never shift what happens on the field. */
     private val halftimeRng = Random(setup.seed xor 0x4A1F71L)
@@ -1819,6 +1834,7 @@ class GameSim(val setup: GameSetup) {
             val (speech, fix) = Halftime.aiSpeech(diff, t.chemistry, stats(side), stats(side.other()))
             val r = Halftime.speak(speech, fix, diff, t.chemistry, halftimeRng)
             t.liftOff = r.lift; t.liftDef = r.lift; t.fix = r.fix; t.fixLift = r.fixLift
+            longFix(speech, Halftime.aiFix(stats(side), stats(side.other())), diff, t.chemistry)?.let { t.fix = it.fix; t.fixLift = it.fixLift }
             t.offStyle = Halftime.aiOffStyle(diff)
             t.defStyle = Halftime.aiDefStyle(diff, stats(side.other()))
             staffHalftime[side] = r
@@ -2180,6 +2196,12 @@ class GameSim(val setup: GameSetup) {
      * so a blowout ends with backups on the field, like a real Sunday.
      */
     private fun updateResting() {
+        if (setup.preseason) {
+            // "One series" is over once both offenses have had the ball.
+            val series = drives.size > 2 || (drives.size == 2 && drive == null)
+            for (side in TeamSide.entries) team(side).preseasonSubs(quarter, series)?.let { log += it }
+            return
+        }
         for (side in TeamSide.entries) {
             val t = team(side)
             val lead = score(side) - score(side.other())
@@ -3291,14 +3313,14 @@ class GameSim(val setup: GameSetup) {
                 homeTimeouts = 3; awayTimeouts = 3
                 kickingTeam = openingReceiver
                 phase = Phase.KICKOFF
-                setup.home.halftime(); setup.away.halftime()
+                setup.home.halftime(setup.longHalftime); setup.away.halftime(setup.longHalftime)
                 events += GameEvent.HALFTIME
                 atHalftime = true
                 staffAdjustAtHalf()
                 text = "Halftime."
             }
             else -> {
-                if (homeScore != awayScore) {
+                if (homeScore != awayScore || setup.preseason) {
                     closeDrive("End of game")
                     phase = Phase.OVER
                     overAnnounced = true

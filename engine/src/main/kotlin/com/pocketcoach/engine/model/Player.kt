@@ -163,7 +163,24 @@ data class Player(
     /** Team id of the club he played for before this one ("" = none or not known). */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val formerClub: String = "",
+    /** Restructured money: the bonus charge added to every year left, and all of it still to be charged (this year's included). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val prorateK: Int = 0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val bonusLeftK: Int = 0,
+    /** Salary turned into a bonus this league year: it comes off this year's cap hit. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val reliefK: Int = 0,
+    /** What the last year of his deal pays when his fifth-year option was picked up (0 = no option). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val optionK: Int = 0,
 ) {
+    /** What he counts on this league year's cap. */
+    val capHitK: Int get() = salaryK - reliefK + prorateK
+    /** What stays on the cap if he goes today: guaranteed money and bonus money not charged yet. */
+    val deadMoneyK: Int get() = guaranteedK + bonusLeftK
+    /** This year's cost to a club that trades for him (the bonus stays with the old one). */
+    val tradeHitK: Int get() = salaryK - reliefK
     val name: String get() = "$firstName $lastName"
     val shortName: String get() = "${firstName.first()}. $lastName"
     val overall: Int get() = Overall.of(position, ratings)

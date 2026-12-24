@@ -26,7 +26,7 @@ enum class SeasonPhase { REGULAR, POSTSEASON, REVIEW, OFFSEASON }
 @Serializable
 enum class OffseasonStep(val label: String) {
     NONE("Season"), RESIGN("Your free agents"), FREE_AGENCY("Free agency"), DRAFT("NFL Draft"), SUMMER("Summer conditioning"),
-    CAMP("Training camp"), CUTS("Cut to 53"),
+    CAMP("Training camp"), PRESEASON("Preseason"), CUTS("Cut to 53"),
 }
 
 @Serializable
@@ -86,9 +86,9 @@ class ScheduledGame(
     val venue: String = "",
     val city: String = "",
     /** Real calendar date (yyyy-mm-dd) of the game, when known. */
-    val date: String = "",
+    var date: String = "",
     /** Kickoff time, Eastern ("20:20"), when known. */
-    val time: String = "",
+    var time: String = "",
     /** Named rivalry trophy/game, if any. */
     val rivalry: String = "",
 ) {
@@ -348,6 +348,14 @@ class Career(
     var yearbook: YearbookState = YearbookState(),
     /** Offseason position changes, kept so this offseason's moves can be undone. */
     var positionMoves: MutableList<PositionMove> = mutableListOf(),
+    /** The road to the draft: pro days, visits, rumors, mock drafts and draft-night calls. */
+    var road: DraftRoad = DraftRoad(),
+    /** Preseason games and the Hard Knocks show. */
+    var summerCamp: SummerCampState = SummerCampState(),
+    /** Flexed games, early flights and resting starters. */
+    var gameWeek: GameWeekState = GameWeekState(),
+    /** Super Bowl week, the Pro Bowl Games, NFL Honors night and Hall of Fame day. */
+    var bigStage: BigStageState = BigStageState(),
     /** The waiver wire, holdouts and your say with the GM. */
     var moves: RosterMoves = RosterMoves(),
 ) {

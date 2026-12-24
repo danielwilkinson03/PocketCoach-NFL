@@ -5,7 +5,7 @@ import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.PositionGroup
 
 /** Where a to-do item sends you. */
-enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, SCOUTING, ROSTER, TRADES, CALL_SHEET, PRESS, STORYLINES, RIVALRY, INJURY_REPORT, OPPONENT_FILM, GENERAL_MANAGER, WAIVERS }
+enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, SCOUTING, ROSTER, TRADES, CALL_SHEET, PRESS, STORYLINES, RIVALRY, INJURY_REPORT, OPPONENT_FILM, GENERAL_MANAGER, REST_STARTERS, WAIVERS }
 
 /**
  * One line of the week hub's to-do list. [needsYou] items are real problems (an injured starter, a trade
@@ -50,6 +50,10 @@ object WeekTodo {
                 val names = hurt.take(2).joinToString(", ") { "${it.position.label} ${it.shortName}" } + if (hurt.size > 2) " and ${hurt.size - 2} more" else ""
                 out += TodoItem("Injured starter${if (hurt.size > 1) "s" else ""}: $names. Check the depth chart.", TodoTarget.DEPTH_CHART, needsYou = !p.depthSet, done = p.depthSet)
             }
+        }
+        RestStarters.offered(c).takeIf { it > 0 }?.let { seed ->
+            val decided = c.gameWeek.restDecided
+            out += TodoItem("You're locked in as the No. $seed seed. Rest your starters?", TodoTarget.REST_STARTERS, needsYou = !decided, done = decided)
         }
         c.event?.let { out += TodoItem("Locker room: ${it.title}", TodoTarget.LOCKER_ROOM, needsYou = true) }
         c.discipline.case?.let { out += TodoItem("${it.kind.label}: ${it.title}. Your call.", TodoTarget.LOCKER_ROOM, needsYou = true) }

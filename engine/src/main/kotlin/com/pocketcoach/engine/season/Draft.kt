@@ -104,7 +104,7 @@ object Draft {
     }
 
     /** Clubs draft for tomorrow, and pay up for the positions that win: quarterback most of all. */
-    private fun trueGrade(p: Player): Double = p.overall * 0.45 + p.potential * 0.55 + premium(p)
+    internal fun trueGrade(p: Player): Double = p.overall * 0.45 + p.potential * 0.55 + premium(p)
 
     private fun premium(p: Player): Double = when (p.position) {
         Position.QB -> 5.0
@@ -234,20 +234,28 @@ object Draft {
         ).map { it.id }.also { if (set) c.draft.order = it }
     }
 
-    /** Where a pick falls (1..224), or about where it looks like falling. Picks in later drafts count as the middle of the round. */
+    /** Where a pick falls overall, or about where it looks like falling. Picks in later drafts count as the middle of the round. */
     fun slotOf(c: Career, pick: DraftPick): Int {
+        // Once the draft is under way, count from the pick on the clock.
+        if (c.draft.started && !c.draft.done && pick.season == c.draft.season) {
+            val at = remaining(c).indexOfFirst { it.key == pick.key }
+            if (at >= 0) return c.draft.selections.size + at + 1
+        }
         val place = if (pick.season == c.season + 1) order(c).indexOf(pick.from) + 1 else {
             // Down the road, today's strong clubs still tend to pick later.
             val strong = c.teams.sortedBy { it.strength }.indexOfFirst { it.id == pick.from } + 1
             (16.5 + (strong - 16.5) * 0.4).roundToInt()
         }
-        return (pick.round - 1) * c.teams.size + place
+        val extra = c.office.picks.filter { it.comp > 0 && it.season == pick.season }
+        val before = extra.count { it.round < pick.round }
+        // Compensatory picks come after everyone's own in their round.
+        return (pick.round - 1) * c.teams.size + before + if (pick.comp > 0) c.teams.size + extra.count { it.round == pick.round && it.comp <= pick.comp } else place
     }
 
     /** Picks still to be made this year, in order. */
     fun remaining(c: Career): List<DraftPick> {
         val order = order(c).withIndex().associate { it.value to it.index }
-        return c.office.picks.filter { it.season == c.season + 1 }.sortedWith(compareBy({ it.round }, { order[it.from] ?: 99 }))
+        return c.office.picks.filter { it.season == c.season + 1 }.sortedWith(compareBy({ it.round }, { if (it.comp > 0) 1000 + it.comp else order[it.from] ?: 99 }))
     }
 
     /** Your picks in the coming drafts. */
@@ -262,6 +270,7 @@ object Draft {
         s.started = true
         val first = remaining(c).firstOrNull() ?: return
         c.news.add(0, "The ${c.season + 1} NFL Draft is here. ${c.info(first.owner).club} is on the clock.")
+        DraftCalls.ring(c)
     }
 
     fun onClock(c: Career): DraftPick? = if (state(c).done) null else remaining(c).firstOrNull()
@@ -280,8 +289,14 @@ object Draft {
             val pick = onClock(c) ?: break
             take(c, pick, choose(c, pick) ?: break)
         }
-        if (onClock(c) == null) finish(c)
+        if (onClock(c) == null) finish(c) else DraftCalls.ring(c)
         return s.selections.drop(before)
+    }
+
+    /** Computer clubs pick until the next round starts (or you're on the clock). */
+    fun runRound(c: Career): List<DraftSelection> {
+        val round = onClock(c)?.round ?: return emptyList()
+        return runToYou(c, remaining(c).count { it.round == round })
     }
 
     /** You're on the clock: draft him. */
@@ -290,7 +305,7 @@ object Draft {
         if (state(c).selections.any { it.prospect == id }) return "He's gone"
         GmSay.stops(c, GmSay.pick(c, id), "drafting ${prospect(c, id)?.name}", insist)?.let { return it }
         take(c, onClock(c)!!, id)
-        if (onClock(c) == null) finish(c)
+        if (onClock(c) == null) finish(c) else DraftCalls.ring(c)
         return null
     }
 
@@ -299,13 +314,15 @@ object Draft {
         val pick = onClock(c) ?: return null
         val id = choose(c, pick) ?: return null
         take(c, pick, id)
-        if (onClock(c) == null) finish(c)
+        if (onClock(c) == null) finish(c) else DraftCalls.ring(c)
         return id
     }
 
-    private fun choose(c: Career, pick: DraftPick): Int? {
+    internal fun choose(c: Career, pick: DraftPick): Int? {
         val s = state(c)
         val team = pick.owner
+        c.road.movedUp[pick.key]?.takeIf { id -> c.road.season == s.season && s.selections.none { it.prospect == id } }?.let { return it }
+        val extra = PreDraft.bonus(c, pick)
         val roster = FrontOffice.rosterOf(c, team)
         val gone = s.selections.map { it.prospect }.toSet()
         val mine = team == c.userTeamId
@@ -318,7 +335,7 @@ object Draft {
         return s.prospects.indices.asSequence().filter { it !in gone }.take(28).maxByOrNull { i ->
             val p = s.prospects[i]
             val drafted = s.selections.count { it.teamId == team && s.prospects[it.prospect].position == p.position }
-            var v = trueGrade(p) + RosterGen.gauss(rng) * eye + (needs[p.position] ?: 0.0).coerceAtMost(16.0) * 0.28 - drafted * 3.0
+            var v = trueGrade(p) + RosterGen.gauss(rng) * eye + (needs[p.position] ?: 0.0).coerceAtMost(16.0) * 0.28 - drafted * 3.0 + extra(i)
             if (p.position == Position.QB && qb != null && qb.overall >= 80 && qb.age <= 33) v -= if (pick.round <= 3) 14 else 5
             if ((p.position == Position.K || p.position == Position.P) && (League.at(roster, p.position).firstOrNull()?.overall ?: 0) >= 75) v -= 20
             if (mine) {
@@ -346,7 +363,7 @@ object Draft {
         val deal = rookieDeal(c, overall)
         val signed = p.copy(salaryK = deal.salaryK, contractEnd = c.season + deal.years, guaranteedK = deal.guaranteedK)
         if (pick.owner == c.userTeamId) {
-            join(c, signed)
+            PreDraft.welcome(c, id, join(c, signed))
             s.past.add(0, "${c.season + 1}: ${GameRules.ordinal(pick.round)} round (No. $overall) ${p.position.label} ${p.name}, ${p.college}")
             c.news.add(0, endSentence("With the No. $overall pick, ${c.userTeam.club} selects ${p.position.label} ${p.name}, ${p.college}"))
         } else {
