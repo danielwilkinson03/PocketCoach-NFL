@@ -89,6 +89,9 @@ object Expansion {
     /** Has this club changed cities during the career? */
     fun moved(c: Career, teamId: String): Boolean = c.growth.moves.any { it.teamId == teamId }
 
+    /** How many clubs drafted in the spring before [season]. */
+    fun clubsIn(c: Career, season: Int): Int = c.teams.size - c.growth.clubs.count { it.firstSeason > season }
+
     /** The rivalry's name, unless one of the clubs left town: then the old name no longer fits. */
     fun rivalryName(c: Career, a: String, b: String): String = if (moved(c, a) || moved(c, b)) "" else Rivalries.nameFor(a, b)
 
@@ -187,9 +190,12 @@ object Expansion {
         fans.drivers.add(0, FanDriver(c.season, "Offseason", "A new city", 0))
     }
 
+    /** Your owner's question about moving, while it can still be answered: once the season starts, the club stays. */
+    fun talk(c: Career): MoveTalk? = c.growth.talk?.takeIf { c.phase == SeasonPhase.OFFSEASON }
+
     /** What you told your owner: move to [marketId] with a new [look] (or null to keep the name), or stay when [marketId] is null. */
     fun answerMove(c: Career, marketId: String?, look: Int?) {
-        val talk = c.growth.talk ?: return
+        val talk = talk(c) ?: return
         if (marketId != null && marketId !in talk.options) return
         c.growth.talk = null
         if (marketId != null) { move(c, c.userTeamId, marketId, look); return }
@@ -460,7 +466,7 @@ object Expansion {
         val g = c.growth
         val plan = g.plan
         return when {
-            g.talk != null -> "Your owner is thinking about moving. He wants your answer."
+            talk(c) != null -> "Your owner is thinking about moving. He wants your answer."
             draftOpen(c) && youPick(c) -> "Expansion draft: you're building the team"
             draftOpen(c) -> "Expansion draft: protect your players"
             plan != null -> plan.clubs.joinToString(" and ") { it.info.club } + " join in ${plan.firstSeason}"

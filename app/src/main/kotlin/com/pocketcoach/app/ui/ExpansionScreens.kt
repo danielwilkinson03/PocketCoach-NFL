@@ -45,7 +45,7 @@ import com.pocketcoach.engine.season.GrowthPace
 /** Cards at the top of the re-signing step: the expansion draft, and an owner who wants to move. */
 internal fun LazyListScope.leagueChangeCards(c: Career, act: HubActions) {
     val draft = Expansion.draftOpen(c)
-    val talk = c.growth.talk != null
+    val talk = Expansion.talk(c) != null
     if (draft || talk) item {
         Column(Modifier.padding(horizontal = 14.dp).padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (talk) PcCard(Modifier.fillMaxWidth(), highlight = true, onClick = { act.go(Screen.LeagueMap) }) {
@@ -78,7 +78,7 @@ fun LeagueMapContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) -
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("League map", onBack = onBack, subtitle = "${c.teams.size} clubs")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
-            if (g.talk != null) MoveTalkCard(c, update)
+            if (Expansion.talk(c) != null) MoveTalkCard(c, update)
             if (Expansion.draftOpen(c)) {
                 SectionLabel("This offseason")
                 PcCard(Modifier.fillMaxWidth(), highlight = true, onClick = toDraft) {
@@ -139,7 +139,7 @@ private fun ClubLine(info: com.pocketcoach.engine.model.TeamInfo, detail: String
 /** The owner's question: pick a city and a name, or fight to stay. */
 @Composable
 private fun MoveTalkCard(c: Career, update: ((Career) -> Unit) -> Unit) {
-    val talk = c.growth.talk ?: return
+    val talk = Expansion.talk(c) ?: return
     var city by rememberSaveable { mutableStateOf("") }
     // -1 = keep the name and colors.
     var look by rememberSaveable { mutableIntStateOf(-1) }

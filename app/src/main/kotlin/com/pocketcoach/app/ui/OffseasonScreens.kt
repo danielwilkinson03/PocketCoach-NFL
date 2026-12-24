@@ -29,6 +29,7 @@ import com.pocketcoach.app.Screen
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.PositionGroup
 import com.pocketcoach.engine.model.Role
+import com.pocketcoach.engine.season.Expansion
 import com.pocketcoach.engine.season.Ask
 import com.pocketcoach.engine.season.Coach
 import com.pocketcoach.engine.season.Conditioning
@@ -208,7 +209,7 @@ fun OffseasonScreen(vm: AppViewModel) {
                 SmallButton("Facilities") { vm.go(Screen.Facilities) }
                 SmallButton("General manager" + if (c.role == Role.HC && c.gm?.meeting != null) " (wants to meet)" else "", selected = c.role == Role.HC && c.gm?.meeting != null) { vm.go(Screen.GeneralManager) }
                 SmallButton("Competition committee") { vm.go(Screen.Rulebook) }
-                SmallButton("League map" + if (c.growth.talk != null) " (your owner is asking)" else "", selected = c.growth.talk != null) { vm.go(Screen.LeagueMap) }
+                SmallButton("League map" + if (Expansion.talk(c) != null) " (your owner is asking)" else "", selected = Expansion.talk(c) != null) { vm.go(Screen.LeagueMap) }
             }
         }
         HardKnocksBar(c) { vm.go(Screen.HardKnocks) }

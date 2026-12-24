@@ -120,7 +120,7 @@ object CapMoves {
 
     /** First-round picks who have played three seasons: their club can add a fifth year now, or never. */
     fun optionEligible(c: Career, p: Player): Boolean =
-        optionWindow(c) && p.draftPick in 1..c.teams.size && p.exp == 2 && p.contractEnd == c.season + 1 && p.optionK == 0 && p.id !in c.office.optionsDeclined
+        optionWindow(c) && p.draftPick in 1..Expansion.clubsIn(c, c.season - p.exp) && p.exp == 2 && p.contractEnd == c.season + 1 && p.optionK == 0 && p.id !in c.office.optionsDeclined
 
     /** From the end of the season until draft weekend is over. */
     fun optionWindow(c: Career): Boolean = c.phase == SeasonPhase.OFFSEASON &&

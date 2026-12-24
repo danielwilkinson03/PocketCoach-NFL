@@ -93,7 +93,7 @@ object Waivers {
         if (c.phase != SeasonPhase.REGULAR) return "Claims open in week 1"
         if (!FrontOffice.ownsPosition(c.role, p.position)) return "Not your side of the ball"
         if (e.from == c.userTeamId) return "You just let him go"
-        val drop = if (dropId == 0) null else c.roster.firstOrNull { it.id == dropId } ?: return "The player you'd release is gone"
+        val drop = if (dropId == 0) null else c.roster.firstOrNull { it.id == dropId } // gone already: his spot may be open
         if (drop != null && !FrontOffice.ownsPosition(c.role, drop.position)) return "${drop.name} isn't on your side of the ball"
         val opens = if (drop != null && !drop.reserve) 1 else 0
         if (FrontOffice.active(c).size - opens >= FrontOffice.ROSTER_LIMIT) return "Your roster is full: pick someone to release for him"

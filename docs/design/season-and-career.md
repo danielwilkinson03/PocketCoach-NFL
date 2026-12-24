@@ -10,11 +10,11 @@ Carried over from PocketCoach CFB, whose design the owner (Daniel) agreed in Dec
 1. **Regular season**: 18 weeks, 17 games, one bye. 2026 is the real schedule. Later seasons follow the league's formula (6 division games, 4 against a division in the conference, 4 against one in the other, 2 same-place games and a 17th game; only division games in Week 18). See `season/Schedule.kt`.
 2. **Playoffs**: seven clubs a conference, one bye, reseeding each round, neutral-site Super Bowl. See `season/Postseason.kt`.
 3. **Season review**: grades, goals, awards, job offers.
-4. **Offseason**: see `front-office.md`.
+4. **Offseason**: see `front-office.md`, and `features/` for pro days, preseason games, Hard Knocks and expansion.
 
 ## Standings
 - `season/TieBreakers.kt` uses the NFL's order for division and wild card ties (head-to-head, division or conference record, common games, strength of victory, strength of schedule and so on). Ties count as half a win.
-- A weekly power ranking of all 32 clubs is for talk only and never decides a playoff place.
+- A weekly power ranking of every club is for talk only and never decides a playoff place.
 
 ## Job security
 - 2 or 3 goals a season, sized to the roster and the club, and a hot seat meter that moves by how surprising each result was. Difficulty: Relaxed, Normal, Ruthless, Firing off.

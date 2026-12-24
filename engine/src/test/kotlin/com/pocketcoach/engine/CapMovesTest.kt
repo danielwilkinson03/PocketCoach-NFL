@@ -116,6 +116,21 @@ class CapMovesTest {
     }
 
     @Test
+    fun aSecondRoundPickStaysOneWhenTheLeagueGrows() {
+        val c = career(team = "chi")
+        toOffseason(c)
+        val p = c.roster.first { it.exp == 2 && it.contractEnd == c.season + 1 }
+        fun drafted(n: Int) { c.roster.replaceAll { if (it.id == p.id) it.copy(draftPick = n, optionK = 0) else it } }
+        val joined = c.season
+        c.growth.clubs += listOf(NewClub("ari", joined, "x_stl"), NewClub("atl", joined, "x_san"))
+        val first = c.teams.size - 2
+        drafted(first + 1)
+        assertTrue(CapMoves.yourOptions(c).none { it.id == p.id }, "there were $first first-round picks in his draft")
+        drafted(first)
+        assertTrue(CapMoves.yourOptions(c).any { it.id == p.id })
+    }
+
+    @Test
     fun lostFreeAgentsBecomePicksTheNextSpring() {
         val c = career()
         toOffseason(c)

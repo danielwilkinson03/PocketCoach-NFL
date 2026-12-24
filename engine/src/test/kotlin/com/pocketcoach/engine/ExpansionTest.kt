@@ -201,6 +201,15 @@ class ExpansionTest {
     }
 
     @Test
+    fun anUnansweredMoveIsOffOnceTheSeasonStarts() {
+        val c = career("jax", pace = GrowthPace.OFF)
+        c.growth.talk = MoveTalk(c.season, listOf("x_stl"))
+        Expansion.answerMove(c, "x_stl", null)
+        assertEquals("Jacksonville", c.userTeam.city)
+        assertTrue(c.growth.moves.isEmpty())
+    }
+
+    @Test
     fun nothingChangesWhenTurnedOffAndOldSavesLoad() {
         val c = career(pace = GrowthPace.OFF)
         repeat(30) { c.history += SeasonRecord(1990 + it, "det", Role.HC, 5, 12, "", 0, 1) }

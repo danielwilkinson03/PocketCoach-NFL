@@ -232,10 +232,10 @@ object Holdouts {
         }
     }
 
-    /** Traded away: his new club gives him the contract he wanted, if it can. */
-    fun traded(c: Career, teamId: String, p: Player): Player {
+    /** Traded away: his new club gives him the contract he wanted, if it has the [roomK]. Call it while he is still on your roster. */
+    fun traded(c: Career, p: Player, roomK: Int): Player {
         val h = of(c, p.id) ?: return p
-        return if (FrontOffice.spaceK(c, teamId) >= h.ask.salaryK) FrontOffice.signed(c, p, h.ask) else p
+        return if (roomK >= h.ask.salaryK) FrontOffice.signed(c, p, h.ask) else p
     }
 
     /** Other clubs have holdouts too: a star or two gets his money (or doesn't) as camp opens. */

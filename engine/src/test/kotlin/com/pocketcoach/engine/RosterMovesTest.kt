@@ -188,6 +188,32 @@ class RosterMovesTest {
     }
 
     @Test
+    fun aTradedHoldoutGetsHisContractFromTheNewClub() {
+        val c = offseasonAt(OffseasonStep.CAMP)
+        c.moves.holdouts = HoldoutState()
+        c.office.carryK["ari"] = 150_000
+        val p = star(c)
+        val h = Holdouts.begin(c, p, 80); Holdouts.campOpens(c)
+        FrontOffice.carryOut(c, TradeOffer("ari", sendPlayers = listOf(p.id)))
+        val him = c.league.clubs.getValue("ari").players.first { it.name == p.name && it.position == p.position }
+        assertEquals(h.ask.salaryK, him.salaryK, "he plays for the deal he held out for")
+        assertFalse(him.holdingOut)
+    }
+
+    @Test
+    fun aClaimStandsWhenTheManYouNamedIsAlreadyGone() {
+        val c = career()
+        val p = c.league.clubs.getValue("ari").players.first { it.exp <= 2 && it.position == Position.WR }.copy(id = c.league.nextId++)
+        c.league.freeAgents = c.league.freeAgents + FrontOffice.unsigned(p, "ari")
+        c.moves.waivers = WaiverState(mutableListOf(WaiverEntry(p.id, "ari", 1_100, c.season + 1, 300, 0)), order = listOf("det") + c.teams.map { it.id }.filter { it != "det" })
+        val drop = Waivers.dropOptions(c, p.id).first()
+        assertNull(Waivers.claim(c, p.id, drop.id))
+        assertNull(FrontOffice.release(c, drop.id))
+        assertTrue(Waivers.settle(c).first().startsWith("You got"))
+        assertEquals(53, FrontOffice.active(c).size)
+    }
+
+    @Test
     fun restructuredBonusMoneyStaysOnTheCap() {
         val c = offseasonAt(OffseasonStep.CAMP)
         c.office.deadK.clear(); c.office.carryK[c.userTeamId] = 90_000

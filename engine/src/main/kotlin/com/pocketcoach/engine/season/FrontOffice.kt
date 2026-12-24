@@ -804,12 +804,15 @@ object FrontOffice {
         val mine = t.sendPlayers.mapNotNull { id -> c.roster.firstOrNull { it.id == id } }
         val theirs = theirs(c, t)
         val file = c.league.clubs[t.teamId]!!
+        // Worked out while he is still yours: a holdout gets his new contract from the club that trades for him.
+        val room = spaceK(c, t.teamId) + theirs.sumOf { cutSavingsK(it) } - mine.sumOf { it.tradeHitK }
+        val sent = mine.map { Holdouts.traded(c, it, room + it.tradeHitK) }
         c.roster.removeAll { p -> mine.any { it.id == p.id } }
         c.depth.values.forEach { d -> d.removeAll { id -> mine.any { it.id == id } } }
         c.office.deadK[c.userTeamId] = (c.office.deadK[c.userTeamId] ?: 0) + mine.sumOf { it.deadMoneyK }
         c.office.deadK[t.teamId] = (c.office.deadK[t.teamId] ?: 0) + theirs.sumOf { it.deadMoneyK }
         file.players = file.players.filter { p -> theirs.none { it.id == p.id } } +
-            mine.map { Holdouts.traded(c, t.teamId, it) }.map { it.copy(id = c.league.nextId++.also { id -> if (campOver(c)) c.office.aged += id }, formerClub = c.userTeamId, guaranteedK = 0, prorateK = 0, bonusLeftK = 0, morale = Morale.NEUTRAL, reserve = false, startStreak = 0) }
+            sent.map { it.copy(id = c.league.nextId++.also { id -> if (campOver(c)) c.office.aged += id }, formerClub = c.userTeamId, guaranteedK = 0, prorateK = 0, bonusLeftK = 0, morale = Morale.NEUTRAL, reserve = false, reserveGames = 0, startStreak = 0) }
         theirs.forEach { addPlayer(c, it.copy(guaranteedK = 0, prorateK = 0, bonusLeftK = 0, formerClub = t.teamId)) }
         c.office.picks.filter { it.key in t.sendPicks }.forEach { it.owner = t.teamId }
         c.office.picks.filter { it.key in t.getPicks }.forEach { it.owner = c.userTeamId }
