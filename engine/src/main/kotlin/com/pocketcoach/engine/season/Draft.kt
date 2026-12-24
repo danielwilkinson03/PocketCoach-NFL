@@ -342,11 +342,11 @@ object Draft {
         if (pick.owner == c.userTeamId) {
             join(c, signed)
             s.past.add(0, "${c.season + 1}: ${GameRules.ordinal(pick.round)} round (No. $overall) ${p.position.label} ${p.name}, ${p.college}")
-            c.news.add(0, "With the No. $overall pick, ${c.userTeam.club} selects ${p.position.label} ${p.name}, ${p.college}.")
+            c.news.add(0, endSentence("With the No. $overall pick, ${c.userTeam.club} selects ${p.position.label} ${p.name}, ${p.college}"))
         } else {
             val file = c.league.clubs[pick.owner] ?: return
             file.players = file.players + signed.copy(id = c.league.nextId++)
-            if (overall <= 3) c.news.add(0, "No. $overall pick: ${c.info(pick.owner).club} takes ${p.position.label} ${p.name}, ${p.college}.")
+            if (overall <= 3) c.news.add(0, endSentence("No. $overall pick: ${c.info(pick.owner).club} takes ${p.position.label} ${p.name}, ${p.college}"))
         }
     }
 

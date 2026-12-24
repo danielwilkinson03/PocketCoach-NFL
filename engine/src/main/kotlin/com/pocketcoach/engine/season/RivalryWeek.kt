@@ -1,5 +1,6 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.model.owned
 import com.pocketcoach.engine.data.DataPackLoader
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -160,7 +161,7 @@ object RivalryWeek {
         val out = mutableListOf<String>()
         // The streak.
         if (s != null && s.streak >= 2 && s.streakTeam.isNotEmpty()) {
-            out += if (s.streakTeam == us) "$me has won ${s.streak} straight in the ${cd.game.rivalry}. $opp's players say they have had this date circled since the last one."
+            out += if (s.streakTeam == us) "$me has won ${s.streak} straight in the ${cd.game.rivalry}. ${owned(opp)} players say they have had this date circled since the last one."
             else "$opp has won ${s.streak} straight in the ${cd.game.rivalry}. $me fans are out of patience, and so is the owner."
         }
         // The last meeting.
@@ -169,7 +170,7 @@ object RivalryWeek {
             val close = m.winnerScore - m.loserScore <= 7
             out += when {
                 wonLast && close -> "Last time (${m.season}) $me won ${m.winnerScore}-${m.loserScore}. $opp has been replaying the final minutes ever since."
-                wonLast -> "Last time (${m.season}) $me won ${m.winnerScore}-${m.loserScore}. That score has been on a whiteboard in $opp's weight room ever since."
+                wonLast -> "Last time (${m.season}) $me won ${m.winnerScore}-${m.loserScore}. That score has been on a whiteboard in ${owned(opp)} weight room ever since."
                 close -> "Last time (${m.season}) $opp won ${m.winnerScore}-${m.loserScore}. Your veterans still talk about the one play that got away."
                 else -> "Last time (${m.season}) $opp won ${m.winnerScore}-${m.loserScore}. Your players have heard about it ever since."
             }
@@ -178,7 +179,7 @@ object RivalryWeek {
         if (s != null && s.trophy.isNotEmpty()) {
             out += when (s.holder) {
                 us -> "The ${s.trophy} sits in your building. Your players walked past it every day this week."
-                them -> "The ${s.trophy} is in $opp's trophy case. Your staff put an empty pedestal in the team room."
+                them -> "The ${s.trophy} is in ${owned(opp)} trophy case. Your staff put an empty pedestal in the team room."
                 else -> "The ${s.trophy} is on the line."
             }
         }
@@ -233,7 +234,7 @@ object RivalryWeek {
             HateWeekApproach.EMBRACE, HateWeekApproach.BUSINESS -> Unit
         }
         val g = thisWeek(c)?.game
-        News.yourTeam(c, "Hate week: ${a.label.lowercase()}", "${c.userTeam.club}'s ${c.role.longLabel.lowercase()} on the ${g?.rivalry ?: "rivalry"}: ${quote(a)}")
+        News.yourTeam(c, "Hate week: ${a.label.lowercase()}", "${owned(c.userTeam.club)} ${c.role.longLabel.lowercase()} on the ${g?.rivalry ?: "rivalry"}: ${quote(a)}")
         return true
     }
 

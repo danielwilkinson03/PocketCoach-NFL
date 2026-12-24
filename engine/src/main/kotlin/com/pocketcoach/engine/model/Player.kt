@@ -239,7 +239,9 @@ object Aging {
         val past = p.age + 1 - declineAge(p.position)
         if (past < 1) return if (p.injuryWeeks > 40 && p.age >= 30) 0.05 else 0.0
         val fading = if (p.overall < 70) 0.12 else if (p.overall < 78) 0.04 else 0.0
-        return (0.02 + past * 0.05 + fading * past.coerceAtMost(3)).coerceAtMost(0.95)
+        // Stars keep playing: teams still want them.
+        val star = if (p.overall >= 88) 0.4 else if (p.overall >= 83) 0.7 else 1.0
+        return ((0.02 + past * 0.05) * star + fading * past.coerceAtMost(3)).coerceAtMost(0.95)
     }
 }
 

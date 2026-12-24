@@ -1,5 +1,6 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.model.owned
 import com.pocketcoach.engine.clinic.ClinicDot
 import com.pocketcoach.engine.clinic.ClinicDrills
 import com.pocketcoach.engine.clinic.ClinicField
@@ -222,7 +223,7 @@ object OpponentFilm {
             val options = (listOf(call) + wrong).shuffled(rng)
             FilmClip(
                 theirOffense = false, situation = s.label, question = FilmQuestion.COVERAGE,
-                prompt = "${opp.info.club}'s defense on ${s.label}. What are they playing?",
+                prompt = "${owned(opp.info.club)} defense on ${s.label}. What are they playing?",
                 options = options.map { ClinicDrills.callName(it) }, correct = options.indexOf(call),
                 reveal = reveal, habit = habit, dots = dots, offenseInfo = me.info, defenseInfo = opp.info, play = stand,
                 defPlayId = defPlay.id, showRoutes = false, concept = null, call = call,
@@ -231,7 +232,7 @@ object OpponentFilm {
             val options = listOf("None", "One", "Two")
             FilmClip(
                 theirOffense = false, situation = s.label, question = FilmQuestion.SAFETIES,
-                prompt = "${opp.info.club}'s defense on ${s.label}. How many safeties are deep?",
+                prompt = "${owned(opp.info.club)} defense on ${s.label}. How many safeties are deep?",
                 options = options, correct = look.deepSafeties.coerceIn(0, 2),
                 reveal = listOf(safetyLesson(look.deepSafeties)) + reveal, habit = habit, dots = dots,
                 offenseInfo = me.info, defenseInfo = opp.info, play = stand,

@@ -1,5 +1,6 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.model.owned
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.sim.TeamFactory
@@ -112,7 +113,8 @@ object News {
         c.info(id).club
 
     private fun ranked(c: Career, id: String, ranks: Map<String, Int>, g: ScheduledGame? = null): String {
-        val r = ranks[id] ?: 0
+        // In the playoffs everyone goes by their seed; in the regular season, by the power rankings.
+        val r = if (g != null && Postseason.isPlayoffGame(g)) Postseason.seed(c, id) else ranks[id] ?: 0
         return if (r in 1..10) "No. $r ${teamName(c, id, g)}" else teamName(c, id, g)
     }
 
@@ -410,7 +412,7 @@ object News {
             val wts = c.ts(win); val lts = c.ts(lose)
             if (wts != null) append("${teamName(c, win)} moves to ${wts.record}")
             if (lts != null) append(if (wts != null) "; ${teamName(c, lose)} falls to ${lts.record}. " else "${teamName(c, lose)} falls to ${lts.record}. ") else if (wts != null) append(". ")
-            if (Postseason.isPlayoffGame(g)) append("${teamName(c, lose)}'s season is over. ")
+            if (Postseason.isPlayoffGame(g)) append("${owned(teamName(c, lose))} season is over. ")
             else if (upset) append(if (lr <= 10) "It's the kind of loss that can cost a team a home playoff game. " else "Expect ${teamName(c, lose)} to slide in the power rankings. ")
             if (g.rivalry.isNotBlank() && !upset) append("Bragging rights in the ${g.rivalry} belong to the winner until they meet again. ")
         }.trim()
@@ -539,9 +541,9 @@ object News {
         val us = c.userSeason
         val behind = ((seventh.wins - us.wins) + (us.losses - seventh.losses)) / 2.0
         val head = if (me <= Postseason.FIELD) "Playoff picture: $club holds the No. $me seed in the $conf" else "Playoff picture: $club is on the outside in the $conf"
-        val body = "If the season ended today: " + table.take(Postseason.FIELD).mapIndexed { i, t -> "${i + 1}. ${c.info(t.id).club} (${t.record})" }.joinToString(", ") + ". In the hunt: " +
+        val body = (if (w >= c.regularWeeks) "The final order: " else "If the season ended today: ") + table.take(Postseason.FIELD).mapIndexed { i, t -> "${i + 1}. ${c.info(t.id).club} (${t.record})" }.joinToString(", ") + (if (w >= c.regularWeeks) ". Left out: " else ". In the hunt: ") +
             table.drop(Postseason.FIELD).take(3).joinToString(", ") { "${c.info(it.id).club} (${it.record})" } + "." +
-            (if (me > Postseason.FIELD) (if (behind <= 0) " $club is level with the last spot but loses the tiebreaker." else " $club is ${if (behind % 1.0 == 0.0) plural(behind.toInt(), "game") else "$behind games"} out of the last spot.") else "")
+            (if (me > Postseason.FIELD) (if (behind <= 0) " $club is level with the last spot but loses the tiebreaker." else if (w >= c.regularWeeks) " $club missed by ${if (behind % 1.0 == 0.0) plural(behind.toInt(), "game") else "$behind games"}." else " $club is ${if (behind % 1.0 == 0.0) plural(behind.toInt(), "game") else "$behind games"} out of the last spot.") else "")
         post(c, w, NewsCategory.PLAYOFF, head, body, listOf(c.userTeamId), big = false)
     }
 
@@ -808,11 +810,11 @@ object News {
         // Key players.
         val favStar = star(c, m.favId, Position.QB)
         val dogDef = star(c, m.dogId, Position.DL, Position.LB)
-        favStar?.let { lines += ShowLine(Analyst.TRE, endSentence("Start with ${it.name}") + " $fav's quarterback " + (it.line?.let { l -> "has $l" } ?: "hasn't taken a snap yet this season") + ". If he gets time, this is over early.") }
+        favStar?.let { lines += ShowLine(Analyst.TRE, endSentence("Start with ${it.name}") + " ${owned(fav)} quarterback " + (it.line?.let { l -> "has $l" } ?: "hasn't taken a snap yet this season") + ". If he gets time, this is over early.") }
         val favTs = c.ts(m.favId); val dogTs = c.ts(m.dogId)
         if (favTs != null && dogTs != null) {
             val edge = when {
-                favTs.offense - dogTs.defense >= 8 -> "$fav's offense has a big edge against that $dog defense"
+                favTs.offense - dogTs.defense >= 8 -> "${owned(fav)} offense has a big edge against that $dog defense"
                 dogTs.offense - favTs.defense >= 2 -> "$dog can move the ball on $fav, and that's where this gets interesting"
                 else -> "This one is going to be decided in the trenches"
             }

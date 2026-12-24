@@ -1,5 +1,6 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.model.owned
 import com.pocketcoach.engine.model.Uniform
 import com.pocketcoach.engine.model.UniformMatchup
 import com.pocketcoach.engine.model.Uniforms
@@ -53,7 +54,7 @@ object UniformDay {
         val home = homeOpponentPick(c, g) ?: return mine.map { UniformOption(it, true) }
         val opp = c.info(g.homeId)
         return mine.map { u ->
-            if (Uniforms.clash(u, home)) UniformOption(u, false, "Too close to ${opp.club}'s ${Uniforms.colorName(home.jersey)} jerseys")
+            if (Uniforms.clash(u, home)) UniformOption(u, false, "Too close to ${owned(opp.club)} ${Uniforms.colorName(home.jersey)} jerseys")
             else UniformOption(u, true)
         }
     }

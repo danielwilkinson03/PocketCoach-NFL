@@ -607,6 +607,10 @@ object FrontOffice {
         }
     }
 
+    /** How much sense it makes to cut a player for cap room: overpaid players first, stars last. */
+    private fun cutValue(p: Player, year: Int): Double =
+        (p.salaryK - marketK(p, year)) / 1000.0 + cutSavingsK(p).coerceAtMost(8_000) / 2500.0 - (League.keepValue(p) - 84).coerceAtLeast(0.0) * 0.8
+
     /** A computer club signs bodies wherever it's below the minimum, then tops up to 53. */
     fun fillHoles(c: Career, id: String, file: ClubFile) {
         val pool = c.league.freeAgents.toMutableList()
@@ -630,8 +634,7 @@ object FrontOffice {
         val limit = capK(year) + (c.office.carryK[id] ?: 0)
         var guard = 0
         while (charge() > limit && guard++ < 25) {
-            val cut = kept.filter { cutSavingsK(it) > 1_500 && it.position != Position.QB }
-                .maxByOrNull { cutSavingsK(it) / 1000.0 - (League.keepValue(it) - 60) * 0.35 } ?: break
+            val cut = kept.filter { cutSavingsK(it) > 1_500 && it.position != Position.QB }.maxByOrNull { cutValue(it, year) } ?: break
             kept.remove(cut)
             c.office.deadK[id] = (c.office.deadK[id] ?: 0) + cut.guaranteedK
             pool += unsigned(cut, id)
@@ -742,19 +745,27 @@ object FrontOffice {
         c.news.add(0, line)
         News.move(c, line.removePrefix("Trade: ").substringBefore(" for ").replaceFirstChar { it.uppercase() }, line, listOf(c.userTeamId, t.teamId), big = true)
         theirs.maxByOrNull { it.overall }?.takeIf { it.overall >= 80 }?.let { Fans.bigAddition(c, it, "traded for") }
-        if (file.players.size > ROSTER_LIMIT && c.phase != SeasonPhase.OFFSEASON) {
-            val kept = League.bestRoster(file.players)
-            val ids = kept.map { it.id }.toSet()
-            c.league.freeAgents = c.league.freeAgents + file.players.filter { it.id !in ids }.map(::unsigned)
-            file.players = kept
+        if (c.phase != SeasonPhase.OFFSEASON) backTo53(c, t.teamId, file)
+    }
+
+    /** In season a computer club always has 53: it signs where it's short, then lets the extras go. */
+    private fun backTo53(c: Career, id: String, file: ClubFile) {
+        val list = file.players.toMutableList()
+        fun sign(pos: Position): Boolean {
+            val p = c.league.freeAgents.filter { it.position == pos }.maxByOrNull { it.overall } ?: return false
+            c.league.freeAgents = c.league.freeAgents.filter { it.id != p.id }
+            list += p.copy(salaryK = minimumK(p, c.season), contractEnd = c.season, guaranteedK = 0)
+            return true
         }
-        if (c.phase != SeasonPhase.OFFSEASON) file.players = file.players.toMutableList().also { list ->
-            for ((pos, n) in RosterGen.rosterShape) while (list.count { it.position == pos } < n) {
-                val p = c.league.freeAgents.filter { it.position == pos }.maxByOrNull { it.overall } ?: break
-                c.league.freeAgents = c.league.freeAgents.filter { it.id != p.id }
-                list += p.copy(salaryK = minimumK(p, c.season), contractEnd = c.season)
-            }
+        for ((pos, n) in RosterGen.rosterShape) while (list.count { it.position == pos } < n) if (!sign(pos)) break
+        while (list.size < ROSTER_LIMIT) {
+            val thin = RosterGen.rosterTarget.keys.sortedByDescending { pos -> (RosterGen.rosterTarget[pos] ?: 0) - list.count { it.position == pos } }
+            if (thin.none { sign(it) }) break
         }
+        val kept = League.bestRoster(list)
+        val ids = kept.map { it.id }.toSet()
+        c.league.freeAgents = c.league.freeAgents + list.filter { it.id !in ids }.map { unsigned(it, id) }
+        file.players = kept
     }
 
     fun pickLabel(c: Career, key: String): String {
@@ -807,7 +818,7 @@ object FrontOffice {
             (c.office.deadK[c.userTeamId] ?: 0) + PRACTICE_SQUAD * SQUAD_PAY_K
         var guard = 0
         while (charge() > capLimitK(c, c.userTeamId) && guard++ < 25) {
-            val cut = c.roster.filter { it.id in keep && cutSavingsK(it) > 1_500 }.maxByOrNull { cutSavingsK(it) / 1000.0 - (League.keepValue(it) - 60) * 0.35 } ?: break
+            val cut = c.roster.filter { it.id in keep && cutSavingsK(it) > 1_500 }.maxByOrNull { cutValue(it, year) } ?: break
             keep.remove(cut.id)
             val cheap = (c.league.freeAgents.filter { it.position == cut.position }.maxByOrNull { it.overall }) ?: continue
             c.league.freeAgents = c.league.freeAgents.filter { it.id != cheap.id }
@@ -829,6 +840,11 @@ object FrontOffice {
         }
         for ((pos, n) in RosterGen.rosterShape) while (c.roster.count { it.position == pos } < n) sign(pos)
         while (active(c).size < ROSTER_LIMIT) sign(RosterGen.rosterTarget.maxBy { (pos, n) -> n - c.roster.count { it.position == pos } }.key)
+        // A specialist signed on top of a full roster pushes the last man off it.
+        if (active(c).size > ROSTER_LIMIT) {
+            val keep = League.bestRoster(active(c)).map { it.id }.toSet()
+            active(c).filter { it.id !in keep }.forEach { letGo(c, it) }
+        }
     }
 
     /** Sixteen for the practice squad: your own young cuts first, then the best prospects without a club. */

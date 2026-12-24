@@ -1,5 +1,6 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.model.owned
 import com.pocketcoach.engine.data.RosterGen
 import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
@@ -344,7 +345,7 @@ object Media {
         val opp = c.info(oppId).club
         val s = Rivalries.series(c, us, oppId)
         val text = when {
-            s != null && s.trophy.isNotEmpty() && s.holder == oppId -> "It's ${next.rivalry} week, and the ${s.trophy} is in $opp's trophy case. What's the message?"
+            s != null && s.trophy.isNotEmpty() && s.holder == oppId -> "It's ${next.rivalry} week, and the ${s.trophy} is in ${owned(opp)} trophy case. What's the message?"
             s != null && s.streak >= 2 && s.streakTeam == oppId -> "$opp has won ${s.streak} straight in the ${next.rivalry}. How do you end that?"
             s != null && s.streak >= 2 && s.streakTeam == us -> "You've won ${s.streak} straight against $opp. Do they still count as a rival?"
             else -> "${next.rivalry} week is here. What does $opp mean to this club?"
@@ -406,7 +407,7 @@ object Media {
         if (a.quote.isNotBlank()) {
             c.news.add(0, "${c.userTeam.club} ${c.role.label}: \"${a.quote}\"")
             Fans.onQuote(c, a)
-            News.yourTeam(c, "\"${a.quote}\"", "${c.userTeam.club}'s ${c.role.longLabel.lowercase()} at the podium, asked: ${q.text}")
+            News.yourTeam(c, "\"${a.quote}\"", "${owned(c.userTeam.club)} ${c.role.longLabel.lowercase()} at the podium, asked: ${q.text}")
         }
         if (press.done) c.media.press = null
     }

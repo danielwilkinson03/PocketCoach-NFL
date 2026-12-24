@@ -1,5 +1,6 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.model.owned
 import com.pocketcoach.engine.data.DataPackLoader
 import com.pocketcoach.engine.model.PackRivalry
 import com.pocketcoach.engine.model.Role
@@ -219,7 +220,7 @@ object Rivalries {
         }
         val wp = st.clubs[winner]
         if (wp != null && wp.streak >= 10 && wp.streak % 5 == 0) out += "${c.info(winner).club} has won ${wp.streak} straight."
-        if (loserRun >= 8) out += "${c.info(winner).club} ends ${c.info(loser).club}'s $loserRun-game winning streak."
+        if (loserRun >= 8) out += "${c.info(winner).club} ends ${owned(c.info(loser).club)} $loserRun-game winning streak."
 
         // Series and trophies.
         val s = st.series.firstOrNull { it.involves(winner) && it.involves(loser) }
