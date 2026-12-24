@@ -235,20 +235,28 @@ object Draft {
         ).map { it.id }.also { if (set) c.draft.order = it }
     }
 
-    /** Where a pick falls (1..224), or about where it looks like falling. Picks in later drafts count as the middle of the round. */
+    /** Where a pick falls overall, or about where it looks like falling. Picks in later drafts count as the middle of the round. */
     fun slotOf(c: Career, pick: DraftPick): Int {
+        // Once the draft is under way, count from the pick on the clock.
+        if (c.draft.started && !c.draft.done && pick.season == c.draft.season) {
+            val at = remaining(c).indexOfFirst { it.key == pick.key }
+            if (at >= 0) return c.draft.selections.size + at + 1
+        }
         val place = if (pick.season == c.season + 1) order(c).indexOf(pick.from) + 1 else {
             // Down the road, today's strong clubs still tend to pick later.
             val strong = c.teams.sortedBy { it.strength }.indexOfFirst { it.id == pick.from } + 1
             (16.5 + (strong - 16.5) * 0.4).roundToInt()
         }
-        return (pick.round - 1) * c.teams.size + place
+        val extra = c.office.picks.filter { it.comp > 0 && it.season == pick.season }
+        val before = extra.count { it.round < pick.round }
+        // Compensatory picks come after everyone's own in their round.
+        return (pick.round - 1) * c.teams.size + before + if (pick.comp > 0) c.teams.size + extra.count { it.round == pick.round && it.comp <= pick.comp } else place
     }
 
     /** Picks still to be made this year, in order. */
     fun remaining(c: Career): List<DraftPick> {
         val order = order(c).withIndex().associate { it.value to it.index }
-        return c.office.picks.filter { it.season == c.season + 1 }.sortedWith(compareBy({ it.round }, { order[it.from] ?: 99 }))
+        return c.office.picks.filter { it.season == c.season + 1 }.sortedWith(compareBy({ it.round }, { if (it.comp > 0) 1000 + it.comp else order[it.from] ?: 99 }))
     }
 
     /** Your picks in the coming drafts. */
@@ -283,6 +291,12 @@ object Draft {
         }
         if (onClock(c) == null) finish(c)
         return s.selections.drop(before)
+    }
+
+    /** Computer clubs pick until the next round starts (or you're on the clock). */
+    fun runRound(c: Career): List<DraftSelection> {
+        val round = onClock(c)?.round ?: return emptyList()
+        return runToYou(c, remaining(c).count { it.round == round })
     }
 
     /** You're on the clock: draft him. */

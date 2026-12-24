@@ -398,7 +398,7 @@ object Expansion {
         return true
     }
 
-    /** He changes clubs with his contract. The new club lets go of its weakest street signing at his position. */
+    /** He changes clubs with his contract; bonus money already paid stays on his old club's cap. The new club lets go of its weakest street signing at his position. */
     private fun take(c: Career, team: String, from: String, p: Player) {
         val lg = c.league
         if (from == c.userTeamId) {
@@ -407,8 +407,9 @@ object Expansion {
             c.office.talks.remove(p.id); c.office.tries.remove(p.id)
             c.growth.safe -= p.id
         } else lg.clubs[from]?.let { f -> f.players = f.players.filter { it.id != p.id } }
+        if (p.bonusLeftK > 0) c.office.deadK[from] = (c.office.deadK[from] ?: 0) + p.bonusLeftK
         val mine = team == c.userTeamId
-        val him = p.copy(id = if (mine) c.nextPlayerId++ else lg.nextId++, formerClub = from, morale = Morale.NEUTRAL, reserve = false, reserveGames = 0, startStreak = 0)
+        val him = p.copy(prorateK = 0, bonusLeftK = 0, id = if (mine) c.nextPlayerId++ else lg.nextId++, formerClub = from, morale = Morale.NEUTRAL, reserve = false, reserveGames = 0, startStreak = 0)
         val drafted = c.growth.picks.filter { it.teamId == team }.map { it.playerId }.toSet()
         val spare = FrontOffice.rosterOf(c, team).filter { it.position == p.position && it.id !in drafted }
             .takeIf { FrontOffice.rosterOf(c, team).count { it.position == p.position } >= (RosterGen.rosterShape[p.position] ?: 1) }?.minByOrNull { League.keepValue(it) }

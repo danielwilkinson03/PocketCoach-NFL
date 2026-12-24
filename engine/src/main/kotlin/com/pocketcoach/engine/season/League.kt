@@ -305,6 +305,7 @@ object League {
             if (id == c.userTeamId) continue
             file.players = file.players.filter { p ->
                 val gone = retires(c, p)
+                if (gone) CapMoves.retired(c, id, p)
                 if (gone) Honors.playerRetired(c, id, p)?.let { line -> if (p.overall >= 85) out += 200 to line }
                 if (gone && p.overall >= 80) out += p.overall to "${c.info(id).club} ${p.position.label} ${p.name} retired at ${p.age} after ${plural(p.exp + 1, "season")}."
                 !gone

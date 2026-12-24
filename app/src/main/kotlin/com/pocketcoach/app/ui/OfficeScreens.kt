@@ -39,6 +39,7 @@ import com.pocketcoach.app.Screen
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
+import com.pocketcoach.engine.season.CapMoves
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.ContractOffer
 import com.pocketcoach.engine.season.Draft
@@ -134,7 +135,7 @@ private fun RosterCapView(c: Career, act: HubActions, version: Int, back: Screen
     var msg by remember { mutableStateOf<String?>(null) }
     val space = FrontOffice.spaceK(c, c.userTeamId)
     val here = if (back is Screen.Hub) Screen.Hub(HubTab.OFFICE) else Screen.Office(OfficeView.ROSTER, back)
-    val list = remember(version, pos) { FrontOffice.active(c).filter { pos == null || it.position == pos }.sortedByDescending { if (it.contractEnd >= FrontOffice.leagueYear(c)) it.salaryK else 0 } }
+    val list = remember(version, pos) { FrontOffice.active(c).filter { pos == null || it.position == pos }.sortedByDescending { if (it.contractEnd >= FrontOffice.leagueYear(c)) it.capHitK else 0 } }
     val hurt = remember(version) { c.roster.filter { it.reserve } }
     val squad = remember(version) { FrontOffice.squad(c) }
     LazyColumn(Modifier.fillMaxSize()) {
@@ -157,9 +158,10 @@ private fun RosterCapView(c: Career, act: HubActions, version: Int, back: Screen
             TableHeader("Pos" to 0.55f, "Player" to 3f, "Cap hit" to 1.3f, end = setOf(2))
         }
         items(list, key = { it.id }) { p ->
-            MoneyRow(p, "${p.overall} overall · age ${p.age} · " + dealText(c, p).substringBefore(" · "), if (p.contractEnd >= FrontOffice.leagueYear(c)) FrontOffice.money(p.salaryK) else "–",
-                sub = if (p.guaranteedK > 0) "${FrontOffice.money(p.guaranteedK)} gtd" else null) { act.go(Screen.PlayerDetail(p.id, here)) }
+            MoneyRow(p, "${p.overall} overall · age ${p.age} · " + dealText(c, p).substringBefore(" · "), if (p.contractEnd >= FrontOffice.leagueYear(c)) FrontOffice.money(p.capHitK) else "–",
+                sub = if (p.deadMoneyK > 0) "${FrontOffice.money(p.deadMoneyK)} locked in" else null) { act.go(Screen.PlayerDetail(p.id, here)) }
         }
+        if (pos == null && c.office.moves.isNotEmpty()) item { Column(Modifier.padding(16.dp)) { CompPickPanel(c) } }
         if (hurt.isNotEmpty() && pos == null) {
             item { SectionLabel("Injured reserve", Modifier.padding(horizontal = 16.dp)) }
             items(hurt, key = { "ir${it.id}" }) { p ->
@@ -192,26 +194,37 @@ private fun RosterCapView(c: Career, act: HubActions, version: Int, back: Screen
 fun ContractPanel(c: Career, p: Player, act: HubActions) {
     var confirm by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
-    val dead = p.guaranteedK
+    var restructure by remember { mutableStateOf(false) }
+    val dead = p.deadMoneyK
+    if (restructure) RestructureDialog(c, p, { restructure = false }) { share -> restructure = false; act.update { msg = CapMoves.restructure(it, p.id, share) ?: "Done. The new cap hit is above." } }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Release ${p.name}?", style = FoType.title) },
-        text = { Text("You save ${FrontOffice.money(FrontOffice.cutSavingsK(p))} of cap room this year." + (if (dead > 0) " His ${FrontOffice.money(dead)} of guaranteed money stays on your cap." else "") + " He becomes a free agent.", style = FoType.body) },
+        text = { Text((FrontOffice.cutSavingsK(p).let { if (it >= 0) "You save ${FrontOffice.money(it)} of cap room this year." else "This costs you ${FrontOffice.money(-it)} of cap room this year." }) + (if (dead > 0) " ${FrontOffice.money(dead)} of guaranteed and bonus money stays on your cap." else "") + " He becomes a free agent.", style = FoType.body) },
         confirmButton = { TextButton(onClick = { confirm = false; act.update { msg = FrontOffice.release(it, p.id) } }) { Text("YES, RELEASE", style = FoType.label.copy(color = Fo.Bad)) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("CANCEL", style = FoType.label) } },
         containerColor = Fo.Card,
     )
     Panel("Contract") {
         val left = p.contractEnd - FrontOffice.leagueYear(c) + 1
-        KeyValueRow("Cap hit", if (left > 0) "${FrontOffice.money(p.salaryK)} a year" else "None")
+        if (left > 0 && p.capHitK != p.salaryK) {
+            KeyValueRow("${FrontOffice.leagueYear(c)} cap hit", FrontOffice.money(p.capHitK))
+            Hairline(Fo.LineSoft)
+            KeyValueRow("Salary", "${FrontOffice.money(p.salaryK)} a year")
+            Hairline(Fo.LineSoft)
+            KeyValueRow("Restructured bonus", "${FrontOffice.money(p.prorateK)} a year")
+        } else KeyValueRow("Cap hit", if (left > 0) "${FrontOffice.money(p.salaryK)} a year" else "None")
+        if (p.optionK > 0) { Hairline(Fo.LineSoft); KeyValueRow("Fifth-year option (${p.contractEnd})", FrontOffice.money(p.optionK)) }
         Hairline(Fo.LineSoft)
         KeyValueRow("Runs through", if (left > 0) "${p.contractEnd} (${plural(left, "season")})" else "His contract is up")
         Hairline(Fo.LineSoft)
         KeyValueRow("Guaranteed money left", FrontOffice.money(p.guaranteedK))
+        if (p.bonusLeftK > 0) { Hairline(Fo.LineSoft); KeyValueRow("Bonus not charged yet", FrontOffice.money(p.bonusLeftK)) }
         Hairline(Fo.LineSoft)
         KeyValueRow("Worth on the open market", "${FrontOffice.money(FrontOffice.marketK(p, FrontOffice.leagueYear(c)))} a year")
         if (FrontOffice.ownsPosition(c.role, p.position)) Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("Release", Modifier.weight(1f)) { confirm = true }
+            if (CapMoves.restructureProblem(c, p) == null) SmallButton("Restructure", Modifier.weight(1f)) { restructure = true }
             if (p.reserve) SmallButton("Activate", Modifier.weight(1f), enabled = !p.injured) { act.update { msg = FrontOffice.fromReserve(it, p.id) } }
             else if (p.injured && c.phase != SeasonPhase.OFFSEASON) SmallButton("Injured reserve", Modifier.weight(1f)) { act.update { msg = FrontOffice.toReserve(it, p.id) } }
         }
@@ -500,6 +513,7 @@ private fun ScoutingView(c: Career, act: HubActions, version: Int, back: Screen)
                     Text("The ${c.season + 1} draft class. The first number is how good your scouts think he is now, the second what he could become. Each trip narrows the range.", style = FoType.small)
                     Text(yourPicksLine(c), style = FoType.small.copy(color = Fo.Gold))
                 }
+                CompPickPanel(c)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SmallButton("Whole class", Modifier.weight(1f), selected = !board) { board = false }
                     SmallButton("Your board", Modifier.weight(1f), selected = board) { board = true }
@@ -520,7 +534,7 @@ fun yourPicksLine(c: Career): String {
     val mine = Draft.yourPicks(c).filter { it.season == c.season + 1 }
     if (mine.isEmpty()) return "You have no picks in the ${c.season + 1} draft."
     val about = if (c.phase == SeasonPhase.OFFSEASON) "" else "about "
-    return "Your picks: " + mine.joinToString { "$about" + "No. ${Draft.slotOf(c, it)}" + if (it.from != c.userTeamId) " (from ${c.info(it.from).abbr})" else "" }.replace(", about ", ", ")
+    return "Your picks: " + mine.joinToString { "$about" + "No. ${Draft.slotOf(c, it)}" + (if (it.comp > 0) " (comp)" else if (it.from != c.userTeamId) " (from ${c.info(it.from).abbr})" else "") }.replace(", about ", ", ")
 }
 
 /** One draft prospect: the scouting report and what to do about him. */

@@ -663,6 +663,7 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
                     }
                 }
             }
+            FifthYearPanel(c, vm.hubActions(), only = p)
             ContractPanel(c, p, vm.hubActions())
             PlayerFilmPanel(c, p)
             Panel("Profile") {
