@@ -1496,7 +1496,7 @@ object ClinicLessons {
                     "Historic moments drop you into famous NFL games at the exact real spot: score, clock, ball, down and timeouts, taken from the real play-by-play.",
                     "The players who played that day are on the field. Linemen and others the box score doesn't list are filled in around them.",
                     "After the final whistle you'll see what really happened on that drive, play by play.",
-                    "There are 40 moments, from 2005 to the 2025 title game, listed oldest first. In some you need a score; in others you're on defense and must stop the real drive, or you're ahead and must run out the clock.",
+                    "There are 41 moments, from the Super Bowl of January 2000 to a 2024 Hail Mary, listed oldest first. In some you need a score; in others you're on defense and must stop the real drive, or you're ahead and must run out the clock.",
                 ),
             ),
             ClinicPage(

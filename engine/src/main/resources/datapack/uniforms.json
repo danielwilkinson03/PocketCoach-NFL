@@ -1,622 +1,176 @@
 {
-  "note": "Hand-kept list of each school's real uniform combinations (2025 season sets), as colors only: helmet (with center stripe after a slash), jersey, jersey numbers and pants. The first set is the usual home look, the second the usual road look; the rest are real alternates. Color words come from the school's own 'colors' list or the shared list below, or are written as #RRGGBB. No images. Edit this file to correct a set.",
-  "colors": {
-    "white": "#FFFFFF",
-    "black": "#16171A",
-    "silver": "#A5ACAF",
-    "gray": "#8D9093",
-    "chrome": "#C9CED3",
-    "charcoal": "#3A3D42"
-  },
+  "note": "Hand-kept list of each club's real uniform combinations, as colors only: helmet (with center stripe after a slash), jersey, jersey numbers and pants. The first set is the usual home look, the second the usual road look; the rest are alternates and throwbacks. Color words come from the club's own colors or the shared list below, or are written as #RRGGBB. No images. Edit this file to correct a set.",
+  "colors": {"white": "#FFFFFF", "black": "#101820", "silver": "#A5ACAF", "gray": "#8D9093", "charcoal": "#3A3D42", "chrome": "#C9CED3"},
   "teams": {
-    "air-force": {"colors": {"blue": "#003594", "navy": "#0B1F45"}, "sets": [
-      ["Home blue", "silver/blue", "blue", "white", "silver"],
-      ["Road white", "silver/blue", "white", "blue", "silver"],
-      ["Specialty uniform", "navy", "navy", "white", "navy", "A new tribute design every year honoring Air Force history."],
-      ["All white", "white/blue", "white", "blue", "white"]]},
-    "akron": {"colors": {"navy": "#041E42", "gold": "#C5B783"}, "sets": [
-      ["Home navy", "navy", "navy", "white", "gold"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Gold helmet", "gold", "navy", "gold", "navy"]]},
-    "alabama": {"colors": {"crimson": "#9E1B32"}, "sets": [
-      ["Home crimson", "crimson", "crimson", "white", "white", "Alabama almost never changes its look."],
-      ["Road white", "crimson", "white", "crimson", "white"]]},
-    "appalachian-state": {"colors": {"gold": "#FFCD00"}, "sets": [
-      ["Home black", "black/gold", "black", "gold", "black"],
-      ["Road white", "black/gold", "white", "black", "black"],
-      ["Gold helmet", "gold", "black", "gold", "gold"],
-      ["Black and gold", "black/gold", "black", "gold", "gold"]]},
-    "arizona": {"colors": {"red": "#CC0033", "navy": "#003366"}, "sets": [
-      ["Home red", "navy", "red", "white", "navy"],
-      ["Road white", "navy", "white", "navy", "white"],
-      ["Navy", "navy", "navy", "white", "navy"],
-      ["Red out", "red", "red", "white", "red"]]},
-    "arizona-state": {"colors": {"maroon": "#8C1D40", "gold": "#FFC627"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "gold", "gold"],
-      ["Road white", "maroon", "white", "maroon", "white"],
-      ["Gold helmet", "gold", "maroon", "gold", "maroon"],
-      ["Blackout", "black", "black", "gold", "black"],
-      ["Desert Fuego", "#5A0F23", "#5A0F23", "#F05A28", "#5A0F23", "Red and fire-orange set inspired by the desert sun."]]},
-    "arkansas": {"colors": {"cardinal": "#A32136"}, "sets": [
-      ["Home cardinal", "cardinal", "cardinal", "white", "white"],
-      ["Road white", "cardinal", "white", "cardinal", "white"],
-      ["Red pants", "cardinal", "cardinal", "white", "cardinal"],
-      ["Anthracite", "charcoal", "charcoal", "cardinal", "charcoal"]]},
-    "arkansas-state": {"colors": {"scarlet": "#CC092F"}, "sets": [
-      ["Home scarlet", "black", "scarlet", "white", "black"],
-      ["Road white", "black", "white", "scarlet", "black"],
-      ["Scarlet helmet", "scarlet", "scarlet", "white", "scarlet"],
-      ["Blackout", "black", "black", "scarlet", "black"]]},
-    "army": {"colors": {"gold": "#D3BC8D"}, "sets": [
-      ["Home black", "gold", "black", "gold", "gold"],
-      ["Road white", "gold", "white", "black", "gold"],
-      ["Army-Navy tribute", "black", "black", "gold", "black", "A new design every year for the Army-Navy game, honoring an Army unit."],
-      ["Black and gold", "black", "black", "gold", "gold"]]},
-    "auburn": {"colors": {"navy": "#0C2340", "orange": "#E87722"}, "sets": [
-      ["Home navy", "white/navy", "navy", "white", "white", "Auburn wears the same look nearly every week."],
-      ["Road white", "white/navy", "white", "navy", "white"]]},
-    "byu": {"colors": {"royal": "#0047BA", "navy": "#002E5D"}, "sets": [
-      ["Home royal", "royal", "royal", "white", "white"],
-      ["Road white", "royal", "white", "royal", "white"],
-      ["Royal on royal", "royal", "royal", "white", "royal"],
-      ["Navy throwback", "white", "navy", "white", "navy"]]},
-    "ball-state": {"colors": {"cardinal": "#BA0C2F"}, "sets": [
-      ["Home cardinal", "cardinal", "cardinal", "white", "white"],
-      ["Road white", "cardinal", "white", "cardinal", "white"],
-      ["Black", "black", "black", "cardinal", "black"]]},
-    "baylor": {"colors": {"green": "#154734", "gold": "#FFB81C"}, "sets": [
-      ["Home green", "gold", "green", "gold", "gold"],
-      ["Road white", "gold", "white", "green", "gold"],
-      ["Green helmet", "green", "green", "gold", "green"],
-      ["Black", "black", "black", "gold", "black"],
-      ["All gold", "gold", "gold", "green", "gold"]]},
-    "boise-state": {"colors": {"blue": "#0033A0", "orange": "#D64309"}, "sets": [
-      ["Home blue", "blue/orange", "blue", "orange", "blue", "Blue on blue on the blue turf."],
-      ["Road white", "blue/orange", "white", "blue", "white"],
-      ["Orange", "blue/orange", "orange", "blue", "blue"],
-      ["Orange helmet", "orange", "blue", "orange", "orange"]]},
-    "boston-college": {"colors": {"maroon": "#8C2232", "gold": "#DBCCA6", "bandana": "#C8102E"}, "sets": [
-      ["Home maroon", "gold", "maroon", "gold", "gold"],
-      ["Road white", "gold", "white", "maroon", "gold"],
-      ["Red Bandana", "white/bandana", "white", "bandana", "white", "Honors BC alumnus Welles Crowther, who saved lives on 9/11."],
-      ["Maroon helmet", "maroon", "maroon", "gold", "maroon"]]},
-    "bowling-green": {"colors": {"orange": "#FD5000", "brown": "#4F2C1D"}, "sets": [
-      ["Home orange", "orange", "orange", "white", "brown"],
-      ["Road white", "orange", "white", "orange", "white"],
-      ["Brown", "orange", "brown", "orange", "brown"]]},
-    "buffalo": {"colors": {"blue": "#005BBB"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "white"],
-      ["Black", "black", "black", "blue", "black"]]},
-    "california": {"colors": {"navy": "#041E42", "gold": "#FFC72C"}, "sets": [
-      ["Home navy", "navy", "navy", "gold", "gold"],
-      ["Road white", "navy", "white", "navy", "gold"],
-      ["Gold helmet", "gold", "navy", "gold", "navy"]]},
-    "central-michigan": {"colors": {"maroon": "#6A0032", "gold": "#FBAB18"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "gold", "gold"],
-      ["Road white", "maroon", "white", "maroon", "maroon"],
-      ["Maroon pants", "maroon", "maroon", "gold", "maroon"]]},
-    "charlotte": {"colors": {"green": "#005035", "gold": "#A49665"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Gold helmet", "gold", "green", "gold", "green"]]},
-    "cincinnati": {"colors": {"red": "#E00122"}, "sets": [
-      ["Home red", "black/red", "red", "white", "black"],
-      ["Road white", "black/red", "white", "red", "black"],
-      ["Blackout", "black", "black", "red", "black"],
-      ["Red helmet", "red", "red", "black", "red"]]},
-    "clemson": {"colors": {"orange": "#F56600", "purple": "#522D80"}, "sets": [
-      ["Home orange", "white", "orange", "white", "white"],
-      ["Road white", "white", "white", "orange", "orange"],
-      ["Purple", "white", "purple", "orange", "white", "Worn for big home games."],
-      ["All orange", "orange", "orange", "white", "orange"]]},
-    "coastal-carolina": {"colors": {"teal": "#006F71", "bronze": "#A27752"}, "sets": [
-      ["Home teal", "teal", "teal", "white", "black"],
-      ["Road white", "teal", "white", "teal", "teal"],
-      ["Black", "black", "black", "teal", "black"],
-      ["Bronze helmet", "bronze", "teal", "bronze", "teal"]]},
-    "colorado": {"colors": {"gold": "#CFB87C"}, "sets": [
-      ["Home black", "black", "black", "gold", "gold"],
-      ["Road white", "black", "white", "black", "gold"],
-      ["White helmet", "white", "white", "black", "white"],
-      ["Gold helmet", "gold", "black", "gold", "black"]]},
-    "colorado-state": {"colors": {"green": "#004C23", "gold": "#C8C372"}, "sets": [
-      ["Home green", "green", "green", "white", "green"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Gold helmet", "gold", "green", "gold", "gold"]]},
-    "delaware": {"colors": {"blue": "#00539F", "gold": "#FFD200"}, "sets": [
-      ["Home blue", "blue/gold", "blue", "gold", "white", "Blue helmet with gold wings."],
-      ["Road white", "blue/gold", "white", "blue", "white"],
-      ["Gold pants", "blue/gold", "blue", "gold", "gold"]]},
-    "duke": {"colors": {"blue": "#00539B"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Blackout", "black", "black", "white", "black"],
-      ["All white", "white", "white", "blue", "white"]]},
-    "east-carolina": {"colors": {"purple": "#582C83", "gold": "#FFC72C"}, "sets": [
-      ["Home purple", "purple", "purple", "gold", "white"],
-      ["Road white", "purple", "white", "purple", "purple"],
-      ["Gold helmet", "gold", "purple", "gold", "gold"],
-      ["Black", "black", "black", "gold", "black"]]},
-    "eastern-michigan": {"colors": {"green": "#006938"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Gray", "gray", "gray", "green", "gray"],
-      ["Black", "black", "black", "green", "black"]]},
-    "florida": {"colors": {"blue": "#0021A5", "orange": "#FA4616"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "white"],
-      ["Orange", "blue", "orange", "blue", "blue"],
-      ["Blue pants", "blue", "blue", "white", "blue"]]},
-    "florida-atlantic": {"colors": {"navy": "#003366", "red": "#CC0000"}, "sets": [
-      ["Home navy", "navy", "navy", "white", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Red", "navy", "red", "white", "navy"]]},
-    "fiu": {"colors": {"navy": "#091F3F", "gold": "#C3993F"}, "sets": [
-      ["Home navy", "navy", "navy", "gold", "navy"],
-      ["Road white", "navy", "white", "navy", "white"],
-      ["Gold helmet", "gold", "navy", "gold", "gold"]]},
-    "florida-state": {"colors": {"garnet": "#782F40", "gold": "#CEB888"}, "sets": [
-      ["Home garnet", "gold/garnet", "garnet", "gold", "gold"],
-      ["Road white", "gold/garnet", "white", "garnet", "gold"],
-      ["Garnet pants", "gold/garnet", "garnet", "gold", "garnet"],
-      ["Black", "black", "black", "gold", "black"]]},
-    "fresno-state": {"colors": {"red": "#B1102B", "blue": "#13284C"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Blue", "blue", "blue", "white", "blue"]]},
-    "georgia": {"colors": {"red": "#BA0C2F"}, "sets": [
-      ["Home red", "red/black", "red", "white", "silver"],
-      ["Road white", "red/black", "white", "red", "silver"],
-      ["Black", "red/black", "black", "red", "black", "Worn only for the biggest night games."]]},
-    "georgia-southern": {"colors": {"navy": "#041E42"}, "sets": [
-      ["Home navy", "white", "navy", "white", "white", "Plain white helmet, no logo."],
-      ["Road white", "white", "white", "navy", "white"],
-      ["Navy helmet", "navy", "navy", "white", "navy"]]},
-    "georgia-state": {"colors": {"blue": "#0039A6", "red": "#C60C30"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Black", "black", "black", "blue", "black"]]},
-    "georgia-tech": {"colors": {"gold": "#B3A369", "navy": "#003057"}, "sets": [
-      ["Home navy", "gold", "navy", "white", "gold"],
-      ["Road white", "gold", "white", "navy", "gold"],
-      ["All gold", "gold", "gold", "navy", "gold"],
-      ["Navy helmet", "navy", "navy", "gold", "navy"]]},
-    "hawaii": {"colors": {"green": "#005737", "rainbow": "#E8B53A"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Rainbow Warriors throwback", "white/rainbow", "green", "white", "white", "Throwback to the Rainbow Warriors era."],
-      ["Black", "black", "black", "green", "black"]]},
-    "houston": {"colors": {"red": "#C8102E", "oilers": "#6CACE4"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Oilers tribute", "white", "oilers", "red", "white", "Light blue tribute to the Houston Oilers."],
-      ["Red out", "red", "red", "white", "red"]]},
-    "illinois": {"colors": {"orange": "#FF5F05", "navy": "#13294B"}, "sets": [
-      ["Home navy", "navy", "navy", "orange", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Orange", "navy", "orange", "navy", "navy"],
-      ["Navy pants", "navy", "navy", "orange", "navy"]]},
-    "indiana": {"colors": {"crimson": "#990000", "cream": "#EEEDEB"}, "sets": [
-      ["Home crimson", "crimson", "crimson", "white", "white"],
-      ["Road white", "crimson", "white", "crimson", "crimson"],
-      ["Candy stripes", "crimson", "crimson", "white", "cream", "Cream pants with the candy-stripe trim."],
-      ["All white", "white", "white", "crimson", "white"]]},
-    "iowa": {"colors": {"gold": "#FFCD00"}, "sets": [
-      ["Home black", "gold/black", "black", "gold", "gold", "Iowa keeps the same look nearly every week."],
-      ["Road white", "gold/black", "white", "black", "gold"],
-      ["Black pants", "gold/black", "black", "gold", "black"]]},
-    "iowa-state": {"colors": {"cardinal": "#C8102E", "gold": "#F1BE48"}, "sets": [
-      ["Home cardinal", "cardinal", "cardinal", "gold", "white"],
-      ["Road white", "cardinal", "white", "cardinal", "cardinal"],
-      ["Gold", "gold", "gold", "cardinal", "gold"],
-      ["Black", "black", "black", "gold", "black"]]},
-    "jacksonville-state": {"colors": {"red": "#CC0000"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Black", "black", "black", "red", "black"]]},
-    "james-madison": {"colors": {"purple": "#450084", "gold": "#CBB677"}, "sets": [
-      ["Home purple", "purple", "purple", "gold", "white"],
-      ["Road white", "purple", "white", "purple", "purple"],
-      ["Gold helmet", "gold", "purple", "gold", "gold"]]},
-    "kansas": {"colors": {"blue": "#0051BA", "crimson": "#E8000D"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Crimson", "white", "crimson", "white", "blue"],
-      ["All blue", "blue", "blue", "white", "blue"]]},
-    "kansas-state": {"colors": {"purple": "#512888", "silver": "#A7A7A7"}, "sets": [
-      ["Home purple", "silver/purple", "purple", "white", "silver"],
-      ["Road white", "silver/purple", "white", "purple", "silver"],
-      ["Purple pants", "purple", "purple", "white", "purple"]]},
-    "kennesaw-state": {"colors": {"gold": "#FDBB30"}, "sets": [
-      ["Home black", "black", "black", "gold", "black"],
-      ["Road white", "black", "white", "black", "black"],
-      ["Gold", "gold", "gold", "black", "gold"]]},
-    "kent-state": {"colors": {"navy": "#002664", "gold": "#EAAB00"}, "sets": [
-      ["Home navy", "navy", "navy", "gold", "navy"],
-      ["Road white", "navy", "white", "navy", "white"],
-      ["Gold helmet", "gold", "navy", "gold", "gold"]]},
-    "kentucky": {"colors": {"blue": "#0033A0"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "white"],
-      ["All blue", "blue", "blue", "white", "blue"],
-      ["Black", "black", "black", "blue", "black"]]},
-    "lsu": {"colors": {"purple": "#461D76", "gold": "#FDD023"}, "sets": [
-      ["Home white", "gold/purple", "white", "purple", "gold", "LSU wears white at home, a tradition since 1958."],
-      ["Road purple", "gold/purple", "purple", "white", "gold"],
-      ["Gold", "gold/purple", "gold", "purple", "gold", "Worn rarely, for special games."]]},
-    "liberty": {"colors": {"navy": "#0A254E", "red": "#B72025"}, "sets": [
-      ["Home navy", "navy", "navy", "white", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Red", "red", "red", "white", "red"]]},
-    "louisiana": {"colors": {"red": "#CE181E"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Black", "black", "black", "red", "black"]]},
-    "louisiana-tech": {"colors": {"blue": "#003087", "red": "#CB333B"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Red", "blue", "red", "white", "blue"]]},
-    "louisville": {"colors": {"red": "#C9001F"}, "sets": [
-      ["Home red", "red", "red", "white", "black"],
-      ["Road white", "red", "white", "red", "white"],
-      ["Blackout", "black", "black", "red", "black"],
-      ["Red out", "red", "red", "white", "red"]]},
-    "marshall": {"colors": {"green": "#00B140"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Black", "black", "black", "green", "black"]]},
-    "maryland": {"colors": {"red": "#E03A3E", "gold": "#FFD520"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["State flag", "black/gold", "black", "gold", "red", "Helmet painted with the Maryland state flag."],
-      ["Black", "black", "black", "red", "black"]]},
-    "umass": {"colors": {"maroon": "#881C1C"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "white", "white"],
-      ["Road white", "maroon", "white", "maroon", "maroon"],
-      ["Black", "black", "black", "maroon", "black"]]},
-    "memphis": {"colors": {"blue": "#004991", "gray": "#8E908F"}, "sets": [
-      ["Home blue", "gray", "blue", "white", "gray"],
-      ["Road white", "gray", "white", "blue", "gray"],
-      ["Gray", "gray", "gray", "blue", "gray"],
-      ["All blue", "blue", "blue", "white", "blue"]]},
-    "miami": {"colors": {"orange": "#F47423", "green": "#005030", "nightblue": "#00B2E3"}, "sets": [
-      ["Home green", "white", "green", "white", "white"],
-      ["Road white", "white", "white", "green", "white"],
-      ["Orange", "white", "orange", "white", "white"],
-      ["Miami Nights", "black", "black", "nightblue", "black", "Neon blue and pink inspired by Miami at night."]]},
-    "miami-oh": {"colors": {"red": "#C41230"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Black", "black", "black", "red", "black"]]},
-    "michigan": {"colors": {"navy": "#00274C", "maize": "#FFCB05"}, "sets": [
-      ["Home blue", "navy/maize", "navy", "maize", "maize", "The winged helmet, the same every week."],
-      ["Road white", "navy/maize", "white", "navy", "maize"]]},
-    "michigan-state": {"colors": {"green": "#18453B"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "white"],
-      ["Green pants", "green", "green", "white", "green"],
-      ["Black", "black", "black", "green", "black"]]},
-    "middle-tennessee": {"colors": {"blue": "#036EB7"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "white"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Black", "black", "black", "blue", "black"]]},
-    "minnesota": {"colors": {"maroon": "#7A0019", "gold": "#FFCC33"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "gold", "gold"],
-      ["Road white", "maroon", "white", "maroon", "gold"],
-      ["Gold helmet", "gold", "maroon", "gold", "maroon"],
-      ["Black", "black", "black", "gold", "black"]]},
-    "mississippi-state": {"colors": {"maroon": "#5D1725"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "white", "white"],
-      ["Road white", "maroon", "white", "maroon", "white"],
-      ["Maroon pants", "maroon", "maroon", "white", "maroon"],
-      ["Black", "black", "black", "maroon", "black"]]},
-    "missouri": {"colors": {"gold": "#F1B82D"}, "sets": [
-      ["Home black", "black", "black", "gold", "gold"],
-      ["Road white", "black", "white", "black", "black"],
-      ["Gold", "black", "gold", "black", "black"],
-      ["All gold", "gold", "gold", "black", "gold"]]},
-    "missouri-state": {"colors": {"maroon": "#5E0009"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "white", "white"],
-      ["Road white", "maroon", "white", "maroon", "maroon"],
-      ["Black", "black", "black", "maroon", "black"]]},
-    "nc-state": {"colors": {"red": "#CC0000"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "white"],
-      ["Red pants", "red", "red", "white", "red"],
-      ["Black", "black", "black", "red", "black"]]},
-    "navy": {"colors": {"navy": "#00205B", "gold": "#C5B783"}, "sets": [
-      ["Home navy", "gold", "navy", "white", "gold"],
-      ["Road white", "gold", "white", "navy", "gold"],
-      ["Army-Navy tribute", "navy", "navy", "gold", "navy", "A new design every year for the Army-Navy game, honoring part of the Navy."]]},
-    "nebraska": {"colors": {"scarlet": "#E31937"}, "sets": [
-      ["Home scarlet", "white/scarlet", "scarlet", "white", "white"],
-      ["Road white", "white/scarlet", "white", "scarlet", "white"],
-      ["Blackshirt alternate", "black", "black", "scarlet", "black", "Honors the Blackshirts defense."]]},
-    "nevada": {"colors": {"navy": "#041E42", "silver": "#8A8D8F"}, "sets": [
-      ["Home navy", "silver", "navy", "white", "silver"],
-      ["Road white", "silver", "white", "navy", "navy"],
-      ["Navy helmet", "navy", "navy", "silver", "navy"]]},
-    "new-mexico": {"colors": {"cherry": "#BA0C2F", "silver": "#A7A8AA", "turquoise": "#00A3AD"}, "sets": [
-      ["Home cherry", "silver", "cherry", "white", "silver"],
-      ["Road white", "silver", "white", "cherry", "silver"],
-      ["Turquoise", "white", "turquoise", "white", "white"],
-      ["Black", "black", "black", "cherry", "black"]]},
-    "new-mexico-state": {"colors": {"crimson": "#7E141B"}, "sets": [
-      ["Home crimson", "crimson", "crimson", "white", "white"],
-      ["Road white", "crimson", "white", "crimson", "crimson"],
-      ["Black", "black", "black", "crimson", "black"]]},
-    "north-carolina": {"colors": {"blue": "#7BAFD4", "navy": "#13294B"}, "sets": [
-      ["Home Carolina blue", "white/blue", "blue", "white", "white"],
-      ["Road white", "white/blue", "white", "blue", "white"],
-      ["Navy", "navy", "navy", "blue", "navy"],
-      ["All blue", "blue", "blue", "white", "blue"]]},
-    "north-dakota-state": {"colors": {"green": "#01402A", "gold": "#FFC82E"}, "sets": [
-      ["Home green", "green", "green", "gold", "gold"],
-      ["Road white", "green", "white", "green", "gold"],
-      ["Gold helmet", "gold", "green", "gold", "green"]]},
-    "north-texas": {"colors": {"green": "#00853E"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Black", "black", "black", "green", "black"]]},
-    "northern-illinois": {"colors": {"red": "#C8102E"}, "sets": [
-      ["Home black", "black", "black", "red", "black"],
-      ["Road white", "black", "white", "red", "black"],
-      ["Red", "red", "red", "white", "red"]]},
-    "northwestern": {"colors": {"purple": "#4E2A84", "chicagoblue": "#41B6E6"}, "sets": [
-      ["Home purple", "purple", "purple", "white", "white"],
-      ["Road white", "purple", "white", "purple", "purple"],
-      ["Chicago flag", "white/chicagoblue", "white", "chicagoblue", "white", "Inspired by the Chicago city flag, for games at Wrigley Field."],
-      ["Black", "black", "black", "purple", "black"]]},
-    "notre-dame": {"colors": {"navy": "#0C2340", "gold": "#C99700", "green": "#00843D"}, "sets": [
-      ["Home navy", "gold", "navy", "white", "gold"],
-      ["Road white", "gold", "white", "navy", "gold"],
-      ["Green jersey", "gold", "green", "gold", "gold", "Saved for the biggest games, most famously against USC in 1977."],
-      ["Shamrock Series", "navy", "navy", "gold", "navy", "A new design every year for the Shamrock Series."]]},
-    "ohio": {"colors": {"green": "#00694E"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "white"],
-      ["Gray", "gray", "gray", "green", "gray"]]},
-    "ohio-state": {"colors": {"scarlet": "#BA0C2F", "gray": "#A7B1B7"}, "sets": [
-      ["Home scarlet", "gray/scarlet", "scarlet", "white", "gray"],
-      ["Road white", "gray/scarlet", "white", "scarlet", "gray"],
-      ["Black alternate", "black/scarlet", "black", "scarlet", "black", "Worn rarely, for big night games."]]},
-    "oklahoma": {"colors": {"crimson": "#841617", "cream": "#FDF9D8"}, "sets": [
-      ["Home crimson", "white", "crimson", "white", "white"],
-      ["Road white", "white", "white", "crimson", "crimson"],
-      ["Crimson pants", "white", "crimson", "white", "crimson"]]},
-    "oklahoma-state": {"colors": {"orange": "#FE5C00"}, "sets": [
-      ["Home orange", "black", "orange", "white", "black"],
-      ["Road white", "white", "white", "orange", "white"],
-      ["Blackout", "black", "black", "orange", "black"],
-      ["Orange helmet", "orange", "black", "orange", "orange"],
-      ["Gray", "gray", "gray", "orange", "gray", "One of Oklahoma State's many combinations."]]},
-    "old-dominion": {"colors": {"navy": "#003768", "lightblue": "#A1D2F1"}, "sets": [
-      ["Home navy", "silver", "navy", "white", "silver"],
-      ["Road white", "silver", "white", "navy", "navy"],
-      ["Light blue", "navy", "lightblue", "navy", "navy"]]},
-    "ole-miss": {"colors": {"navy": "#13294B", "red": "#CE1126", "powder": "#6CACE4"}, "sets": [
-      ["Home red", "navy/red", "red", "white", "navy"],
-      ["Road white", "navy/red", "white", "navy", "navy"],
-      ["Navy", "navy/red", "navy", "white", "white"],
-      ["Powder blue", "powder", "powder", "navy", "white", "Powder blue alternates worn a few times a year."]]},
-    "oregon": {"colors": {"green": "#154733", "yellow": "#FEE123"}, "sets": [
-      ["Home green", "green", "green", "yellow", "green"],
-      ["Road white", "white", "white", "green", "white"],
-      ["Blackout", "black", "black", "yellow", "black"],
-      ["Lightning yellow", "yellow", "yellow", "green", "yellow"],
-      ["Chrome", "chrome", "gray", "green", "gray"],
-      ["Mighty Oregon throwback", "yellow/green", "green", "white", "white", "Throwback to the 1990s look."]]},
-    "oregon-state": {"colors": {"orange": "#DC4405"}, "sets": [
-      ["Home black", "black", "black", "orange", "black"],
-      ["Road white", "black", "white", "black", "white"],
-      ["Orange", "orange", "orange", "black", "orange"]]},
-    "penn-state": {"colors": {"navy": "#041E42"}, "sets": [
-      ["Home blue", "white/navy", "navy", "white", "white", "No names on the backs, the same look every week."],
-      ["Road white", "white/navy", "white", "navy", "white"]]},
-    "pittsburgh": {"colors": {"royal": "#003594", "gold": "#FFB81C"}, "sets": [
-      ["Home royal", "gold", "royal", "gold", "gold"],
-      ["Road white", "gold", "white", "royal", "gold"],
-      ["Blue helmet", "royal", "royal", "gold", "white"]]},
-    "purdue": {"colors": {"gold": "#CEB888"}, "sets": [
-      ["Home black", "gold", "black", "gold", "gold"],
-      ["Road white", "gold", "white", "black", "gold"],
-      ["Black pants", "gold", "black", "gold", "black"],
-      ["All gold", "gold", "gold", "black", "gold"]]},
-    "rice": {"colors": {"blue": "#00205B", "gray": "#C1C6C8"}, "sets": [
-      ["Home blue", "blue", "blue", "white", "gray"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Gray", "gray", "gray", "blue", "gray"]]},
-    "rutgers": {"colors": {"scarlet": "#CC0033"}, "sets": [
-      ["Home scarlet", "scarlet", "scarlet", "white", "white"],
-      ["Road white", "scarlet", "white", "scarlet", "scarlet"],
-      ["Black", "black", "black", "scarlet", "black"]]},
-    "smu": {"colors": {"red": "#C8102E", "blue": "#0033A0"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "blue"],
-      ["Blue", "blue", "blue", "white", "blue"]]},
-    "sacramento-state": {"colors": {"green": "#00573C", "gold": "#CDB97D"}, "sets": [
-      ["Home green", "green", "green", "gold", "gold"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Black", "black", "black", "gold", "black"]]},
-    "sam-houston": {"colors": {"orange": "#F56423", "blue": "#002A5C"}, "sets": [
-      ["Home orange", "blue", "orange", "white", "blue"],
-      ["Road white", "blue", "white", "orange", "blue"],
-      ["Blue", "blue", "blue", "orange", "blue"]]},
-    "san-diego-state": {"colors": {"red": "#A6192E"}, "sets": [
-      ["Home red", "black", "red", "white", "black"],
-      ["Road white", "black", "white", "red", "black"],
-      ["Black", "black", "black", "red", "black"]]},
-    "san-jose-state": {"colors": {"blue": "#0038A8", "gold": "#FFB81A"}, "sets": [
-      ["Home blue", "blue", "blue", "gold", "white"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Gold", "gold", "gold", "blue", "gold"],
-      ["Black", "black", "black", "gold", "black"]]},
-    "south-alabama": {"colors": {"navy": "#00205B", "red": "#BF0D3E"}, "sets": [
-      ["Home navy", "navy", "navy", "white", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Red", "red", "red", "white", "red"]]},
-    "south-carolina": {"colors": {"garnet": "#73000A"}, "sets": [
-      ["Home garnet", "white", "garnet", "white", "white"],
-      ["Road white", "white", "white", "garnet", "white"],
-      ["Black", "black", "black", "garnet", "black"],
-      ["Garnet helmet", "garnet", "garnet", "white", "garnet"]]},
-    "south-florida": {"colors": {"green": "#006747", "gold": "#CFC493"}, "sets": [
-      ["Home green", "green", "green", "white", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Gold helmet", "gold", "green", "gold", "gold"]]},
-    "southern-miss": {"colors": {"gold": "#FFC72C"}, "sets": [
-      ["Home black", "black", "black", "gold", "gold"],
-      ["Road white", "black", "white", "black", "black"],
-      ["Gold", "gold", "gold", "black", "gold"]]},
-    "stanford": {"colors": {"cardinal": "#8C1515"}, "sets": [
-      ["Home cardinal", "white", "cardinal", "white", "white"],
-      ["Road white", "white", "white", "cardinal", "cardinal"],
-      ["Black", "black", "black", "cardinal", "black"]]},
-    "syracuse": {"colors": {"orange": "#F76900", "navy": "#000E54"}, "sets": [
-      ["Home orange", "orange", "orange", "navy", "white"],
-      ["Road white", "orange", "white", "navy", "navy"],
-      ["Navy", "navy", "navy", "orange", "navy"],
-      ["All orange", "orange", "orange", "navy", "orange"]]},
-    "tcu": {"colors": {"purple": "#4D1979"}, "sets": [
-      ["Home purple", "purple", "purple", "white", "white"],
-      ["Road white", "purple", "white", "purple", "purple"],
-      ["Black", "black", "black", "purple", "black"]]},
-    "temple": {"colors": {"cherry": "#A41E35"}, "sets": [
-      ["Home cherry", "cherry", "cherry", "white", "white"],
-      ["Road white", "cherry", "white", "cherry", "cherry"],
-      ["Black", "black", "black", "cherry", "black"]]},
-    "tennessee": {"colors": {"orange": "#FF8200", "smokey": "#58595B"}, "sets": [
-      ["Home orange", "white/orange", "orange", "white", "white"],
-      ["Road white", "white/orange", "white", "orange", "white"],
-      ["Smokey Grey", "smokey", "smokey", "orange", "smokey", "Named for the Great Smoky Mountains."],
-      ["Dark Mode", "black", "black", "orange", "black"],
-      ["All orange", "white/orange", "orange", "white", "orange"]]},
-    "texas": {"colors": {"orange": "#BF5700"}, "sets": [
-      ["Home burnt orange", "white", "orange", "white", "white", "Texas almost never changes its look."],
-      ["Road white", "white", "white", "orange", "white"]]},
-    "texas-a-m": {"colors": {"maroon": "#500000"}, "sets": [
-      ["Home maroon", "white", "maroon", "white", "white"],
-      ["Road white", "white", "white", "maroon", "white"],
-      ["Maroon helmet", "maroon", "maroon", "white", "maroon"]]},
-    "texas-state": {"colors": {"maroon": "#501214", "gold": "#8D734A"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "gold", "white"],
-      ["Road white", "maroon", "white", "maroon", "maroon"],
-      ["Gold", "gold", "maroon", "gold", "gold"]]},
-    "texas-tech": {"colors": {"red": "#CC0000"}, "sets": [
-      ["Home red", "black", "red", "black", "black"],
-      ["Road white", "black", "white", "red", "black"],
-      ["Blackout", "black", "black", "red", "black"],
-      ["Red helmet", "red", "red", "white", "red"]]},
-    "toledo": {"colors": {"blue": "#0B2240", "gold": "#FFCD00"}, "sets": [
-      ["Home blue", "gold", "blue", "gold", "blue"],
-      ["Road white", "gold", "white", "blue", "blue"],
-      ["Blue helmet", "blue", "blue", "gold", "gold"]]},
-    "troy": {"colors": {"cardinal": "#862633", "silver": "#B1B1B1"}, "sets": [
-      ["Home cardinal", "silver", "cardinal", "white", "silver"],
-      ["Road white", "silver", "white", "cardinal", "silver"],
-      ["Black", "black", "black", "cardinal", "black"]]},
-    "tulane": {"colors": {"green": "#006747", "sky": "#418FDE"}, "sets": [
-      ["Home green", "white", "green", "white", "white"],
-      ["Road white", "white", "white", "green", "green"],
-      ["Sky blue", "white", "sky", "white", "white"],
-      ["Green helmet", "green", "green", "white", "green"]]},
-    "tulsa": {"colors": {"blue": "#003595", "gold": "#D0B787"}, "sets": [
-      ["Home blue", "blue", "blue", "gold", "gold"],
-      ["Road white", "blue", "white", "blue", "blue"],
-      ["Gold helmet", "gold", "blue", "gold", "blue"]]},
-    "uab": {"colors": {"green": "#1A5632", "gold": "#FDB913"}, "sets": [
-      ["Home green", "green", "green", "gold", "white"],
-      ["Road white", "green", "white", "green", "green"],
-      ["Gold helmet", "gold", "green", "gold", "gold"]]},
-    "ucf": {"colors": {"gold": "#BA9B37"}, "sets": [
-      ["Home black", "black", "black", "gold", "black"],
-      ["Road white", "black", "white", "black", "white"],
-      ["Space Game", "white", "black", "white", "black", "Honors Florida's Space Coast, a new design every year."],
-      ["Gold", "gold", "gold", "black", "gold"]]},
-    "ucla": {"colors": {"blue": "#2D68C4", "gold": "#F2A900"}, "sets": [
-      ["Home blue", "gold", "blue", "white", "gold"],
-      ["Road white", "gold", "white", "blue", "gold"],
-      ["Blue pants", "gold", "blue", "gold", "blue"]]},
-    "uconn": {"colors": {"navy": "#0C2340"}, "sets": [
-      ["Home navy", "navy", "navy", "white", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Gray", "gray", "gray", "navy", "gray"]]},
-    "ul-monroe": {"colors": {"maroon": "#840029", "gold": "#FDB913"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "gold", "white"],
-      ["Road white", "maroon", "white", "maroon", "maroon"],
-      ["Gold helmet", "gold", "maroon", "gold", "gold"]]},
-    "unlv": {"colors": {"scarlet": "#CF0A2C", "gray": "#8A8D8F"}, "sets": [
-      ["Home scarlet", "gray", "scarlet", "white", "gray"],
-      ["Road white", "gray", "white", "scarlet", "gray"],
-      ["Black", "black", "black", "scarlet", "black"]]},
-    "usc": {"colors": {"cardinal": "#990000", "gold": "#FFC72C"}, "sets": [
-      ["Home cardinal", "cardinal", "cardinal", "gold", "gold", "The same look for decades."],
-      ["Road white", "cardinal", "white", "cardinal", "gold"]]},
-    "utep": {"colors": {"orange": "#FF8200", "navy": "#041E42"}, "sets": [
-      ["Home orange", "navy", "orange", "white", "navy"],
-      ["Road white", "navy", "white", "orange", "navy"],
-      ["Navy", "navy", "navy", "orange", "navy"]]},
-    "utsa": {"colors": {"navy": "#0C2340", "orange": "#F15A22"}, "sets": [
-      ["Home navy", "navy", "navy", "orange", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Orange", "orange", "orange", "navy", "orange"]]},
-    "utah": {"colors": {"red": "#CC0000"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Blackout", "black", "black", "red", "black"],
-      ["Red pants", "red", "red", "white", "red"]]},
-    "utah-state": {"colors": {"navy": "#0F2439"}, "sets": [
-      ["Home navy", "navy", "navy", "white", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Gray", "gray", "gray", "navy", "gray"]]},
-    "vanderbilt": {"colors": {"gold": "#CFAE70"}, "sets": [
-      ["Home black", "black", "black", "gold", "gold"],
-      ["Road white", "black", "white", "black", "gold"],
-      ["Gold", "gold", "gold", "black", "gold"]]},
-    "virginia": {"colors": {"navy": "#232D4B", "orange": "#F84C1E"}, "sets": [
-      ["Home navy", "navy", "navy", "orange", "white"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Orange", "navy", "orange", "navy", "navy"]]},
-    "virginia-tech": {"colors": {"maroon": "#630031", "orange": "#CF4520"}, "sets": [
-      ["Home maroon", "maroon", "maroon", "white", "white"],
-      ["Road white", "maroon", "white", "maroon", "white"],
-      ["Orange", "maroon", "orange", "maroon", "maroon"],
-      ["Black", "black", "black", "orange", "black"]]},
-    "wake-forest": {"colors": {"gold": "#CEB888"}, "sets": [
-      ["Home black", "black", "black", "gold", "gold"],
-      ["Road white", "black", "white", "black", "black"],
-      ["Gold helmet", "gold", "black", "gold", "black"]]},
-    "washington": {"colors": {"purple": "#4B2E83", "gold": "#B7A57A"}, "sets": [
-      ["Home purple", "purple", "purple", "gold", "gold"],
-      ["Road white", "purple", "white", "purple", "gold"],
-      ["Gold helmet", "gold", "purple", "gold", "gold"],
-      ["Black", "black", "black", "purple", "black"]]},
-    "washington-state": {"colors": {"crimson": "#981E32", "gray": "#5E6A71"}, "sets": [
-      ["Home crimson", "gray", "crimson", "white", "gray"],
-      ["Road white", "gray", "white", "crimson", "gray"],
-      ["Gray", "gray", "gray", "crimson", "gray"],
-      ["Crimson helmet", "crimson", "crimson", "white", "crimson"]]},
-    "west-virginia": {"colors": {"gold": "#EAAA00", "navy": "#002855"}, "sets": [
-      ["Home navy", "navy", "navy", "gold", "gold"],
-      ["Road white", "navy", "white", "navy", "navy"],
-      ["Gold", "navy", "gold", "navy", "navy"],
-      ["Coal Rush", "charcoal", "charcoal", "gold", "charcoal", "Honors West Virginia's coal miners."]]},
-    "western-kentucky": {"colors": {"red": "#E13A3E"}, "sets": [
-      ["Home red", "red", "red", "white", "white"],
-      ["Road white", "red", "white", "red", "red"],
-      ["Black", "black", "black", "red", "black"]]},
-    "western-michigan": {"colors": {"brown": "#532E1F", "gold": "#F1C500"}, "sets": [
-      ["Home brown", "brown", "brown", "gold", "gold"],
-      ["Road white", "brown", "white", "brown", "brown"],
-      ["Gold", "gold", "gold", "brown", "gold"]]},
-    "wisconsin": {"colors": {"red": "#C5050C"}, "sets": [
-      ["Home red", "white", "red", "white", "white", "The same look nearly every week."],
+    "ari": {"colors": {"red": "#97233F"}, "sets": [
+      ["Home red", "white", "red", "white", "red"],
       ["Road white", "white", "white", "red", "white"],
-      ["Red pants", "white", "red", "white", "red"]]},
-    "wyoming": {"colors": {"brown": "#492F24", "gold": "#FFC425"}, "sets": [
-      ["Home brown", "brown", "brown", "gold", "gold"],
-      ["Road white", "brown", "white", "brown", "brown"],
-      ["Gold", "gold", "gold", "brown", "gold"]]}
+      ["Alternate black", "black", "black", "red", "black"],
+      ["Rivalries sand", "#D9C6A5", "#D9C6A5", "red", "#D9C6A5", "Desert sand, made for division games at home."]]},
+    "atl": {"colors": {"red": "#A71930"}, "sets": [
+      ["Home black", "black", "black", "white", "black"],
+      ["Road white", "black", "white", "black", "white"],
+      ["Throwback red helmet", "red/white", "black", "white", "white", "The look of the club's first seasons in 1966."]]},
+    "bal": {"colors": {"purple": "#241773", "gold": "#9E7C0C"}, "sets": [
+      ["Home purple", "black", "purple", "white", "white"],
+      ["Road white", "black", "white", "purple", "purple"],
+      ["Alternate black", "black", "black", "white", "black"],
+      ["Purple rising", "purple", "purple", "white", "purple"]]},
+    "buf": {"colors": {"royal": "#00338D", "red": "#C60C30"}, "sets": [
+      ["Home royal", "white/red", "royal", "white", "white"],
+      ["Road white", "white/red", "white", "royal", "royal"],
+      ["All white", "white/red", "white", "royal", "white"],
+      ["Color rush red", "white/red", "red", "white", "red"]]},
+    "car": {"colors": {"blue": "#0085CA"}, "sets": [
+      ["Home black", "silver/black", "black", "white", "silver"],
+      ["Road white", "silver/black", "white", "black", "white"],
+      ["Alternate blue", "silver/black", "blue", "white", "silver"],
+      ["Black helmet", "black/blue", "black", "white", "black"]]},
+    "chi": {"colors": {"navy": "#0B162A", "orange": "#C83803"}, "sets": [
+      ["Home navy", "navy", "navy", "white", "white"],
+      ["Road white", "navy", "white", "navy", "navy"],
+      ["Alternate orange", "orange", "orange", "navy", "white"],
+      ["Monsters throwback", "navy", "navy", "orange", "white", "Navy with orange numbers, from the 1930s and 40s."]]},
+    "cin": {"colors": {"orange": "#FB4F14"}, "sets": [
+      ["Home black", "orange/black", "black", "white", "white"],
+      ["Road white", "orange/black", "white", "black", "black"],
+      ["Alternate orange", "orange/black", "orange", "black", "black"],
+      ["White Bengal", "white/black", "white", "black", "white", "White helmets with black stripes."]]},
+    "cle": {"colors": {"brown": "#311D00", "orange": "#FF3C00"}, "sets": [
+      ["Home brown", "orange/brown", "brown", "orange", "white"],
+      ["Road white", "orange/brown", "white", "brown", "orange"],
+      ["Color rush brown", "orange/brown", "brown", "orange", "brown"],
+      ["Alpha Dawg", "brown/orange", "brown", "orange", "brown", "Brown helmets, first worn in 2025."],
+      ["1946 throwback", "white/orange", "white", "brown", "white", "White helmets for the club's founding season."]]},
+    "dal": {"colors": {"navy": "#041E42", "royal": "#003594", "metallic": "#869397", "seafoam": "#B0BEC5"}, "sets": [
+      ["Home white", "metallic/royal", "white", "royal", "seafoam", "Dallas wears white at home, so visitors wear color."],
+      ["Road navy", "metallic/royal", "navy", "white", "metallic"],
+      ["Thanksgiving throwback", "white/royal", "royal", "white", "white"],
+      ["Color rush white", "white/royal", "white", "royal", "white"],
+      ["Arctic navy", "white/navy", "navy", "white", "white"]]},
+    "den": {"colors": {"orange": "#FB4F14", "navy": "#002244", "royal": "#1A3F95"}, "sets": [
+      ["Home orange", "navy/orange", "orange", "white", "white"],
+      ["Road white", "navy/orange", "white", "navy", "white"],
+      ["Alternate navy", "navy/orange", "navy", "white", "navy"],
+      ["Snowcapped", "white/orange", "orange", "white", "orange", "White helmets that look like the Rockies."],
+      ["1977 throwback", "royal/orange", "orange", "white", "white"]]},
+    "det": {"colors": {"blue": "#0076B6"}, "sets": [
+      ["Home blue", "silver/blue", "blue", "white", "silver"],
+      ["Road white", "silver/blue", "white", "blue", "blue"],
+      ["Motor City Muscle", "blue", "black", "blue", "black"],
+      ["Thanksgiving throwback", "silver", "blue", "silver", "silver", "Plain silver helmets, from the 1950s championship years."]]},
+    "gb": {"colors": {"green": "#203731", "gold": "#FFB612"}, "sets": [
+      ["Home green", "gold/green", "green", "white", "gold"],
+      ["Road white", "gold/green", "white", "green", "gold"],
+      ["Winter warning", "white/green", "white", "green", "white"],
+      ["1923 throwback", "#7A5C33", "#1B2A4A", "gold", "#C2A878"]]},
+    "hou": {"colors": {"navy": "#03202F", "red": "#A71930", "light": "#5CA9DD"}, "sets": [
+      ["Home navy", "navy", "navy", "white", "white"],
+      ["Road white", "navy", "white", "navy", "navy"],
+      ["Battle red", "red", "red", "white", "red"],
+      ["H-Town blue", "navy", "navy", "light", "navy"]]},
+    "ind": {"colors": {"blue": "#002C5F"}, "sets": [
+      ["Home blue", "white/blue", "blue", "white", "white"],
+      ["Road white", "white/blue", "white", "blue", "white"],
+      ["Indiana nights", "black", "#1F3F7A", "white", "#1F3F7A"],
+      ["Blue pants", "white/blue", "white", "blue", "blue"]]},
+    "jax": {"colors": {"teal": "#006778", "gold": "#D7A22A"}, "sets": [
+      ["Home teal", "black", "teal", "white", "white"],
+      ["Road white", "black", "white", "teal", "teal"],
+      ["Alternate black", "black", "black", "white", "black"],
+      ["Prowler throwback", "black", "teal", "white", "white", "The look of the club's first years in the 1990s."]]},
+    "kc": {"colors": {"red": "#E31837", "gold": "#FFB81C"}, "sets": [
+      ["Home red", "red", "red", "white", "white"],
+      ["Road white", "red", "white", "red", "red"],
+      ["All red", "red", "red", "white", "red"],
+      ["All white", "red", "white", "red", "white"]]},
+    "lac": {"colors": {"powder": "#0080C6", "gold": "#FFC20E", "navy": "#0C2340"}, "sets": [
+      ["Home powder blue", "white/gold", "powder", "white", "gold"],
+      ["Road white", "white/gold", "white", "powder", "gold"],
+      ["Alternate royal", "white/gold", "#003DA5", "white", "#003DA5"],
+      ["Super Chargers", "navy/gold", "navy", "white", "navy"],
+      ["Charger Power gold", "navy/gold", "gold", "navy", "gold"]]},
+    "lar": {"colors": {"royal": "#003594", "sol": "#FFA300", "bone": "#D6D3C9"}, "sets": [
+      ["Home royal", "royal/sol", "royal", "sol", "sol"],
+      ["Road white", "royal/sol", "white", "royal", "royal"],
+      ["Rivalries midnight", "#0B1430", "#0B1430", "sol", "#0B1430"],
+      ["Royal and white", "royal/white", "royal", "white", "white"]]},
+    "lv": {"colors": {}, "sets": [
+      ["Home black", "silver/black", "black", "silver", "silver"],
+      ["Road white", "silver/black", "white", "black", "silver"],
+      ["Color rush white", "silver/black", "white", "silver", "white"]]},
+    "mia": {"colors": {"aqua": "#008E97", "orange": "#FC4C02"}, "sets": [
+      ["Home white", "white/aqua", "white", "aqua", "white", "Miami often wears white at home, where the heat is on the visitors' sideline."],
+      ["Road aqua", "white/aqua", "aqua", "white", "white"],
+      ["Aqua throwback", "white/orange", "aqua", "white", "white"],
+      ["White throwback", "white/orange", "white", "aqua", "white"],
+      ["Dark waters", "#0A2E36", "#0A2E36", "aqua", "#0A2E36"]]},
+    "min": {"colors": {"purple": "#4F2683", "gold": "#FFC62F"}, "sets": [
+      ["Home purple", "purple", "purple", "white", "white"],
+      ["Road white", "purple", "white", "purple", "purple"],
+      ["Winter warrior", "white", "white", "purple", "white"],
+      ["Classic purple", "#582C83/white", "#582C83", "white", "white", "From the 1970s Purple People Eaters."]]},
+    "ne": {"colors": {"navy": "#002244", "red": "#C60C30"}, "sets": [
+      ["Home navy", "silver/red", "navy", "white", "navy"],
+      ["Road white", "silver/red", "white", "navy", "navy"],
+      ["Pat Patriot throwback", "white/red", "red", "white", "white"],
+      ["Silver pants", "silver/red", "navy", "white", "silver"],
+      ["Nor'easter", "#1D3B4F", "#4A6C7C", "white", "#4A6C7C"]]},
+    "no": {"colors": {"gold": "#D3BC8D"}, "sets": [
+      ["Home black", "gold/black", "black", "gold", "gold"],
+      ["Road white", "gold/black", "white", "black", "gold"],
+      ["Color rush white", "gold/black", "white", "gold", "white"],
+      ["Black helmet", "black/gold", "black", "gold", "black"]]},
+    "nyg": {"colors": {"blue": "#0B2265", "red": "#A71930"}, "sets": [
+      ["Home blue", "blue/red", "blue", "white", "white"],
+      ["Road white", "blue/red", "white", "red", "white"],
+      ["Color rush white", "blue", "white", "blue", "white"],
+      ["Century red", "#1C2C5B/red", "#1C2C5B", "red", "#B59A6A", "The 1925 look, for the club's 100th season."],
+      ["Classic blue", "blue/red", "#1E3F94", "white", "white"]]},
+    "nyj": {"colors": {"green": "#115740"}, "sets": [
+      ["Home green", "green/white", "green", "white", "white"],
+      ["Road white", "green/white", "white", "green", "white"],
+      ["Alternate black", "black", "black", "white", "black"],
+      ["White helmet", "white/green", "white", "green", "white"],
+      ["Gotham green", "black", "green", "white", "black"]]},
+    "phi": {"colors": {"green": "#004C54", "kelly": "#007A53"}, "sets": [
+      ["Home midnight green", "green/silver", "green", "white", "white"],
+      ["Road white", "green/silver", "white", "green", "green"],
+      ["Alternate black", "black", "black", "white", "black"],
+      ["Kelly green throwback", "kelly/silver", "kelly", "white", "silver", "The Randall Cunningham and Reggie White years."]]},
+    "pit": {"colors": {"gold": "#FFB612"}, "sets": [
+      ["Home black", "black/gold", "black", "white", "gold"],
+      ["Road white", "black/gold", "white", "black", "gold"],
+      ["Color rush black", "black/gold", "black", "gold", "black"],
+      ["1933 throwback", "gold", "black", "gold", "#C4AD7A"]]},
+    "sea": {"colors": {"navy": "#002244", "action": "#69BE28", "royal": "#1B4F9C"}, "sets": [
+      ["Home navy", "navy", "navy", "white", "navy"],
+      ["Road white", "navy", "white", "navy", "navy"],
+      ["Action green", "navy", "action", "navy", "action"],
+      ["90s throwback", "silver/royal", "royal", "white", "silver"],
+      ["Wolf grey", "navy", "silver", "navy", "navy"]]},
+    "sf": {"colors": {"red": "#AA0000", "gold": "#B3995D"}, "sets": [
+      ["Home red", "gold/red", "red", "white", "gold"],
+      ["Road white", "gold/red", "white", "red", "gold"],
+      ["1994 red", "gold/red", "red", "white", "white"],
+      ["All white", "gold/red", "white", "red", "white"],
+      ["Black alternate", "black/red", "black", "red", "black"]]},
+    "tb": {"colors": {"red": "#D50A0A", "pewter": "#34302B", "creamsicle": "#FF8200"}, "sets": [
+      ["Home red", "pewter", "red", "white", "pewter"],
+      ["Road white", "pewter", "white", "red", "pewter"],
+      ["All pewter", "pewter", "pewter", "white", "pewter"],
+      ["Creamsicle throwback", "white/creamsicle", "creamsicle", "white", "white", "The look of the club's first 21 seasons."],
+      ["White on white", "pewter", "white", "red", "white"]]},
+    "ten": {"colors": {"navy": "#0C2340", "titan": "#4B92DB", "red": "#C8102E"}, "sets": [
+      ["Home navy", "navy", "navy", "white", "navy"],
+      ["Road white", "navy", "white", "navy", "titan"],
+      ["Titan blue", "navy", "titan", "white", "navy"],
+      ["Oilers throwback", "white/red", "#69B3E7", "white", "white", "From the club's Houston days."]]},
+    "was": {"colors": {"burgundy": "#5A1414", "gold": "#FFB612"}, "sets": [
+      ["Home burgundy", "burgundy/gold", "burgundy", "white", "burgundy"],
+      ["Road white", "burgundy/gold", "white", "burgundy", "white"],
+      ["Alternate black", "black", "black", "gold", "black"],
+      ["Super Bowl era", "burgundy/gold", "burgundy", "white", "gold", "The colors of the club's three championships."],
+      ["White and gold", "burgundy/gold", "white", "burgundy", "gold"]]}
   }
 }

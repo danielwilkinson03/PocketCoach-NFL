@@ -24,9 +24,14 @@ FILES = {
     "historical_contracts.csv.gz": REL + "/contracts/historical_contracts.csv.gz",
     "draft_picks.csv": REL + "/draft_picks/draft_picks.csv",
     "combine.csv": REL + "/combine/combine.csv",
+    "players.csv": REL + "/players/players.csv",
     "games.csv": "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv",
     "logos.csv": "https://raw.githubusercontent.com/nflverse/nflverse-pbp/master/teams_colors_logos.csv",
 }
+
+
+# Career totals for the record books and active veterans.
+FILES.update({"hist/stats_player_reg_%d.csv" % y: REL + "/stats_player/stats_player_reg_%d.csv" % y for y in range(1999, SEASON)})
 
 
 def get(url, path):
@@ -39,6 +44,7 @@ def get(url, path):
 
 def main():
     os.makedirs(os.path.join(RAW, "logos"), exist_ok=True)
+    os.makedirs(os.path.join(RAW, "hist"), exist_ok=True)
     for name, url in FILES.items():
         get(url, os.path.join(RAW, name))
     import csv
