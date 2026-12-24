@@ -1,0 +1,798 @@
+{
+ "note": "AP NFL MVP winners (Associated Press) and official NFL regular-season records (NFL Record & Fact Book) through 2025. Floors are not records: tackles are not an official league statistic, so a career only enters the NFL book with a genuinely big number.",
+ "mvp": [
+  {
+   "year": 1957,
+   "name": "Jim Brown",
+   "club": "Cleveland",
+   "pos": "RB",
+   "teamId": "cle"
+  },
+  {
+   "year": 1958,
+   "name": "Jim Brown",
+   "club": "Cleveland",
+   "pos": "RB",
+   "teamId": "cle"
+  },
+  {
+   "year": 1959,
+   "name": "Johnny Unitas",
+   "club": "Baltimore Colts",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 1960,
+   "name": "Norm Van Brocklin",
+   "club": "Philadelphia",
+   "pos": "QB",
+   "teamId": "phi"
+  },
+  {
+   "year": 1961,
+   "name": "Paul Hornung",
+   "club": "Green Bay",
+   "pos": "RB",
+   "teamId": "gb"
+  },
+  {
+   "year": 1962,
+   "name": "Jim Taylor",
+   "club": "Green Bay",
+   "pos": "RB",
+   "teamId": "gb"
+  },
+  {
+   "year": 1963,
+   "name": "Y.A. Tittle",
+   "club": "NY Giants",
+   "pos": "QB",
+   "teamId": "nyg"
+  },
+  {
+   "year": 1964,
+   "name": "Johnny Unitas",
+   "club": "Baltimore Colts",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 1965,
+   "name": "Jim Brown",
+   "club": "Cleveland",
+   "pos": "RB",
+   "teamId": "cle"
+  },
+  {
+   "year": 1966,
+   "name": "Bart Starr",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 1967,
+   "name": "Johnny Unitas",
+   "club": "Baltimore Colts",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 1968,
+   "name": "Earl Morrall",
+   "club": "Baltimore Colts",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 1969,
+   "name": "Roman Gabriel",
+   "club": "LA Rams",
+   "pos": "QB",
+   "teamId": "lar"
+  },
+  {
+   "year": 1970,
+   "name": "John Brodie",
+   "club": "San Francisco",
+   "pos": "QB",
+   "teamId": "sf"
+  },
+  {
+   "year": 1971,
+   "name": "Alan Page",
+   "club": "Minnesota",
+   "pos": "DL",
+   "teamId": "min"
+  },
+  {
+   "year": 1972,
+   "name": "Larry Brown",
+   "club": "Washington",
+   "pos": "RB",
+   "teamId": "was"
+  },
+  {
+   "year": 1973,
+   "name": "O.J. Simpson",
+   "club": "Buffalo",
+   "pos": "RB",
+   "teamId": "buf"
+  },
+  {
+   "year": 1974,
+   "name": "Ken Stabler",
+   "club": "Oakland",
+   "pos": "QB",
+   "teamId": "lv"
+  },
+  {
+   "year": 1975,
+   "name": "Fran Tarkenton",
+   "club": "Minnesota",
+   "pos": "QB",
+   "teamId": "min"
+  },
+  {
+   "year": 1976,
+   "name": "Bert Jones",
+   "club": "Baltimore Colts",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 1977,
+   "name": "Walter Payton",
+   "club": "Chicago",
+   "pos": "RB",
+   "teamId": "chi"
+  },
+  {
+   "year": 1978,
+   "name": "Terry Bradshaw",
+   "club": "Pittsburgh",
+   "pos": "QB",
+   "teamId": "pit"
+  },
+  {
+   "year": 1979,
+   "name": "Earl Campbell",
+   "club": "Houston Oilers",
+   "pos": "RB",
+   "teamId": "ten"
+  },
+  {
+   "year": 1980,
+   "name": "Brian Sipe",
+   "club": "Cleveland",
+   "pos": "QB",
+   "teamId": "cle"
+  },
+  {
+   "year": 1981,
+   "name": "Ken Anderson",
+   "club": "Cincinnati",
+   "pos": "QB",
+   "teamId": "cin"
+  },
+  {
+   "year": 1982,
+   "name": "Mark Moseley",
+   "club": "Washington",
+   "pos": "K",
+   "teamId": "was"
+  },
+  {
+   "year": 1983,
+   "name": "Joe Theismann",
+   "club": "Washington",
+   "pos": "QB",
+   "teamId": "was"
+  },
+  {
+   "year": 1984,
+   "name": "Dan Marino",
+   "club": "Miami",
+   "pos": "QB",
+   "teamId": "mia"
+  },
+  {
+   "year": 1985,
+   "name": "Marcus Allen",
+   "club": "LA Raiders",
+   "pos": "RB",
+   "teamId": "lv"
+  },
+  {
+   "year": 1986,
+   "name": "Lawrence Taylor",
+   "club": "NY Giants",
+   "pos": "LB",
+   "teamId": "nyg"
+  },
+  {
+   "year": 1987,
+   "name": "John Elway",
+   "club": "Denver",
+   "pos": "QB",
+   "teamId": "den"
+  },
+  {
+   "year": 1988,
+   "name": "Boomer Esiason",
+   "club": "Cincinnati",
+   "pos": "QB",
+   "teamId": "cin"
+  },
+  {
+   "year": 1989,
+   "name": "Joe Montana",
+   "club": "San Francisco",
+   "pos": "QB",
+   "teamId": "sf"
+  },
+  {
+   "year": 1990,
+   "name": "Joe Montana",
+   "club": "San Francisco",
+   "pos": "QB",
+   "teamId": "sf"
+  },
+  {
+   "year": 1991,
+   "name": "Thurman Thomas",
+   "club": "Buffalo",
+   "pos": "RB",
+   "teamId": "buf"
+  },
+  {
+   "year": 1992,
+   "name": "Steve Young",
+   "club": "San Francisco",
+   "pos": "QB",
+   "teamId": "sf"
+  },
+  {
+   "year": 1993,
+   "name": "Emmitt Smith",
+   "club": "Dallas",
+   "pos": "RB",
+   "teamId": "dal"
+  },
+  {
+   "year": 1994,
+   "name": "Steve Young",
+   "club": "San Francisco",
+   "pos": "QB",
+   "teamId": "sf"
+  },
+  {
+   "year": 1995,
+   "name": "Brett Favre",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 1996,
+   "name": "Brett Favre",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 1997,
+   "name": "Brett Favre",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 1997,
+   "name": "Barry Sanders",
+   "club": "Detroit",
+   "pos": "RB",
+   "teamId": "det"
+  },
+  {
+   "year": 1998,
+   "name": "Terrell Davis",
+   "club": "Denver",
+   "pos": "RB",
+   "teamId": "den"
+  },
+  {
+   "year": 1999,
+   "name": "Kurt Warner",
+   "club": "St. Louis Rams",
+   "pos": "QB",
+   "teamId": "lar"
+  },
+  {
+   "year": 2000,
+   "name": "Marshall Faulk",
+   "club": "St. Louis Rams",
+   "pos": "RB",
+   "teamId": "lar"
+  },
+  {
+   "year": 2001,
+   "name": "Kurt Warner",
+   "club": "St. Louis Rams",
+   "pos": "QB",
+   "teamId": "lar"
+  },
+  {
+   "year": 2002,
+   "name": "Rich Gannon",
+   "club": "Oakland",
+   "pos": "QB",
+   "teamId": "lv"
+  },
+  {
+   "year": 2003,
+   "name": "Peyton Manning",
+   "club": "Indianapolis",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 2003,
+   "name": "Steve McNair",
+   "club": "Tennessee",
+   "pos": "QB",
+   "teamId": "ten"
+  },
+  {
+   "year": 2004,
+   "name": "Peyton Manning",
+   "club": "Indianapolis",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 2005,
+   "name": "Shaun Alexander",
+   "club": "Seattle",
+   "pos": "RB",
+   "teamId": "sea"
+  },
+  {
+   "year": 2006,
+   "name": "LaDainian Tomlinson",
+   "club": "San Diego",
+   "pos": "RB",
+   "teamId": "lac"
+  },
+  {
+   "year": 2007,
+   "name": "Tom Brady",
+   "club": "New England",
+   "pos": "QB",
+   "teamId": "ne"
+  },
+  {
+   "year": 2008,
+   "name": "Peyton Manning",
+   "club": "Indianapolis",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 2009,
+   "name": "Peyton Manning",
+   "club": "Indianapolis",
+   "pos": "QB",
+   "teamId": "ind"
+  },
+  {
+   "year": 2010,
+   "name": "Tom Brady",
+   "club": "New England",
+   "pos": "QB",
+   "teamId": "ne"
+  },
+  {
+   "year": 2011,
+   "name": "Aaron Rodgers",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 2012,
+   "name": "Adrian Peterson",
+   "club": "Minnesota",
+   "pos": "RB",
+   "teamId": "min"
+  },
+  {
+   "year": 2013,
+   "name": "Peyton Manning",
+   "club": "Denver",
+   "pos": "QB",
+   "teamId": "den"
+  },
+  {
+   "year": 2014,
+   "name": "Aaron Rodgers",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 2015,
+   "name": "Cam Newton",
+   "club": "Carolina",
+   "pos": "QB",
+   "teamId": "car"
+  },
+  {
+   "year": 2016,
+   "name": "Matt Ryan",
+   "club": "Atlanta",
+   "pos": "QB",
+   "teamId": "atl"
+  },
+  {
+   "year": 2017,
+   "name": "Tom Brady",
+   "club": "New England",
+   "pos": "QB",
+   "teamId": "ne"
+  },
+  {
+   "year": 2018,
+   "name": "Patrick Mahomes",
+   "club": "Kansas City",
+   "pos": "QB",
+   "teamId": "kc"
+  },
+  {
+   "year": 2019,
+   "name": "Lamar Jackson",
+   "club": "Baltimore",
+   "pos": "QB",
+   "teamId": "bal"
+  },
+  {
+   "year": 2020,
+   "name": "Aaron Rodgers",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 2021,
+   "name": "Aaron Rodgers",
+   "club": "Green Bay",
+   "pos": "QB",
+   "teamId": "gb"
+  },
+  {
+   "year": 2022,
+   "name": "Patrick Mahomes",
+   "club": "Kansas City",
+   "pos": "QB",
+   "teamId": "kc"
+  },
+  {
+   "year": 2023,
+   "name": "Lamar Jackson",
+   "club": "Baltimore",
+   "pos": "QB",
+   "teamId": "bal"
+  },
+  {
+   "year": 2024,
+   "name": "Josh Allen",
+   "club": "Buffalo",
+   "pos": "QB",
+   "teamId": "buf"
+  },
+  {
+   "year": 2025,
+   "name": "Matthew Stafford",
+   "club": "LA Rams",
+   "pos": "QB",
+   "teamId": "lar"
+  }
+ ],
+ "leagueRecords": [
+  {
+   "scope": "GAME",
+   "stat": "PASS_YDS",
+   "value": 554,
+   "holder": "Norm Van Brocklin",
+   "club": "LA Rams",
+   "years": "1951",
+   "teamIds": [
+    "lar"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "PASS_TD",
+   "value": 7,
+   "holder": "Peyton Manning and 7 others",
+   "club": "Denver",
+   "years": "2013",
+   "teamIds": [
+    "den"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "RUSH_YDS",
+   "value": 296,
+   "holder": "Adrian Peterson",
+   "club": "Minnesota",
+   "years": "2007",
+   "teamIds": [
+    "min"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "RUSH_TD",
+   "value": 6,
+   "holder": "Ernie Nevers and 2 others",
+   "club": "Chicago Cardinals",
+   "years": "1929",
+   "teamIds": [
+    "ari"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "REC",
+   "value": 21,
+   "holder": "Brandon Marshall",
+   "club": "Denver",
+   "years": "2009",
+   "teamIds": [
+    "den"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "REC_YDS",
+   "value": 336,
+   "holder": "Flipper Anderson",
+   "club": "LA Rams",
+   "years": "1989",
+   "teamIds": [
+    "lar"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "REC_TD",
+   "value": 5,
+   "holder": "Jerry Rice and 2 others",
+   "club": "San Francisco",
+   "years": "1990",
+   "teamIds": [
+    "sf"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "SACKS",
+   "value": 7,
+   "holder": "Derrick Thomas",
+   "club": "Kansas City",
+   "years": "1990",
+   "teamIds": [
+    "kc"
+   ]
+  },
+  {
+   "scope": "GAME",
+   "stat": "DEF_INT",
+   "value": 4,
+   "holder": "Several players",
+   "club": "",
+   "years": "",
+   "teamIds": []
+  },
+  {
+   "scope": "SEASON",
+   "stat": "PASS_YDS",
+   "value": 5477,
+   "holder": "Peyton Manning",
+   "club": "Denver",
+   "years": "2013",
+   "teamIds": [
+    "den"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "PASS_TD",
+   "value": 55,
+   "holder": "Peyton Manning",
+   "club": "Denver",
+   "years": "2013",
+   "teamIds": [
+    "den"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "RUSH_YDS",
+   "value": 2105,
+   "holder": "Eric Dickerson",
+   "club": "LA Rams",
+   "years": "1984",
+   "teamIds": [
+    "lar"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "RUSH_TD",
+   "value": 28,
+   "holder": "LaDainian Tomlinson",
+   "club": "San Diego",
+   "years": "2006",
+   "teamIds": [
+    "lac"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "REC",
+   "value": 149,
+   "holder": "Michael Thomas",
+   "club": "New Orleans",
+   "years": "2019",
+   "teamIds": [
+    "no"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "REC_YDS",
+   "value": 1964,
+   "holder": "Calvin Johnson",
+   "club": "Detroit",
+   "years": "2012",
+   "teamIds": [
+    "det"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "REC_TD",
+   "value": 23,
+   "holder": "Randy Moss",
+   "club": "New England",
+   "years": "2007",
+   "teamIds": [
+    "ne"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "SACKS",
+   "value": 23,
+   "holder": "Myles Garrett",
+   "club": "Cleveland",
+   "years": "2025",
+   "teamIds": [
+    "cle"
+   ]
+  },
+  {
+   "scope": "SEASON",
+   "stat": "DEF_INT",
+   "value": 14,
+   "holder": "Dick \"Night Train\" Lane",
+   "club": "LA Rams",
+   "years": "1952",
+   "teamIds": [
+    "lar"
+   ]
+  },
+  {
+   "scope": "CAREER",
+   "stat": "PASS_YDS",
+   "value": 89214,
+   "holder": "Tom Brady",
+   "club": "New England, Tampa Bay",
+   "years": "2000-2022",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "PASS_TD",
+   "value": 649,
+   "holder": "Tom Brady",
+   "club": "New England, Tampa Bay",
+   "years": "2000-2022",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "RUSH_YDS",
+   "value": 18355,
+   "holder": "Emmitt Smith",
+   "club": "Dallas, Arizona",
+   "years": "1990-2004",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "RUSH_TD",
+   "value": 164,
+   "holder": "Emmitt Smith",
+   "club": "Dallas, Arizona",
+   "years": "1990-2004",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "REC",
+   "value": 1549,
+   "holder": "Jerry Rice",
+   "club": "San Francisco, Oakland, Seattle",
+   "years": "1985-2004",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "REC_YDS",
+   "value": 22895,
+   "holder": "Jerry Rice",
+   "club": "San Francisco, Oakland, Seattle",
+   "years": "1985-2004",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "REC_TD",
+   "value": 197,
+   "holder": "Jerry Rice",
+   "club": "San Francisco, Oakland, Seattle",
+   "years": "1985-2004",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "SACKS",
+   "value": 200,
+   "holder": "Bruce Smith",
+   "club": "Buffalo, Washington",
+   "years": "1985-2003",
+   "teamIds": []
+  },
+  {
+   "scope": "CAREER",
+   "stat": "DEF_INT",
+   "value": 81,
+   "holder": "Paul Krause",
+   "club": "Washington, Minnesota",
+   "years": "1964-1979",
+   "teamIds": []
+  }
+ ],
+ "recordFloors": [
+  {
+   "scope": "GAME",
+   "stat": "TACKLES",
+   "value": 22
+  },
+  {
+   "scope": "SEASON",
+   "stat": "TACKLES",
+   "value": 190
+  },
+  {
+   "scope": "CAREER",
+   "stat": "TACKLES",
+   "value": 2000
+  }
+ ]
+}

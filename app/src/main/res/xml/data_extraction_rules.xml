@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ (API 31+): what goes into the Google cloud backup and into a phone-to-phone transfer.
+    Same content as backup_rules.xml: every save slot, the retired careers and the app settings, minus half-written temp files.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="." />
+        <include domain="sharedpref" path="." />
+        <exclude domain="file" path="career_slot1.json.tmp" />
+        <exclude domain="file" path="career_slot2.json.tmp" />
+        <exclude domain="file" path="career_slot3.json.tmp" />
+        <exclude domain="file" path="career_slot4.json.tmp" />
+        <exclude domain="file" path="career_slot5.json.tmp" />
+        <exclude domain="file" path="exhibition.json.tmp" />
+        <exclude domain="file" path="retired_write.tmp" />
+        <!-- Audio files players added before game-day sound was removed (December 2026): kept out of the
+             size-limited cloud backup. -->
+        <exclude domain="file" path="my_sounds/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+        <include domain="sharedpref" path="." />
+        <exclude domain="file" path="career_slot1.json.tmp" />
+        <exclude domain="file" path="career_slot2.json.tmp" />
+        <exclude domain="file" path="career_slot3.json.tmp" />
+        <exclude domain="file" path="career_slot4.json.tmp" />
+        <exclude domain="file" path="career_slot5.json.tmp" />
+        <exclude domain="file" path="exhibition.json.tmp" />
+        <exclude domain="file" path="retired_write.tmp" />
+    </device-transfer>
+</data-extraction-rules>

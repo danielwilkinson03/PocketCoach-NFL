@@ -1,0 +1,165 @@
+{
+ "note": "Each club's real head coach (nflverse) and the season he took over.",
+ "coaches": [
+  {
+   "team": "ari",
+   "name": "Mike LaFleur",
+   "since": 2026
+  },
+  {
+   "team": "atl",
+   "name": "Kevin Stefanski",
+   "since": 2026
+  },
+  {
+   "team": "bal",
+   "name": "Jesse Minter",
+   "since": 2026
+  },
+  {
+   "team": "buf",
+   "name": "Joe Brady",
+   "since": 2026
+  },
+  {
+   "team": "car",
+   "name": "Dave Canales",
+   "since": 2024
+  },
+  {
+   "team": "chi",
+   "name": "Ben Johnson",
+   "since": 2025
+  },
+  {
+   "team": "cin",
+   "name": "Zac Taylor",
+   "since": 2019
+  },
+  {
+   "team": "cle",
+   "name": "Todd Monken",
+   "since": 2026
+  },
+  {
+   "team": "dal",
+   "name": "Brian Schottenheimer",
+   "since": 2025
+  },
+  {
+   "team": "den",
+   "name": "Sean Payton",
+   "since": 2023
+  },
+  {
+   "team": "det",
+   "name": "Dan Campbell",
+   "since": 2021
+  },
+  {
+   "team": "gb",
+   "name": "Matt LaFleur",
+   "since": 2019
+  },
+  {
+   "team": "hou",
+   "name": "DeMeco Ryans",
+   "since": 2023
+  },
+  {
+   "team": "ind",
+   "name": "Shane Steichen",
+   "since": 2023
+  },
+  {
+   "team": "jax",
+   "name": "Liam Coen",
+   "since": 2025
+  },
+  {
+   "team": "kc",
+   "name": "Andy Reid",
+   "since": 2013
+  },
+  {
+   "team": "lar",
+   "name": "Sean McVay",
+   "since": 2017
+  },
+  {
+   "team": "lac",
+   "name": "Jim Harbaugh",
+   "since": 2024
+  },
+  {
+   "team": "lv",
+   "name": "Klint Kubiak",
+   "since": 2026
+  },
+  {
+   "team": "mia",
+   "name": "Jeff Hafley",
+   "since": 2026
+  },
+  {
+   "team": "min",
+   "name": "Kevin O'Connell",
+   "since": 2022
+  },
+  {
+   "team": "ne",
+   "name": "Mike Vrabel",
+   "since": 2025
+  },
+  {
+   "team": "no",
+   "name": "Kellen Moore",
+   "since": 2025
+  },
+  {
+   "team": "nyg",
+   "name": "John Harbaugh",
+   "since": 2026
+  },
+  {
+   "team": "nyj",
+   "name": "Aaron Glenn",
+   "since": 2025
+  },
+  {
+   "team": "phi",
+   "name": "Nick Sirianni",
+   "since": 2021
+  },
+  {
+   "team": "pit",
+   "name": "Mike McCarthy",
+   "since": 2026
+  },
+  {
+   "team": "sea",
+   "name": "Mike Macdonald",
+   "since": 2024
+  },
+  {
+   "team": "sf",
+   "name": "Kyle Shanahan",
+   "since": 2017
+  },
+  {
+   "team": "tb",
+   "name": "Todd Bowles",
+   "since": 2022
+  },
+  {
+   "team": "ten",
+   "name": "Robert Saleh",
+   "since": 2026
+  },
+  {
+   "team": "was",
+   "name": "Dan Quinn",
+   "since": 2024
+  }
+ ]
+}
