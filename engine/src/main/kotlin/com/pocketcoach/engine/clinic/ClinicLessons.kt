@@ -23,7 +23,9 @@ import com.pocketcoach.engine.clinic.ClinicVisual.Table
  */
 object ClinicLessons {
     /** Every lesson in order. Player personalities sit right after the week's shortcuts. */
-    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities) } }
+    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities)
+        addAll(indexOf(reSigning) + 1, ContractLessons.all)
+    } }
 
     private val lessons: List<ClinicLesson> by lazy {
         listOf(
@@ -1896,7 +1898,7 @@ object ClinicLessons {
             ClinicPage(
                 "Cutting players",
                 listOf(
-                    "Release a player and you save his salary minus whatever is still guaranteed. A bad contract with a big guarantee can be more expensive to cut than to keep.",
+                    "Release a player and you save his cap cost minus whatever is still guaranteed. A bad contract with a big guarantee can be more expensive to cut than to keep.",
                     "Dead money comes off your books when the next league year opens, so a rebuilding club can take the pain all at once.",
                 ),
             ),
