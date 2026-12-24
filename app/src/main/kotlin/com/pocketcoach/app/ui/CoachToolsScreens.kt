@@ -244,6 +244,7 @@ private fun todoScreen(t: TodoTarget): Screen = when (t) {
     TodoTarget.STORYLINES -> Screen.Storylines
     TodoTarget.GENERAL_MANAGER -> Screen.GeneralManager
     TodoTarget.INJURY_REPORT -> Screen.InjuryReport()
+    TodoTarget.REST_STARTERS -> Screen.RestStarters
     TodoTarget.RIVALRY -> Screen.RivalryWeek()
     TodoTarget.OPPONENT_FILM -> Screen.OpponentFilm
 }

@@ -86,9 +86,9 @@ class ScheduledGame(
     val venue: String = "",
     val city: String = "",
     /** Real calendar date (yyyy-mm-dd) of the game, when known. */
-    val date: String = "",
+    var date: String = "",
     /** Kickoff time, Eastern ("20:20"), when known. */
-    val time: String = "",
+    var time: String = "",
     /** Named rivalry trophy/game, if any. */
     val rivalry: String = "",
 ) {
@@ -352,6 +352,8 @@ class Career(
     var road: DraftRoad = DraftRoad(),
     /** Preseason games and the Hard Knocks show. */
     var summerCamp: SummerCampState = SummerCampState(),
+    /** Flexed games, early flights and resting starters. */
+    var gameWeek: GameWeekState = GameWeekState(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 

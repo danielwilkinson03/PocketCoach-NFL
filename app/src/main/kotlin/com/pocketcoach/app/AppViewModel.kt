@@ -39,6 +39,7 @@ sealed interface Screen {
     data object DepthChart : Screen
     data object LockerRoom : Screen
     /** The week's injury report; back returns to [back], the screen it was opened from. */
+    data object RestStarters : Screen
     data class InjuryReport(val back: Screen = Hub()) : Screen
     data object PreGame : Screen
     data object Game : Screen

@@ -69,8 +69,10 @@ object Analysis {
         }
         // Calibrated against quick-simmed games of your own: they score a little less than computer-vs-computer
         // games (BASE_POINTS), and your side's margin runs [USER_GAME_EDGE] behind the plain score model.
-        val pf = BASE_POINTS + (ourOff - theirDef) * 0.9 + home - USER_GAME_EDGE / 2
-        val pa = BASE_POINTS + (theirOff - ourDef) * 0.9 - home + USER_GAME_EDGE / 2
+        val rest = TravelRest.homeEdge(c, game).let { if (game.homeId == c.userTeamId) it else -it } / 2
+        fun sat(id: String, side: com.pocketcoach.engine.model.Side) = RestStarters.cost(c, id, game, side)
+        val pf = BASE_POINTS + (ourOff - theirDef) * 0.9 + home + rest - USER_GAME_EDGE / 2 - sat(c.userTeamId, com.pocketcoach.engine.model.Side.OFFENSE) + sat(oppId, com.pocketcoach.engine.model.Side.DEFENSE)
+        val pa = BASE_POINTS + (theirOff - ourDef) * 0.9 - home - rest + USER_GAME_EDGE / 2 - sat(oppId, com.pocketcoach.engine.model.Side.OFFENSE) + sat(c.userTeamId, com.pocketcoach.engine.model.Side.DEFENSE)
         return pf to pa
     }
 

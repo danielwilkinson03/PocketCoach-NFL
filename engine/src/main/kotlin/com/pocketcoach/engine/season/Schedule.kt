@@ -217,6 +217,15 @@ object Schedule {
         val turkey = thanksgivingWeek(c.season)
         val out = mutableListOf<ScheduledGame>()
         val nights = mutableMapOf<String, Int>()
+        val abroad = Overseas.assign(c, weeks, { it.home }, { it.away })
+        // Thursday games need four days of rest, and a club gets one short week besides Thanksgiving.
+        val lastPlayed = mutableMapOf<String, LocalDate>()
+        val shortWeeks = mutableMapOf<String, Int>()
+        val turkeyClubs = weeks.filter { (m, w) -> w == turkey && m.home in THANKSGIVING_HOSTS }.keys.flatMap { listOf(it.home, it.away) }
+        fun thursday(m: Match, day: LocalDate) = listOf(m.home, m.away).all { id ->
+            val last = lastPlayed[id]
+            last == null || (!last.plusDays(4).isAfter(day) && (shortWeeks[id] ?: 0) == 0 && weeks.none { (g, w) -> g in abroad && w == weeks.getValue(m) - 1 && (g.home == id || g.away == id) })
+        }
         for ((week, list) in weeks.entries.groupBy({ it.value }, { it.key }).toSortedMap()) {
             val sunday = sunday1.plusWeeks(week - 1L)
             fun draw(m: Match): Double {
@@ -229,9 +238,15 @@ object Schedule {
             fun add(m: Match, date: LocalDate, time: String, night: Boolean = false) {
                 left.remove(m)
                 if (night) listOf(m.home, m.away).forEach { nights[it] = (nights[it] ?: 0) + 1 }
-                out += ScheduledGame(week, m.home, m.away, m.division, venue = c.info(m.home).stadium, city = c.info(m.home).city,
+                for (id in listOf(m.home, m.away)) {
+                    if (lastPlayed[id]?.plusDays(5)?.isBefore(date) == false) shortWeeks[id] = (shortWeeks[id] ?: 0) + 1
+                    lastPlayed[id] = date
+                }
+                val site = abroad[m]?.venue
+                out += ScheduledGame(week, m.home, m.away, m.division, neutral = site != null, venue = site?.name ?: c.info(m.home).stadium, city = site?.city ?: c.info(m.home).city,
                     date = date.toString(), time = time, rivalry = Rivalries.nameFor(m.home, m.away))
             }
+            left.filter { it in abroad }.forEach { m -> abroad.getValue(m).let { add(m, it.date, it.time) } }
             if (week == 1) {
                 // The champion raises its banner on opening night.
                 left.firstOrNull { it.home == c.lastChampion }?.let { add(it, sunday.minusDays(3), "20:20", true) }
@@ -239,8 +254,8 @@ object Schedule {
             if (week == turkey) THANKSGIVING_HOSTS.forEach { host -> left.firstOrNull { it.home == host }?.let { add(it, sunday.minusDays(3), if (host == "det") "13:00" else "16:30", true) } }
             left.firstOrNull()?.let { add(it, sunday, "20:20", true) }
             if (week < WEEKS) {
-                left.firstOrNull()?.let { add(it, sunday.plusDays(1), "20:15", true) }
-                if (out.none { it.week == week && it.date == sunday.minusDays(3).toString() } || week == turkey) left.firstOrNull()?.let { add(it, sunday.minusDays(3), if (week == turkey) "20:20" else "20:15", true) }
+                left.firstOrNull { week + 1 != turkey || (it.home !in turkeyClubs && it.away !in turkeyClubs) }?.let { add(it, sunday.plusDays(1), "20:15", true) }
+                if (out.none { it.week == week && it.date == sunday.minusDays(3).toString() } || week == turkey) left.firstOrNull { thursday(it, sunday.minusDays(3)) }?.let { add(it, sunday.minusDays(3), if (week == turkey) "20:20" else "20:15", true) }
             }
             // The late window: the West's home games first, then the biggest left.
             left.filter { c.info(it.home).division.endsWith("West") }.take(3).forEach { add(it, sunday, "16:25") }

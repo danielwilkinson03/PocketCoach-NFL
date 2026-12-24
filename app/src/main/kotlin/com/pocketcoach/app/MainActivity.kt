@@ -146,7 +146,7 @@ fun App(vm: AppViewModel) {
         Screen.Title -> null
         Screen.NewCareer -> Screen.Title
         is Screen.Hub -> if (s.tab != HubTab.WEEK) Screen.Hub() else null
-        Screen.Practice, Screen.GamePlan, Screen.OpponentFilm, Screen.LockerRoom, Screen.PreGame -> Screen.Hub()
+        Screen.Practice, Screen.GamePlan, Screen.OpponentFilm, Screen.LockerRoom, Screen.PreGame, Screen.RestStarters -> Screen.Hub()
         // Same as its header's back arrow: the screen it was opened from.
         is Screen.InjuryReport -> s.back
         Screen.DepthChart -> vm.depthChartBack
@@ -214,6 +214,7 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         Screen.OpponentFilm -> com.pocketcoach.app.ui.OpponentFilmScreen(vm)
         Screen.DepthChart -> DepthChartScreen(vm)
         Screen.LockerRoom -> LockerRoomScreen(vm)
+        Screen.RestStarters -> com.pocketcoach.app.ui.RestStartersScreen(vm)
         is Screen.InjuryReport -> com.pocketcoach.app.ui.InjuryReportScreen(vm, s)
         Screen.PreGame -> PreGameScreen(vm)
         Screen.Game -> GameScreen(vm)
