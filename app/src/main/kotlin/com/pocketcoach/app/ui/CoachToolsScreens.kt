@@ -236,11 +236,13 @@ private fun todoScreen(t: TodoTarget): Screen = when (t) {
     TodoTarget.GAME_PLAN -> Screen.GamePlan
     TodoTarget.DEPTH_CHART -> Screen.DepthChart
     TodoTarget.LOCKER_ROOM -> Screen.LockerRoom
-    TodoTarget.RECRUITING -> Screen.Hub(HubTab.RECRUIT)
+    TodoTarget.SCOUTING -> Screen.Office(OfficeView.SCOUTING, Screen.Hub())
+    TodoTarget.ROSTER -> Screen.Office(OfficeView.ROSTER, Screen.Hub())
+    TodoTarget.TRADES -> Screen.Office(OfficeView.TRADES, Screen.Hub())
     TodoTarget.CALL_SHEET -> Screen.CallSheet(Screen.Hub())
     TodoTarget.PRESS -> Screen.Press
     TodoTarget.STORYLINES -> Screen.Storylines
-    TodoTarget.ATHLETIC_DIRECTOR -> Screen.GeneralManager
+    TodoTarget.GENERAL_MANAGER -> Screen.GeneralManager
     TodoTarget.INJURY_REPORT -> Screen.InjuryReport()
     TodoTarget.RIVALRY -> Screen.RivalryWeek()
     TodoTarget.OPPONENT_FILM -> Screen.OpponentFilm
@@ -273,10 +275,10 @@ fun SimAheadButtons(vm: AppViewModel, c: Career) {
     }
     val stops = listOfNotNull(
         "a starter gets hurt".takeIf { c.settings.simStopInjury },
-        "a top recruit is about to commit".takeIf { c.settings.simStopRecruit },
+        "a club calls with a trade offer".takeIf { c.settings.simStopTrade },
         "a big game is next".takeIf { c.settings.simStopBigGame },
         "a locker room or player story decision".takeIf { c.settings.simStopLocker },
-        "a discipline or academic decision".takeIf { c.settings.simStopDiscipline },
+        "a discipline decision".takeIf { c.settings.simStopDiscipline },
     )
     Text(
         "Staff run the week and games are quick-simmed. " +
@@ -290,10 +292,10 @@ fun SimAheadButtons(vm: AppViewModel, c: Career) {
 fun SimStopSettings(vm: AppViewModel, c: Career) {
     Text("Sim ahead stops when…", style = FoType.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(top = 6.dp))
     ToggleRow("A starter gets hurt", c.settings.simStopInjury) { on -> vm.update { it.settings.simStopInjury = on } }
-    ToggleRow("A top recruit is about to commit", c.settings.simStopRecruit) { on -> vm.update { it.settings.simStopRecruit = on } }
-    ToggleRow("A big game is next (rivalry, ranked, postseason)", c.settings.simStopBigGame) { on -> vm.update { it.settings.simStopBigGame = on } }
+    ToggleRow("A club calls with a trade offer", c.settings.simStopTrade) { on -> vm.update { it.settings.simStopTrade = on } }
+    ToggleRow("A big game is next (rivalry, top opponent, playoffs)", c.settings.simStopBigGame) { on -> vm.update { it.settings.simStopBigGame = on } }
     ToggleRow("A locker room or player story decision comes up", c.settings.simStopLocker) { on -> vm.update { it.settings.simStopLocker = on } }
-    ToggleRow("A discipline or academic decision comes up", c.settings.simStopDiscipline) { on -> vm.update { it.settings.simStopDiscipline = on } }
+    ToggleRow("A discipline decision comes up", c.settings.simStopDiscipline) { on -> vm.update { it.settings.simStopDiscipline = on } }
 }
 
 // ---------------------------------------------------------------- practice plans

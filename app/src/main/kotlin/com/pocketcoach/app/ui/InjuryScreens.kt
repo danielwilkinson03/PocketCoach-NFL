@@ -72,7 +72,7 @@ fun InjuryReportScreen(vm: AppViewModel, screen: Screen.InjuryReport = Screen.In
                 val oppId = game.opponentOf(c.userTeamId)
                 val report = SeasonEngine.opponentReport(c, oppId)
                 Gap(12.dp)
-                Panel("${gameTeamName(c, game, oppId)} report", trailing = if (report.isEmpty()) "Nobody listed" else null) {
+                Panel("${c.info(oppId).club} report", trailing = if (report.isEmpty()) "Nobody listed" else null) {
                     report.take(12).forEachIndexed { i, line ->
                         if (i > 0) Hairline(Fo.LineSoft)
                         val p = line.player

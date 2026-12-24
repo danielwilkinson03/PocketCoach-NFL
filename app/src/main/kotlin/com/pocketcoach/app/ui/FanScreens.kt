@@ -41,7 +41,7 @@ import com.pocketcoach.engine.season.Fans
 private enum class FanFilter(val label: String, val voices: Set<FanVoice>?) {
     ALL("All", null),
     FANS("Fans", setOf(FanVoice.FAN, FanVoice.INSIDER)),
-    RECRUITS("Recruits", setOf(FanVoice.RECRUIT)),
+    PLAYERS("Players", setOf(FanVoice.PLAYER)),
     RIVALS("Rivals", setOf(FanVoice.RIVAL)),
 }
 
@@ -150,7 +150,7 @@ fun FanPostRow(c: Career, p: FanPost) {
                 if (p.teamId.isNotEmpty() && p.teamId != c.userTeamId) { HGap(4.dp); TeamBadge(c.info(p.teamId), 18.dp) }
             }
             if (p.voice != FanVoice.FAN) {
-                Text(p.voice.label.uppercase(), style = FoType.label.copy(fontSize = 10.sp, color = if (p.voice == FanVoice.RECRUIT) Fo.Gold else Fo.Text2))
+                Text(p.voice.label.uppercase(), style = FoType.label.copy(fontSize = 10.sp, color = if (p.voice == FanVoice.PLAYER) Fo.Gold else Fo.Text2))
             }
             Gap(2.dp)
             Text(p.text, style = FoType.body)

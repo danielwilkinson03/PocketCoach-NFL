@@ -128,8 +128,9 @@ def main(raw):
         final = (num(last["total_home_score"]), num(last["total_away_score"]))
         out.append({
             "id": g["id"], "title": g["title"], "blurb": g["blurb"], "season": g["season"], "date": r["game_date"], "venue": r["stadium"],
-            "neutral": g["week"] == (21 if g["season"] <= 2020 else 22), "homeId": home, "awayId": away, "userId": g["user"], "ratings": g["rating"],
-            "start": {"quarter": min(d["period"], 4), "clock": 0 if ot else num(r["quarter_seconds_remaining"]), "homeScore": mine if at_home else theirs, "awayScore": theirs if at_home else mine,
+            "neutral": g["week"] == (21 if g["season"] <= 2020 else 22), "playoff": g["week"] > (17 if g["season"] <= 2020 else 18),
+            "homeId": home, "awayId": away, "userId": g["user"], "ratings": g["rating"],
+            "start": {"quarter": min(d["period"], 4), "clock": num(r["quarter_seconds_remaining"]), "homeScore": mine if at_home else theirs, "awayScore": theirs if at_home else mine,
                       "possession": d["team"], "ballOn": 100 - num(r["yardline_100"]), "down": num(r["down"]), "distance": num(r["ydstogo"]),
                       "homeTimeouts": num(r["home_timeouts_remaining"]), "awayTimeouts": num(r["away_timeouts_remaining"]), "overtime": ot,
                       "otSecond": ot and any(num(x["qtr"]) == 5 and x["fixed_drive"] != r["fixed_drive"] and x["play_type"] in ("pass", "run") for x in rows[:at])},

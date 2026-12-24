@@ -17,7 +17,7 @@ import com.pocketcoach.engine.season.ScheduledGame
 
 /**
  * Big-game banner for your game this week: the pregame show on campus, prime time, a blackout (or other color-out)
- * and homecoming, with what each one does. A head coach can move the club's color-out to a home game once a season.
+ * and legends day, with what each one does. A head coach can move the club's color-out to a home game once a season.
  * [update] is null where nothing may change (screenshots).
  */
 @Composable
@@ -33,11 +33,11 @@ internal fun BigGameBanner(c: Career, game: ScheduledGame, version: Int, update:
         if (big.any || neutralShow) {
             Text("BIG GAME", style = FoType.label.copy(color = Fo.Gold))
             val crowd = if (userHome) "your crowd" else "their crowd"
-            if (big.showOnCampus) Text("Sunday Countdown is live on campus before kickoff: a national TV audience and a crowd that shows up early (louder crowd; official visits this week land harder).", style = FoType.small)
+            if (big.showOnSite) Text("Sunday Countdown is live from the stadium before kickoff: a national TV audience and a crowd that shows up early (and gets louder).", style = FoType.small)
             if (neutralShow) Text("Sunday Countdown is broadcasting from this game: the whole country is watching.", style = FoType.small)
             if (big.primeTime) Text("Moved to prime time: a night kickoff under the lights.", style = FoType.small)
             if (big.colorOut.isNotBlank()) Text("${big.colorOut}: every seat one color, and $crowd gets louder.", style = FoType.small)
-            if (big.homecoming) Text("Homecoming: the alumni are back.${if (userHome) " Win and they give to the facilities fund; lose and they grumble." else " Spoil it for them."}", style = FoType.small)
+            if (big.legendsDay) Text("Legends day: the club's old greats are back.${if (userHome) " Win and they give to the facilities fund; lose and they grumble." else " Spoil it for them."}", style = FoType.small)
         }
         if (canMove && update != null) {
             val name = Atmosphere.colorOutName(c, c.userTeamId)
@@ -49,5 +49,5 @@ internal fun BigGameBanner(c: Career, game: ScheduledGame, version: Int, update:
     }
 }
 
-/** Short tag for a schedule row: "Homecoming", "Blackout", "Countdown on campus". */
+/** Short tag for a schedule row: "Legends day", "Blackout", "Countdown on site". */
 internal fun bigGameTag(c: Career, g: ScheduledGame): String = Atmosphere.forGame(c, g).labels().joinToString(" · ")

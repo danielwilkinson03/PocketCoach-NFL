@@ -81,9 +81,9 @@ object PositionChanges {
     const val WEEK_LEARN = 2
 
     /** Two-way players: one per roster, and the bar to qualify. */
-    const val TWO_WAY_MIN_OVERALL = 85
-    const val TWO_WAY_MIN_STAMINA = 88
-    const val TWO_WAY_MIN_SECOND = 75
+    const val TWO_WAY_MIN_OVERALL = 96
+    const val TWO_WAY_MIN_STAMINA = 95
+    const val TWO_WAY_MIN_SECOND = 92
     /** Extra technique gap at the second position: he splits his practice reps. */
     const val TWO_WAY_GAP = 4
 
@@ -268,6 +268,12 @@ object PositionChanges {
         return Overall.of(second, carryOver(p, second, fit.gap + TWO_WAY_GAP))
     }
 
+    /** A real two-way player from the data pack: he already knows [second]. */
+    fun realTwoWay(p: Player, second: Position): Player {
+        val fit = moves[p.position]?.get(second) ?: return p
+        return p.copy(twoWay = second, ratings = carryOver(p, second, fit.gap + TWO_WAY_GAP))
+    }
+
     /** Why [p] can't play both ways at [second], or null if he can. */
     fun twoWayBlocker(c: Career, p: Player, second: Position): String? {
         val r = p.ratings
@@ -281,8 +287,8 @@ object PositionChanges {
             p.learning > 0 -> "He's still learning ${p.position.label}."
             p.overall < TWO_WAY_MIN_OVERALL -> "Only a star (overall $TWO_WAY_MIN_OVERALL+) gets snaps on both sides."
             r.stamina < TWO_WAY_MIN_STAMINA -> "He doesn't have the stamina (needs $TWO_WAY_MIN_STAMINA+)."
-            (skillSpot(p.position) || skillSpot(second)) && (r.speed < 92 || r.agility < 90) -> "He isn't a rare enough athlete (needs speed 92+ and agility 90+)."
-            !(skillSpot(p.position) || skillSpot(second)) && (r.strength < 92 || (r.agility < 75 && r.speed < 72)) -> "He isn't a rare enough athlete to hold up on both lines (needs strength 92+ and quick feet)."
+            (skillSpot(p.position) || skillSpot(second)) && (r.speed < 95 || r.agility < 94) -> "He isn't a rare enough athlete (needs speed 95+ and agility 94+)."
+            !(skillSpot(p.position) || skillSpot(second)) && (r.strength < 95 || (r.agility < 75 && r.speed < 72)) -> "He isn't a rare enough athlete to hold up on both lines (needs strength 95+ and quick feet)."
             twoWayOverall(p, second) < TWO_WAY_MIN_SECOND -> "He'd only be a ${twoWayOverall(p, second)} at ${second.label} (needs $TWO_WAY_MIN_SECOND+)."
             else -> null
         }

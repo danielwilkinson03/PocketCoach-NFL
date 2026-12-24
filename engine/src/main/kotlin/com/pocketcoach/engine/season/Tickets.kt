@@ -145,7 +145,7 @@ object Tickets {
             // Games abroad and the Super Bowl sell out.
             demand = if (Postseason.isSuperBowl(g)) 1.1 else 0.98
         } else {
-            demand = 0.80 + brandOf(c, homeId) * 0.0015
+            demand = 0.90 + brandOf(c, homeId) * 0.001
             val played = home?.games ?: 0
             if (played >= 2) {
                 val form = ((home!!.wins - home.losses) * 0.018).coerceIn(-0.14, 0.1)
@@ -180,7 +180,7 @@ object Tickets {
         }
         val rng = Random(c.worldSeed * 13 + c.season * 211L + g.week * 7L + homeId.hashCode())
         demand += rng.nextDouble(-0.03, 0.03)
-        val floor = if (userHome) state(c).seasonTickets.toDouble() / cap else 0.6 + brandOf(c, homeId) * 0.002
+        val floor = if (userHome) state(c).seasonTickets.toDouble() / cap else 0.72 + brandOf(c, homeId) * 0.0015
         val fill = maxOf(demand, floor).coerceIn(0.45, 1.0)
         val attendance = if (fill >= 0.985) cap else (cap * fill / 10).roundToInt() * 10
         if (attendance >= cap) reasons.add(0, "Sellout")

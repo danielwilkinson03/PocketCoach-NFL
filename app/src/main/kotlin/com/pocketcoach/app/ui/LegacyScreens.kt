@@ -164,8 +164,7 @@ private fun ProgramHistory(c: Career) {
         if (p.allTime && p.firstSeason > 0) KeyValue("First season", "${p.firstSeason}")
         KeyValue("Super Bowls", "${p.superBowls.size}")
         KeyValue("Division titles", "${p.divTitles.size}")
-        KeyValue("Bowl record", p.bowlRecord)
-        if (p.cfpWins + p.cfpLosses > 0 || p.cfpYears.isNotEmpty()) KeyValue("Playoff", "${p.cfpYears.size} trips, ${p.cfpWins}-${p.cfpLosses}")
+        if (p.playoffWins + p.playoffLosses > 0 || p.playoffYears.isNotEmpty()) KeyValue("Playoffs", "${plural(p.playoffYears.size, "trip")}, ${p.playoffRecord}")
     }
     if (p.superBowls.isNotEmpty()) {
         SectionLabel("Super Bowls")
@@ -175,7 +174,7 @@ private fun ProgramHistory(c: Career) {
         SectionLabel("Division championships")
         Text(p.divTitles.sorted().joinToString(", "), style = FoType.body)
     }
-    SectionLabel("Most Super Bowls (FBS)")
+    SectionLabel("Most Super Bowl wins")
     PcCard(Modifier.fillMaxWidth()) {
         Rivalries.state(c).clubs.values.filter { it.superBowls.isNotEmpty() }
             .sortedWith(compareBy({ -it.superBowls.size }, { c.info(it.id).club })).take(10)

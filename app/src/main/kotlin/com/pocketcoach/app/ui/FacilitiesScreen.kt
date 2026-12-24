@@ -25,7 +25,7 @@ import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.Facilities
 import com.pocketcoach.engine.season.FacilityArea
 import com.pocketcoach.engine.season.ProjectKind
-import com.pocketcoach.engine.season.Recruiting
+import com.pocketcoach.engine.season.FrontOffice
 import com.pocketcoach.engine.season.SeasonPhase
 
 /** One line for the Career tab and offseason cards. */

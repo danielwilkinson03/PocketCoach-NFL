@@ -146,15 +146,13 @@ fun App(vm: AppViewModel) {
         Screen.Title -> null
         Screen.NewCareer -> Screen.Title
         is Screen.Hub -> if (s.tab != HubTab.WEEK) Screen.Hub() else null
-        Screen.Practice, Screen.GamePlan, Screen.OpponentFilm, Screen.LockerRoom, Screen.BowlPrep, Screen.PreGame -> Screen.Hub()
+        Screen.Practice, Screen.GamePlan, Screen.OpponentFilm, Screen.LockerRoom, Screen.PreGame -> Screen.Hub()
         // Same as its header's back arrow: the screen it was opened from.
         is Screen.InjuryReport -> s.back
         Screen.DepthChart -> vm.depthChartBack
         is Screen.PlayerDetail -> s.back
         is Screen.Prospect -> s.back
-        Screen.Nil -> Screen.Hub(HubTab.RECRUIT)
-        Screen.Payroll -> Screen.Hub(HubTab.RECRUIT)
-        is Screen.Pipelines -> s.back
+        is Screen.Office -> s.back
         Screen.Staff -> if (vm.career?.phase == com.pocketcoach.engine.season.SeasonPhase.OFFSEASON) Screen.Offseason else Screen.Hub(HubTab.CAREER)
         is Screen.CoachingTree -> s.back
         Screen.Carousel -> Screen.Review
@@ -165,25 +163,19 @@ fun App(vm: AppViewModel) {
         is Screen.Exhibition -> if (s.scenarioId != null) Screen.Scenarios else Screen.Title
         Screen.Highlights -> Screen.Hub()
         is Screen.CallSheet -> s.back
-        is Screen.Pros -> s.back
-        is Screen.ProPlayer -> s.back
         is Screen.Clinic -> s.back
         is Screen.ClinicLesson -> s.back
         is Screen.ClinicDrill -> s.back
         Screen.Facilities -> vm.career?.let { com.pocketcoach.app.ui.facilitiesBack(it) }
         is Screen.Positions -> if (s.playerId != null) Screen.Positions() else Screen.Offseason
         Screen.GeneralManager -> vm.career?.let { com.pocketcoach.app.ui.adBack(it) }
-        Screen.FutureSchedule -> vm.career?.let { com.pocketcoach.app.ui.futureScheduleBack(it) }
         Screen.Rulebook -> vm.career?.let { com.pocketcoach.app.ui.rulebookBack(it) }
         is Screen.News -> s.back
         is Screen.PreviewShow -> s.back
-        is Screen.SigningShow -> s.back
         is Screen.Fans -> s.back
-        is Screen.Committee -> s.back
         is Screen.RivalryWeek -> s.back
         Screen.Press, Screen.Storylines -> Screen.Hub()
         Screen.Legacy -> Screen.Hub(HubTab.CAREER)
-        Screen.Divisions -> Screen.Hub(HubTab.CAREER)
         Screen.RivalCoaches -> Screen.Hub(HubTab.CAREER)
         is Screen.RivalCoach -> s.back
         Screen.CoachProfile -> Screen.Hub(HubTab.CAREER)
@@ -221,7 +213,6 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         Screen.DepthChart -> DepthChartScreen(vm)
         Screen.LockerRoom -> LockerRoomScreen(vm)
         is Screen.InjuryReport -> com.pocketcoach.app.ui.InjuryReportScreen(vm, s)
-        Screen.BowlPrep -> com.pocketcoach.app.ui.BowlPrepScreen(vm)
         Screen.PreGame -> PreGameScreen(vm)
         Screen.Game -> GameScreen(vm)
         Screen.PostGame -> PostGameScreen(vm)
@@ -230,9 +221,7 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         Screen.Offseason -> OffseasonScreen(vm)
         is Screen.PlayerDetail -> PlayerDetailScreen(vm, s.id, s.back)
         is Screen.Prospect -> com.pocketcoach.app.ui.ProspectScreen(vm, s.id, s.back)
-        Screen.Nil -> com.pocketcoach.app.ui.NilScreen(vm)
-        Screen.Payroll -> com.pocketcoach.app.ui.PayrollScreen(vm)
-        is Screen.Pipelines -> com.pocketcoach.app.ui.PipelinesScreen(vm, s.back)
+        is Screen.Office -> com.pocketcoach.app.ui.OfficeScreen(vm, s.view, s.back)
         Screen.Staff -> com.pocketcoach.app.ui.StaffScreen(vm)
         is Screen.CoachingTree -> com.pocketcoach.app.ui.CoachingTreeScreen(vm, s.back)
         Screen.Carousel -> com.pocketcoach.app.ui.CarouselScreen(vm)
@@ -243,26 +232,20 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         is Screen.Exhibition -> com.pocketcoach.app.ui.ExhibitionScreen(vm, s.scenarioId)
         Screen.Highlights -> com.pocketcoach.app.ui.HighlightsScreen(vm)
         is Screen.CallSheet -> com.pocketcoach.app.ui.CallSheetScreen(vm, s.back)
-        is Screen.Pros -> com.pocketcoach.app.ui.ProsScreen(vm, s.back)
-        is Screen.ProPlayer -> com.pocketcoach.app.ui.ProPlayerScreen(vm, s.id, s.back)
         is Screen.Clinic -> com.pocketcoach.app.ui.ClinicHomeScreen(vm, s.back)
         is Screen.ClinicLesson -> com.pocketcoach.app.ui.ClinicLessonScreen(vm, s.id, s.back)
         is Screen.ClinicDrill -> com.pocketcoach.app.ui.ClinicDrillScreen(vm, s.kind, s.back)
         Screen.Facilities -> com.pocketcoach.app.ui.FacilitiesScreen(vm)
         is Screen.Positions -> com.pocketcoach.app.ui.PositionChangesScreen(vm, s.playerId)
         Screen.GeneralManager -> com.pocketcoach.app.ui.GeneralManagerScreen(vm)
-        Screen.FutureSchedule -> com.pocketcoach.app.ui.FutureScheduleScreen(vm)
         Screen.Rulebook -> com.pocketcoach.app.ui.RulebookScreen(vm)
         is Screen.News -> com.pocketcoach.app.ui.NewsScreen(vm, s.back)
         is Screen.PreviewShow -> com.pocketcoach.app.ui.PreviewShowScreen(vm, s.back)
-        is Screen.SigningShow -> com.pocketcoach.app.ui.SigningShowScreen(vm, s.national, s.back)
         is Screen.Fans -> com.pocketcoach.app.ui.FanPulseScreen(vm, s.back)
-        is Screen.Committee -> com.pocketcoach.app.ui.CommitteeScreen(vm, s.back)
         Screen.Press -> com.pocketcoach.app.ui.PressScreen(vm)
         Screen.Storylines -> com.pocketcoach.app.ui.StorylinesScreen(vm)
         is Screen.RivalryWeek -> com.pocketcoach.app.ui.RivalryWeekScreen(vm, s.back)
         Screen.Legacy -> com.pocketcoach.app.ui.LegacyScreen(vm)
-        Screen.Divisions -> com.pocketcoach.app.ui.DivisionsScreen(vm)
         Screen.RivalCoaches -> com.pocketcoach.app.ui.RivalCoachesScreen(vm)
         is Screen.RivalCoach -> com.pocketcoach.app.ui.RivalCoachScreen(vm, s.id, s.back)
         Screen.CoachProfile -> com.pocketcoach.app.ui.CoachProfileScreen(vm)

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
@@ -43,6 +44,7 @@ import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.injuryStatus
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.PositionGroup
+import com.pocketcoach.engine.season.FrontOffice
 import com.pocketcoach.engine.season.Award
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.Goals
@@ -74,7 +76,7 @@ fun HubScreen(vm: AppViewModel, tab: HubTab) {
     HubShell(c, tab, vm.hubActions(), v) {
         when (tab) {
             HubTab.WEEK -> WeekTab(c, vm.hubActions(), v)
-            HubTab.RECRUIT -> RecruitTab(vm, c)
+            HubTab.OFFICE -> OfficeTab(c, vm.hubActions(), v)
             HubTab.SCHEDULE -> ScheduleTab(c, vm.hubActions())
             HubTab.RANKINGS -> RankingsTab(c, vm.hubActions())
             HubTab.TEAM -> TeamTab(vm, c)
@@ -83,11 +85,11 @@ fun HubScreen(vm: AppViewModel, tab: HubTab) {
     }
 }
 
-/** The five main sections and the tab they open. Schedule and top 10 live together under League. */
+/** The five main sections and the tab they open. Schedule and standings live together under League. */
 private val NavSections = listOf(
     Triple("Home", LineIcons.Home, HubTab.WEEK),
     Triple("Squad", LineIcons.Squad, HubTab.TEAM),
-    Triple("Recruiting", LineIcons.Recruit, HubTab.RECRUIT),
+    Triple("Office", LineIcons.Recruit, HubTab.OFFICE),
     Triple("League", LineIcons.League, HubTab.SCHEDULE),
     Triple("Career", LineIcons.Career, HubTab.CAREER),
 )
@@ -99,14 +101,13 @@ private fun sectionOf(tab: HubTab) = if (tab == HubTab.RANKINGS) HubTab.SCHEDULE
 fun HubShell(c: Career, tab: HubTab, act: HubActions, version: Int, content: @Composable () -> Unit) {
     val game = c.userGameThisWeek()
     val weekLabel = when {
-        c.phase == SeasonPhase.CONF_CHAMP -> "Championship week"
-        c.phase == SeasonPhase.POSTSEASON -> "Postseason"
+        c.phase == SeasonPhase.POSTSEASON -> "Playoffs"
         else -> "Week ${c.week}"
     }
     val title = when (sectionOf(tab)) {
         HubTab.WEEK -> c.userTeam.club + " " + c.userTeam.nickname
         HubTab.TEAM -> "Squad"
-        HubTab.RECRUIT -> "Recruiting"
+        HubTab.OFFICE -> "Front office"
         HubTab.SCHEDULE -> "League"
         else -> "Career"
     }
@@ -128,9 +129,13 @@ fun HubShell(c: Career, tab: HubTab, act: HubActions, version: Int, content: @Co
     }
 }
 
-/** The name to show for a team in a scheduled game: the real FCS club when the game names one, otherwise the team's club. */
-fun gameTeamName(c: Career, g: com.pocketcoach.engine.season.ScheduledGame, id: String = g.opponentOf(c.userTeamId)): String =
-    if (g.fcsName.isNotBlank() && c.info(id).id == Career.FCS_TEAM.id) g.fcsName else c.info(id).club
+private val OfficeViewSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.MutableState<OfficeView>, String>({ it.value.name }, { mutableStateOf(OfficeView.valueOf(it)) })
+
+@Composable
+private fun OfficeTab(c: Career, act: HubActions, version: Int) {
+    val view = rememberSaveable(saver = OfficeViewSaver) { mutableStateOf(OfficeView.ROSTER) }
+    OfficeBody(c, act, version, view.value, { view.value = it }, Screen.Hub(HubTab.OFFICE))
+}
 
 /** Home: next match, the matchup read, this week's preparation, and the inbox. */
 @Composable
@@ -142,7 +147,7 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
         act.vm?.let { if (!it.guide.active) ClinicTipCard(it, Screen.Hub()) }
         act.vm?.let { PressCard(it, c) }
         HandshakeCard(c)
-        act.vm?.let { CommitteeCard(it, c) }
+        IncomingTradeCard(c, act)
         if (game != null) {
             val oppId = game.opponentOf(c.userTeamId)
             val opp = c.info(oppId)
@@ -153,7 +158,7 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
                 trailing = "Scouting report", onTrailing = { act.go(Screen.GamePlan) },
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    val name = game.rivalry.ifBlank { game.label }.ifBlank { (if (home && !game.neutral) "vs " else if (game.neutral) "vs " else "at ") + gameTeamName(c, game) }
+                    val name = game.rivalry.ifBlank { game.label }.ifBlank { (if (home && !game.neutral) "vs " else if (game.neutral) "vs " else "at ") + opp.club }
                     Text(name, style = FoType.title.copy(fontSize = 15.sp))
                     val where = listOf(com.pocketcoach.engine.season.News.venueName(game.venue), game.city).filter { it.isNotBlank() }.joinToString(", ") +
                         (if (game.neutral) " · neutral site" else if (home) " · home" else " · away")
@@ -161,7 +166,7 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
                     RivalryBanner(c, c.userTeamId, oppId, "")
                     CoachMatchupLine(c, oppId) { act.go(Screen.RivalCoach(it, Screen.Hub())) }
                 }
-                val cols = arrayOf("" to 1f, "Rec" to 0.32f, "AP" to 0.26f, "Ovr" to 0.28f, "Off" to 0.28f, "Def" to 0.28f)
+                val cols = arrayOf("" to 1f, "Rec" to 0.32f, "Rank" to 0.4f, "Ovr" to 0.28f, "Off" to 0.28f, "Def" to 0.28f)
                 TableHeader(*cols, end = setOf(1, 2, 3, 4, 5), hPad = 12.dp)
                 listOf(c.userTeamId, oppId).forEachIndexed { i, id ->
                     val info = c.info(id)
@@ -170,10 +175,10 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
                     Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                             TeamBadge(info, 20.dp); HGap(8.dp)
-                            Text(gameTeamName(c, game, id), style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(c.info(id).club, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         val ovr = t?.let { if (it.rating > 0) it.rating else it.strength }
-                        listOf((t?.record ?: "–") to 0.32f, (t?.rank?.takeIf { it in 1..10 }?.toString() ?: "–") to 0.26f, (ovr?.toString() ?: "–") to 0.28f,
+                        listOf((t?.record ?: "–") to 0.32f, (t?.rank?.takeIf { it > 0 }?.toString() ?: "–") to 0.4f, (ovr?.toString() ?: "–") to 0.28f,
                             (t?.offense?.toString() ?: "–") to 0.28f, (t?.defense?.toString() ?: "–") to 0.28f).forEachIndexed { k, (txt, w) ->
                             Text(txt, style = if (k == 2) FoType.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else FoType.body.copy(color = if (k < 2) Fo.Text2 else Fo.Text),
                                 modifier = Modifier.weight(w), textAlign = TextAlign.End)
@@ -204,16 +209,19 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
                 BigGameBanner(c, game, act.vm?.version ?: 0, act.vm?.let { vm -> { block: (Career) -> Unit -> vm.update(block) } })
             }
             RivalryCountdownCard(c, version, act)
-            BowlPrepPanel(c, act)
             PrepPanel(c, act)
             act.vm?.let { SimAheadButtons(it, c) }
         } else {
             Panel("This week") {
                 Column(Modifier.padding(12.dp)) {
-                    Text(if (c.phase == SeasonPhase.POSTSEASON) "No game for you this week." else if (c.phase == SeasonPhase.CONF_CHAMP) "No title game for you this week." else "Bye week", style = FoType.title)
-                    Text("Energy recovers on a bye. A good week to work the recruiting trail: ${com.pocketcoach.engine.season.Recruiting.state(c).hoursLeft} hours left.", style = FoType.small)
+                    Text(when {
+                        c.phase != SeasonPhase.POSTSEASON -> "Bye week"
+                        c.userTeamId in c.playoffSeeds && com.pocketcoach.engine.season.Postseason.seed(c, c.userTeamId) == 1 && c.week == c.regularWeeks + 1 -> "First-round bye: you're the top seed"
+                        else -> "No game for you this week"
+                    }, style = FoType.title)
+                    Text("Energy recovers in a week off. A good time to scout the draft class: ${com.pocketcoach.engine.season.Draft.state(c).points} scouting trips left.", style = FoType.small)
                 }
-                PanelRow("Recruiting board", status = "Open", onClick = { act.go(Screen.Hub(HubTab.RECRUIT)) })
+                PanelRow("Scouting", status = "Open", onClick = { act.go(Screen.Office(OfficeView.SCOUTING, Screen.Hub())) })
             }
             act.vm?.let { SimAheadButtons(it, c) }
         }
@@ -324,8 +332,7 @@ private fun HighlightsPanel(c: Career, act: HubActions) {
 private fun NewsPanel(c: Career, act: HubActions) {
     val stories = c.desk.stories.take(4)
     val show = com.pocketcoach.engine.season.News.hasShow(c)
-    val signing = com.pocketcoach.engine.season.SigningDay.show(c, national = false)
-    if (stories.isEmpty() && !show && signing == null) return
+    if (stories.isEmpty() && !show) return
     val unread = c.desk.unread
     Panel("News", trailing = if (unread > 0) "$unread new · All news" else "All news", onTrailing = { act.go(Screen.News()) }) {
         if (show) {
@@ -334,14 +341,8 @@ private fun NewsPanel(c: Career, act: HubActions) {
                 status = "On air", statusColor = Fo.Gold, first = true,
             ) { act.go(Screen.PreviewShow(Screen.Hub())) }
         }
-        if (signing != null) {
-            PanelRow(
-                "Early Signing Day", "${signing.dateLabel}: hat ceremonies, flips and the class rankings",
-                status = if (signing.watched) "Replay" else "Watch", statusColor = if (signing.watched) Fo.Text2 else Fo.Gold, first = !show,
-            ) { act.go(Screen.SigningShow(national = false, back = Screen.Hub())) }
-        }
         stories.forEachIndexed { i, st ->
-            if (i > 0 || show || signing != null) Hairline(Fo.LineSoft)
+            if (i > 0 || show) Hairline(Fo.LineSoft)
             Row(Modifier.fillMaxWidth().clickable { act.go(Screen.News()) }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(st.category.label.uppercase(), style = FoType.small.copy(fontSize = 11.sp, color = if (st.big) Fo.Gold else Fo.Muted), modifier = Modifier.width(84.dp), maxLines = 1)
                 Text(st.headline, style = FoType.bodyStrong.copy(fontSize = 13.sp), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -351,15 +352,17 @@ private fun NewsPanel(c: Career, act: HubActions) {
 }
 
 private val extraTodos = setOf(
-    com.pocketcoach.engine.season.TodoTarget.RECRUITING, com.pocketcoach.engine.season.TodoTarget.PRESS,
-    com.pocketcoach.engine.season.TodoTarget.STORYLINES, com.pocketcoach.engine.season.TodoTarget.RIVALRY, com.pocketcoach.engine.season.TodoTarget.ATHLETIC_DIRECTOR,
+    com.pocketcoach.engine.season.TodoTarget.SCOUTING, com.pocketcoach.engine.season.TodoTarget.ROSTER, com.pocketcoach.engine.season.TodoTarget.TRADES, com.pocketcoach.engine.season.TodoTarget.PRESS,
+    com.pocketcoach.engine.season.TodoTarget.STORYLINES, com.pocketcoach.engine.season.TodoTarget.RIVALRY, com.pocketcoach.engine.season.TodoTarget.GENERAL_MANAGER,
 )
 
 private fun todoTarget(t: com.pocketcoach.engine.season.TodoTarget): Screen = when (t) {
-    com.pocketcoach.engine.season.TodoTarget.RECRUITING -> Screen.Hub(HubTab.RECRUIT)
+    com.pocketcoach.engine.season.TodoTarget.SCOUTING -> Screen.Office(OfficeView.SCOUTING, Screen.Hub())
+    com.pocketcoach.engine.season.TodoTarget.ROSTER -> Screen.Office(OfficeView.ROSTER, Screen.Hub())
+    com.pocketcoach.engine.season.TodoTarget.TRADES -> Screen.Office(OfficeView.TRADES, Screen.Hub())
     com.pocketcoach.engine.season.TodoTarget.PRESS -> Screen.Press
     com.pocketcoach.engine.season.TodoTarget.STORYLINES -> Screen.Storylines
-    com.pocketcoach.engine.season.TodoTarget.ATHLETIC_DIRECTOR -> Screen.GeneralManager
+    com.pocketcoach.engine.season.TodoTarget.GENERAL_MANAGER -> Screen.GeneralManager
     com.pocketcoach.engine.season.TodoTarget.RIVALRY -> Screen.RivalryWeek()
     com.pocketcoach.engine.season.TodoTarget.CALL_SHEET -> Screen.CallSheet(Screen.Hub())
     com.pocketcoach.engine.season.TodoTarget.PRACTICE -> Screen.Practice
@@ -373,14 +376,13 @@ private fun todoTarget(t: com.pocketcoach.engine.season.TodoTarget): Screen = wh
 /** Messages from staff and the wire, built from what happened this week. */
 @Composable
 private fun InboxPanel(c: Career, act: HubActions) {
-    val rst = com.pocketcoach.engine.season.Recruiting.state(c)
     val items = buildList {
         c.roster.filter { it.injured }.sortedByDescending { it.overall }.take(2).forEach {
             add(Triple("Head trainer", "${it.name} (${it.position.label}): ${com.pocketcoach.engine.season.Injuries.tag(c, it).lowercase()}, ${com.pocketcoach.engine.season.Injuries.typeLabel(it).lowercase()}", Screen.InjuryReport()))
         }
         c.event?.let { add(Triple("Locker room", it.title, Screen.LockerRoom)) }
         c.discipline.case?.let { add(Triple("Director of operations", "${it.title}. Your call.", Screen.LockerRoom)) }
-        rst.weekLog.take(2).forEach { add(Triple("Recruiting coordinator", it, Screen.Hub(HubTab.RECRUIT))) }
+        c.office.wire.take(2).forEach { add(Triple("League wire", it, Screen.Office(OfficeView.TRADES, Screen.Hub()))) }
         if (c.desk.stories.isEmpty()) (c.lastWeekSummary + c.news).take(3).forEach { add(Triple("Around the league", it, null)) }
     }.take(5)
     if (items.isEmpty()) return
@@ -403,7 +405,7 @@ private fun InboxPanel(c: Career, act: HubActions) {
 
 @Composable
 private fun LeagueTabs(tab: HubTab, act: HubActions) {
-    SubTabs(listOf(HubTab.SCHEDULE to "Schedule", HubTab.RANKINGS to "Rankings & standings"), tab) { act.go(Screen.Hub(it)) }
+    SubTabs(listOf(HubTab.SCHEDULE to "Schedule", HubTab.RANKINGS to "Standings & rankings"), tab) { act.go(Screen.Hub(it)) }
 }
 
 @Composable
@@ -433,13 +435,19 @@ fun ScheduleTab(c: Career, act: HubActions) {
                     Modifier.fillMaxWidth().background(if (current) Fo.CardHi else Color.Transparent).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (g.week <= c.regularWeeks) "${g.week}" else if (g.label.contains("Championship")) "CCG" else "PS", style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(0.5f))
+                    Text(when {
+                        g.week <= c.regularWeeks -> "${g.week}"
+                        com.pocketcoach.engine.season.Postseason.isSuperBowl(g) -> "SB"
+                        com.pocketcoach.engine.season.Postseason.isConferenceTitleGame(g) -> "CC"
+                        g.label == com.pocketcoach.engine.season.Postseason.DIVISIONAL -> "DIV"
+                        else -> "WC"
+                    }, style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(0.5f))
                     Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
                         TeamBadge(opp, 22.dp)
                         HGap(8.dp)
                         Column {
                             val r = c.ts(oppId)?.rank ?: 0
-                            Text((if (g.neutral) "vs " else if (home) "vs " else "at ") + (if (r in 1..10) "No. $r " else "") + gameTeamName(c, g), style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text((if (g.neutral) "vs " else if (home) "vs " else "at ") + (if (r in 1..5) "No. $r " else "") + opp.club, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val tag = listOf(g.rivalry, g.label, bigGameTag(c, g), g.date.takeIf { it.isNotBlank() }?.let { prettyDate(it) } ?: "").filter { it.isNotBlank() }.distinct().joinToString(" · ")
                             if (tag.isNotBlank()) Text(tag, style = FoType.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -447,101 +455,81 @@ fun ScheduleTab(c: Career, act: HubActions) {
                     if (g.played) {
                         val us = if (home) g.homeScore!! else g.awayScore!!
                         val them = if (home) g.awayScore!! else g.homeScore!!
-                        Text("${if (us > them) "W" else "L"} $us–$them", style = FoType.bodyStrong.copy(color = if (us > them) Fo.Good else Fo.Bad), modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
+                        Text("${if (us > them) "W" else if (us == them) "T" else "L"} $us–$them", style = FoType.bodyStrong.copy(color = if (us > them) Fo.Good else if (us == them) Fo.Text2 else Fo.Bad), modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
                     } else {
                         Text(if (current) "This week" else "", style = FoType.small.copy(color = LocalAccent.current), modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
                     }
                 }
                 Hairline(Fo.LineSoft)
             }
-            if (com.pocketcoach.engine.season.FutureSchedule.available()) item {
-                PcCard(Modifier.fillMaxWidth().padding(16.dp), onClick = { act.go(Screen.FutureSchedule) }) {
-                    Text("Future schedules", style = FoType.bodyStrong)
-                    Text(futureScheduleLine(c) + if (c.role == com.pocketcoach.engine.model.Role.HC) ". Tap to sign non-division games." else ". Tap to see what's coming.",
-                        style = FoType.small.copy(color = Fo.Muted))
-                }
-            }
         }
     }
 }
 
+private const val POWER = "Power rankings"
+
 @Composable
 fun RankingsTab(c: Career, act: HubActions) {
-    var view by rememberSaveable { mutableStateOf("top 10") }
-    val committee = com.pocketcoach.engine.season.Committee.latest(c)
-    val divs = listOfNotNull("top 10", committee?.let { CFP_VIEW }, c.userTeam.division) + c.teamInfo.map { it.division }.distinct().filter { it != c.userTeam.division }.sorted()
+    val conf = c.userTeam.conference
+    val other = if (conf == "AFC") "NFC" else "AFC"
+    var view by rememberSaveable { mutableStateOf(c.userTeam.division) }
+    val divs = c.teamInfo.map { it.division }.distinct().sortedWith(compareBy({ it != c.userTeam.division }, { !it.startsWith(conf) }, { it }))
     Column(Modifier.fillMaxSize()) {
         LeagueTabs(HubTab.RANKINGS, act)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            divs.forEach { MiniChip(it, view == it, Modifier) { view = it } }
+            (listOf(divs.first(), conf, other, POWER) + divs.drop(1)).forEach { MiniChip(if (it == conf || it == other) "$it playoff picture" else it, view == it, Modifier) { view = it } }
         }
         PanelRow(
             "League stats & record books",
-            detail = "Player leaders and team stats by division; club, division and FBS records",
+            detail = "Player leaders and team stats; club, conference and league records",
             status = "Open", statusColor = LocalAccent.current, first = true,
         ) { act.go(Screen.Honors(HonorsTab.LEADERS)) }
         Hairline()
-        if (view == CFP_VIEW && committee != null) {
-            PanelRow(
-                "Selection committee · ${committee.label}",
-                detail = if (committee.final) "Final ranking and the playoff field" else "Reasons, the chair's comments and the projected field",
-                status = "Open", statusColor = LocalAccent.current, first = true,
-            ) { act.go(Screen.Committee(Screen.Hub(HubTab.RANKINGS))) }
-            Hairline()
-            TableHeader("#" to 0.45f, "Team" to 3f, "Record" to 1f, "Move" to 1.1f, end = setOf(2, 3))
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(committee.entries, key = { it.teamId }) { e ->
-                    val info = c.info(e.teamId)
-                    val mine = e.teamId == c.userTeamId
-                    Row(
-                        Modifier.fillMaxWidth().background(if (mine) Fo.CardHi else Color.Transparent).height(44.dp).clickable { act.go(Screen.Committee(Screen.Hub(HubTab.RANKINGS))) }.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("${e.rank}", style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(0.45f))
-                        Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
-                            TeamBadge(info, 22.dp); HGap(8.dp)
-                            Text(info.club, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text(e.record, style = FoType.body, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                        val mv = com.pocketcoach.engine.season.Committee.move(e, committee.number == 1)
-                        Text(mv, style = FoType.body.copy(color = if (mv.startsWith("▲") || mv == "NEW") Fo.Good else if (mv.startsWith("▼")) Fo.Bad else Fo.Text2),
-                            modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
-                    }
-                    Hairline(Fo.LineSoft)
-                }
+        val picture = view == conf || view == other
+        val power = view == POWER
+        TableHeader((if (picture) "Seed" else "#") to 0.5f, "Team" to 3f, "Record" to 1f, (if (power) "Off / Def" else if (picture) "Conf" else "Div") to 1.1f, end = setOf(2, 3))
+        val list = remember(view, c.season, c.week, c.phase) {
+            when {
+                picture -> com.pocketcoach.engine.season.Postseason.picture(c, view)
+                power -> SeasonEngine.ranked(c)
+                else -> TieBreakers.standings(c, view).table
             }
-            return@Column
         }
-        val top = view == "top 10"
-        TableHeader("#" to 0.45f, "Team" to 3f, (if (top) "Record" else "Conf") to 1f, (if (top) "Off / Def" else "Overall") to 1.1f, end = setOf(2, 3))
-        val table = if (top) null else TieBreakers.standings(c, view)
-        val list = table?.table ?: SeasonEngine.ranked(c)
-        val divisions = table?.divisionOf ?: emptyMap()
         LazyColumn(Modifier.fillMaxSize()) {
-            items(list, key = { it.id }) { t ->
+            itemsIndexed(list, key = { _, t -> t.id }) { i, t ->
                 val info = c.info(t.id)
                 val mine = t.id == c.userTeamId
+                if (picture && (i == 4 || i == 7)) Text(
+                    if (i == 4) "Wild cards" else "Out of the playoffs", style = FoType.label,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
                 Row(
                     Modifier.fillMaxWidth().background(if (mine) Fo.CardHi else Color.Transparent).height(44.dp).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (t.rank in 1..10) "${t.rank}" else "–", style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(0.45f))
+                    Text("${if (power) t.rank else i + 1}", style = FoType.body.copy(color = if (picture && i >= 7) Fo.Faint else Fo.Text2), modifier = Modifier.weight(0.5f))
                     Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
                         TeamBadge(info, 22.dp); HGap(8.dp)
-                        Text(info.club, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        divisions[t.id]?.let { HGap(6.dp); Text(it, style = FoType.small.copy(color = Fo.Text2), maxLines = 1) }
+                        Text(if (picture) info.club else "${info.club} ${info.nickname}", style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (picture && i == 0) { HGap(6.dp); Text("bye", style = FoType.small.copy(color = Fo.Gold)) }
+                        else if (picture && i < 4) { HGap(6.dp); Text(info.division.substringAfter(' '), style = FoType.small.copy(color = Fo.Text2)) }
                     }
-                    Text(if (top) t.record else "${t.divWins}-${t.divLosses}", style = FoType.body, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                    Text(if (top) "${t.offense} / ${t.defense}" else t.record, style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
+                    Text(t.record, style = FoType.body, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                    Text(if (power) "${t.offense} / ${t.defense}" else if (picture) "${TieBreakers.conferenceRecord(c, t.id)}" else t.divRecord,
+                        style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
                 }
                 Hairline(Fo.LineSoft)
+            }
+            item {
+                Text(
+                    if (picture) "The four division winners take seeds 1 to 4, then the three best records left are the wild cards. The top seed skips the first round. Ties use the league's real tiebreaker steps."
+                    else if (power) "Every club, best first, from results and how strong the roster is." else "Ties are broken by head-to-head, then division record, common games and the rest of the league's real steps.",
+                    style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(16.dp),
+                )
             }
         }
     }
 }
-
-/** The Rankings tab's chip for the selection committee's ranking (shown once the first one is out). */
-private const val CFP_VIEW = "Playoff (CFP)"
 
 @Composable
 private fun TeamTab(vm: AppViewModel, c: Career) {
@@ -675,6 +663,7 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
                     }
                 }
             }
+            ContractPanel(c, p, vm.hubActions())
             PlayerFilmPanel(c, p)
             Panel("Profile") {
                 KeyValueRow("Morale", moraleFace(p.morale), moraleColor(p.morale))
@@ -683,11 +672,13 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
                 KeyValueRow("Personality", personality.label)
                 Text(personality.blurb, style = FoType.small.copy(fontSize = 12.sp, color = Fo.Text2), modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 9.dp))
                 Hairline(Fo.LineSoft)
-                KeyValueRow("Eligibility", com.pocketcoach.engine.season.FifthYears.eligibilityText(c, p))
+                KeyValueRow("Experience", "${p.seasonLabel}, age ${p.age}")
                 Hairline(Fo.LineSoft)
-                val gpa = p.gpa
-                val min = com.pocketcoach.engine.season.Discipline.minimumGpa(p.year)
-                KeyValueRow("GPA", com.pocketcoach.engine.season.Discipline.gpaText(gpa), if (min > 0 && gpa < min + 15) Fo.Gold else Fo.Text)
+                KeyValueRow("Drafted", if (p.draftPick > 0) "No. ${p.draftPick} overall" else "Undrafted")
+                if (p.formerClub.isNotEmpty()) {
+                    Hairline(Fo.LineSoft)
+                    KeyValueRow("Came from", c.info(p.formerClub).club)
+                }
                 if (!p.injured && p.outReason != null) {
                     Hairline(Fo.LineSoft)
                     KeyValueRow("Status", p.outReason!!, Fo.Gold)
@@ -700,10 +691,6 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
                 )
                 Hairline(Fo.LineSoft)
                 KeyValueRow("Development", if (p.devTraitRevealed) p.devTrait.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() } else "Not known yet")
-                com.pocketcoach.engine.season.Pros.projection(c, p)?.let {
-                    Hairline(Fo.LineSoft)
-                    Text(it, style = FoType.small.copy(fontSize = 13.sp, color = Fo.Gold), modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
-                }
             }
             PositionPanel(vm, c, p)
             MentorPanel(vm, c, p, back)
@@ -775,10 +762,10 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         Gap(8.dp)
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.CoachProfile) }) {
             val total = com.pocketcoach.engine.season.CoachProfile.overall(c)
-            val (natl, div, _) = com.pocketcoach.engine.season.CoachProfile.titles(c)
+            val (rings, div, _) = com.pocketcoach.engine.season.CoachProfile.titles(c)
             Text("Coach profile: ${total.record} career", style = FoType.bodyStrong)
-            Text("Record by season, club, role and opponent; bowls, playoffs and ranked wins; awards; players you sent to the NFL." +
-                (if (natl + div > 0) " $natl national, $div division title${if (div == 1) "" else "s"}." else ""),
+            Text("Record by season, club, role and opponent; playoffs and wins over top clubs; awards; players you developed." +
+                (if (rings + div > 0) " $rings Super Bowl win${if (rings == 1) "" else "s"}, $div division title${if (div == 1) "" else "s"}." else ""),
                 style = FoType.small.copy(color = Fo.Muted))
         }
         PcCard(Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { vm.go(Screen.Fans(Screen.Hub(HubTab.CAREER))) }) {
@@ -791,7 +778,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         PcCard(Modifier.fillMaxWidth()) {
             val deal = com.pocketcoach.engine.season.Contracts.state(c)
             val k = deal.current!!
-            val money = com.pocketcoach.engine.season.Recruiting::money
+            val money = FrontOffice::money
             KeyValue("Salary", "${money(k.salaryK)} a year")
             KeyValue("Years left", "${k.yearsLeft} of ${k.years}" + if (k.extensions > 0) " (extended ${k.extensions}x)" else "")
             KeyValue("If you're fired", "club owes ${money(com.pocketcoach.engine.season.Contracts.firedPayoutK(k))}")
@@ -804,7 +791,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
             val last = com.pocketcoach.engine.season.Honors.state(c).seasons.lastOrNull()
             val mvp = last?.awards?.firstOrNull { it.award == com.pocketcoach.engine.season.Award.MVP }?.winner
             Text(if (mvp != null && last != null) "${last.season} ${Award.MVP.short}: ${mvp.name}, ${c.info(mvp.teamId).club}" else "${Award.MVP.short} watch, league stats and awards night", style = FoType.bodyStrong)
-            Text("Awards, league stats by division, club, division and FBS record books, Ring of Honor and the Hall of Fame.", style = FoType.small.copy(color = Fo.Muted))
+            Text("Awards, league stats, club, conference and league record books, Ring of Honor and the Hall of Fame.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Yearbook & scrapbook")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Scrapbook()) }) {
@@ -817,7 +804,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
                 c.history.forEach { h -> KeyValue("${h.season} ${c.info(h.teamId).abbr} (${h.role.label})", "${h.wins}-${h.losses} · ${h.finish}") }
             }
         }
-        SectionLabel("Trophies & history")
+        SectionLabel("Rivalries & history")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Legacy) }) {
             val st = com.pocketcoach.engine.season.Rivalries.state(c)
             val p = com.pocketcoach.engine.season.Rivalries.club(c, c.userTeamId)
@@ -826,15 +813,6 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
             KeyValue("Trophies in the case", "$held")
             KeyValue("Your career trophy wins", "${st.trophyCase.size}")
             Text("Tap for the trophy case, rivalry series records, streaks and club history.", style = FoType.small.copy(color = Fo.Muted))
-        }
-        SectionLabel("Divisions")
-        PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Divisions) }) {
-            val invite = com.pocketcoach.engine.season.Realignment.userInvite(c)
-            val coming = com.pocketcoach.engine.season.Realignment.pending(c).count { it.status == com.pocketcoach.engine.season.MoveStatus.PENDING }
-            if (invite != null) Text("The ${invite.to} wants ${c.userTeam.club} in ${invite.season}", style = FoType.bodyStrong.copy(color = Fo.Gold))
-            KeyValue("Your league", c.userTeam.division)
-            KeyValue("Moves announced", "$coming")
-            Text("Tap for realignment: coming moves (veto any of them), every league's lineup and the setting.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Rival coaches")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.RivalCoaches) }) {
@@ -845,7 +823,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         SectionLabel("Rulebook")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Rulebook) }) {
             Text(com.pocketcoach.app.ui.rulebookLine(c), style = FoType.bodyStrong)
-            Text("The rules your games use, the rules committee's proposals and your veto.", style = FoType.small.copy(color = Fo.Muted))
+            Text("The rules your games use, the competition committee's proposals and your veto.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Retirement")
         RetirementCard(vm, c)
@@ -853,23 +831,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         PcCard(Modifier.fillMaxWidth()) {
             ToggleRow("Staff advice during games", c.settings.advice) { on -> vm.update { it.settings.advice = on } }
             ToggleRow("Fast play animation", c.settings.playSpeedFast) { on -> vm.update { it.settings.playSpeedFast = on } }
-            Gap(6.dp)
-            Text("Playoff format", style = FoType.small)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                listOf(0 to "Real", 4 to "4", 12 to "12", 24 to "24").forEach { (n, label) ->
-                    MiniChip(label, c.settings.playoffSize == n, Modifier.weight(1f)) { vm.update { it.settings.playoffSize = n } }
-                }
-            }
-            Text("Real = what the sport uses that year: 12 teams in 2026, 24 teams from 2027.", style = FoType.small.copy(color = Fo.Muted))
             SimStopSettings(vm, c)
-        }
-        SectionLabel("Your players in the NFL")
-        PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Pros()) }) {
-            val pros = com.pocketcoach.engine.season.Pros.alumni(c)
-            KeyValue("Active NFL players", "${pros.count { it.active }}")
-            KeyValue("Coached by you", "${pros.count { it.coached }}")
-            c.pros.lastSeason?.let { KeyValue("Super Bowl ${it.year}", com.pocketcoach.engine.season.Pros.teamName(it.champion)) }
-            Text("Tap for draft history, pro careers and alumni who came home.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Coach's clinic")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Clinic(Screen.Hub(HubTab.CAREER))) }) {
@@ -985,7 +947,7 @@ private fun MentorPanel(vm: AppViewModel, c: Career, p: Player, back: Screen) {
         if (kids.isEmpty()) return
         Panel("Mentoring") {
             kids.forEachIndexed { i, k ->
-                PanelRow("FR ${k.mentee.name}", detail = "Overall ${k.mentee.overall} · potential ${k.mentee.potential}", status = M.label(k.quality), statusColor = fitColor(k.quality), first = i == 0) {
+                PanelRow("${k.mentee.name}", detail = "Overall ${k.mentee.overall} · potential ${k.mentee.potential}", status = M.label(k.quality), statusColor = fitColor(k.quality), first = i == 0) {
                     vm.go(Screen.PlayerDetail(k.mentee.id, here))
                 }
             }

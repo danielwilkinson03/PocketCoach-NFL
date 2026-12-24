@@ -15,7 +15,7 @@ enum class TeamColumn(val label: String, val short: String, val perGame: Boolean
 
 /** One team's season in the league stats table. */
 class TeamStatLine(val teamId: String, val division: String, val ts: TeamSeason, val totals: TeamTotals?) {
-    val games get() = ts.wins + ts.losses
+    val games get() = ts.games
 
     /** The raw number a column sorts by. */
     fun value(col: TeamColumn): Double {

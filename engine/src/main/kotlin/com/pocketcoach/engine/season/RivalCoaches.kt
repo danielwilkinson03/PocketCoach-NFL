@@ -192,7 +192,7 @@ object RivalCoaches {
             when {
                 h.teamId == c.userTeamId && c.role == Role.HC -> {
                     leave(c, h, "Replaced by you")
-                    addHeat(h, 30.0)
+                    addHeat(h, 45.0)
                     note(h, "${c.season}: you took his job at $club")
                     st.carousel += "$club pushes out ${h.name} to hire you."
                 }

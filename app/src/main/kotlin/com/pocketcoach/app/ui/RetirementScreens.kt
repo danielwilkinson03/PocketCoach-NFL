@@ -76,7 +76,7 @@ fun RetirementCard(vm: AppViewModel, c: Career) {
                 if (canRetire && !Retirement.finalReview(c)) {
                     Gap(6.dp)
                     SmallButton("Retire now", Modifier.fillMaxWidth()) { confirm = 2 }
-                } else if (!canRetire && c.farewellSeason == 0 && (c.phase == SeasonPhase.REGULAR || c.phase == SeasonPhase.CONF_CHAMP || c.phase == SeasonPhase.POSTSEASON)) {
+                } else if (!canRetire && c.farewellSeason == 0 && (c.phase == SeasonPhase.REGULAR || c.phase == SeasonPhase.POSTSEASON)) {
                     Text("You can retire on the spot at the season review or in the offseason.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(top = 6.dp))
                 }
             }
@@ -162,13 +162,13 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
         KeyValue("Super Bowls", "${t.superBowls}")
         KeyValue("Division titles", "${t.divTitles}")
         KeyValue("Playoff trips", "${t.playoffs}")
-        KeyValue("Postseason seasons", "${t.postseasons}")
+        KeyValue("Playoff wins", "${t.playoffWins}")
         KeyValue("10-win seasons", "${t.tenWinSeasons}")
-        KeyValue("Top-10 finishes", "${t.top10Finishes}")
         KeyValue("Longest win streak", "${t.longestWinStreak}")
         KeyValue("Trophy wins", "${t.trophies}")
         KeyValue("All-Pros coached", "${t.allPros}")
-        KeyValue("NFL draft picks", "${t.draftPicks}" + if (t.firstRounders > 0) " (${t.firstRounders} in round 1)" else "")
+        KeyValue("Pro Bowls", "${t.proBowls}")
+        KeyValue("Players drafted", "${t.draftPicks}")
         KeyValue("Reputation", "${t.reputationFinal} (peak ${t.reputationPeak})")
         KeyValue("Career earnings", com.pocketcoach.engine.season.FrontOffice.money(t.earningsK))
         KeyValue("Mode", "${yb.mode.label} · ${yb.difficulty.label}")
@@ -273,13 +273,13 @@ private fun HonorsTab(yb: Yearbook) {
 private fun PlayersTab(yb: Yearbook) {
     SectionLabel("Players you coached")
     PcCard(Modifier.fillMaxWidth()) {
-        if (yb.players.isEmpty()) Text("No honored players or NFL draft picks.", style = FoType.small)
+        if (yb.players.isEmpty()) Text("No honored players yet.", style = FoType.small)
         yb.players.forEach { p ->
             Column(Modifier.padding(vertical = 4.dp)) {
                 Text("${p.name} · ${p.pos}, ${yb.info(p.teamId).abbr}" + if (p.hallOfFame) " · Hall of Fame" else "", style = FoType.bodyStrong)
                 Text(p.years, style = FoType.small.copy(color = Fo.Muted))
                 if (p.honors.isNotEmpty()) Text(p.honors, style = FoType.small)
-                if (p.nfl.isNotEmpty()) Text("NFL: ${p.nfl}", style = FoType.small)
+                if (p.numbers.isNotEmpty()) Text(p.numbers, style = FoType.small)
             }
         }
     }

@@ -45,7 +45,7 @@ object Rotation {
         Position.WR -> 3.5
         Position.TE -> 2.6
         Position.OL -> 2.0
-        Position.DL -> 4.6
+        Position.DL -> 6.0
         Position.LB -> 3.2
         Position.CB -> 2.8
         Position.S -> 2.5
@@ -65,7 +65,7 @@ object Rotation {
      * Extra energy a running back spends on a carry. Sized so the lead back gets about 58% of the non-quarterback
      * carries and 200-yard rushing games stay near the real rate (about 2% of team games).
      */
-    const val RB_CARRY = 8.0
+    const val RB_CARRY = 9.5
     const val TIMEOUT_RECOVERY = 3.0
     const val QUARTER_RECOVERY = 5.0
     /** Share of the missing energy that comes back at halftime. */

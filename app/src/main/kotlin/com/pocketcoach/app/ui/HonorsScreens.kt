@@ -102,7 +102,7 @@ private fun Stepper(label: String, onPrev: (() -> Unit)?, onNext: (() -> Unit)?)
 private fun ClubPicker(c: Career, selected: String, allowFbs: Boolean, onPick: (String) -> Unit) {
     val clubs = remember(c) { c.teams.map { it.id }.sortedBy { c.info(it).club } }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (allowFbs) MiniChip("All of FBS", selected == RecordMark.NFL, Modifier.weight(1f)) { onPick(RecordMark.NFL) }
+        if (allowFbs) MiniChip("The whole NFL", selected == RecordMark.NFL, Modifier.weight(1f)) { onPick(RecordMark.NFL) }
         MiniChip("My club", selected == c.userTeamId, Modifier.weight(1f)) { onPick(c.userTeamId) }
     }
     Gap(6.dp)
@@ -173,7 +173,7 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
             }
         }
     }
-    SectionLabel("National awards")
+    SectionLabel("NFL Honors")
     s.awards.filter { it.award != com.pocketcoach.engine.season.Award.MVP }.forEach { a ->
         PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), highlight = a.winner.you || a.winner.teamId == c.userTeamId) {
             Text(a.award.label, style = FoType.bodyStrong)
@@ -185,17 +185,17 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
     var team by rememberSaveable { mutableIntStateOf(1) }
     SectionLabel("All-Pro")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        (1..3).forEach { n -> MiniChip("${Honors.ordinal(n)} team", team == n, Modifier.weight(1f)) { team = n } }
+        (1..2).forEach { n -> MiniChip("${Honors.ordinal(n)} team", team == n, Modifier.weight(1f)) { team = n } }
     }
     PcCard(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         s.allPro.filter { it.team == team }.forEach { spot -> HonoreeRow(c, spot.who, lead = spot.slot, showLine = false) }
     }
-    var div by rememberSaveable { mutableStateOf(c.userTeam.division) }
-    SectionLabel("All-division")
+    var div by rememberSaveable { mutableStateOf(c.userTeam.conference) }
+    SectionLabel("Pro Bowl")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        s.divisions.forEach { ch -> MiniChip(ch.division, ch.division == div, Modifier) { div = ch.division } }
+        s.conferences.forEach { ch -> MiniChip(ch.conference, ch.conference == div, Modifier) { div = ch.conference } }
     }
-    val ch = s.divisions.firstOrNull { it.division == div } ?: s.divisions.firstOrNull()
+    val ch = s.conferences.firstOrNull { it.conference == div } ?: s.conferences.firstOrNull()
     if (ch != null) {
         PcCard(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             ch.offensivePlayer?.let { Text("Offensive Player of the Year", style = FoType.label); HonoreeRow(c, it) }
@@ -212,12 +212,12 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
 
 // ---------- league stats ----------
 
-/** All of FBS (null) or one division, as a row of chips: your division first. */
+/** The whole league (null) or one division, as a row of chips: your division first. */
 @Composable
 private fun DivisionChips(c: Career, selected: String?, onPick: (String?) -> Unit) {
     val divs = remember(c, c.season) { LeagueStats.divisions(c) }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        MiniChip("All FBS", selected == null, Modifier) { onPick(null) }
+        MiniChip("All NFL", selected == null, Modifier) { onPick(null) }
         divs.forEach { div -> MiniChip(div, div == selected, Modifier) { onPick(div) } }
     }
 }
@@ -256,7 +256,7 @@ private fun PlayerLeadersView(vm: AppViewModel, c: Career, div: String?) {
             }
         }
     }
-    SectionLabel("${c.season} ${div ?: "national"} leaders")
+    SectionLabel("${c.season} ${div ?: "NFL"} leaders")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Stat.RECORDS.forEach { s -> MiniChip(s.short, s == stat, Modifier) { stat = s } }
     }
@@ -289,7 +289,7 @@ private fun TeamStatsView(vm: AppViewModel, c: Career, div: String?) {
     val lines by produceState<List<TeamStatLine>?>(null, vm.version, col, div) {
         value = withContext(Dispatchers.Default) { LeagueStats.teams(c, col, div) }
     }
-    SectionLabel("${c.season} ${div ?: "FBS"} team stats")
+    SectionLabel("${c.season} ${div ?: "NFL"} team stats")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         TeamColumn.entries.forEach { t -> MiniChip(t.short, t == col, Modifier) { col = t } }
     }
@@ -322,7 +322,7 @@ private fun TeamStatsView(vm: AppViewModel, c: Career, div: String?) {
 
 // ---------- records ----------
 
-private enum class BookLevel(val label: String) { LEAGUE("League"), DIVISION("Division"), CLUB("Club") }
+private enum class BookLevel(val label: String) { LEAGUE("League"), CONFERENCE("Conference"), CLUB("Club") }
 
 @Composable
 private fun RecordsTab(c: Career) {
@@ -337,7 +337,7 @@ private fun RecordsTab(c: Career) {
     Gap(6.dp)
     when (level) {
         BookLevel.CLUB -> ClubPicker(c, club, allowFbs = false) { club = it }
-        BookLevel.DIVISION -> if (confBooks.isNotEmpty()) {
+        BookLevel.CONFERENCE -> if (confBooks.isNotEmpty()) {
             if (div !in confBooks) div = confBooks.first()
             val i = confBooks.indexOf(div)
             Stepper(div,
@@ -348,7 +348,7 @@ private fun RecordsTab(c: Career) {
     }
     val book = when (level) {
         BookLevel.LEAGUE -> RecordMark.NFL
-        BookLevel.DIVISION -> RecordMark.conference(div)
+        BookLevel.CONFERENCE -> RecordMark.conference(div)
         BookLevel.CLUB -> club
     }
     Gap(8.dp)
@@ -377,8 +377,8 @@ private fun RecordsTab(c: Career) {
     val since = Honors.state(c).seasons.minOfOrNull { it.season } ?: c.season
     Text(
         when (level) {
-            BookLevel.LEAGUE -> "Official NCAA FBS records stand until someone in your career beats them."
-            BookLevel.DIVISION -> "Division books start with your career in $since. Marks count for the division a club was in that season, and any real NFL record held by a player from a member club is shown."
+            BookLevel.LEAGUE -> "Official NFL records stand until someone in your career beats them."
+            BookLevel.CONFERENCE -> "Conference books start with your career in $since. Any real NFL record held by a player from a member club is shown."
             BookLevel.CLUB -> "Club books start with your career in $since and include any real NFL record held by a player from this club."
         },
         style = FoType.small.copy(color = Fo.Muted),

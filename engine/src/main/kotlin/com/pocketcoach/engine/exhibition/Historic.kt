@@ -58,6 +58,8 @@ data class HistoricGame(
     val date: String = "",
     val venue: String = "",
     val neutral: Boolean = false,
+    /** A playoff game: overtime goes on until somebody wins. */
+    val playoff: Boolean = false,
     val homeId: String,
     val awayId: String,
     val userId: String,
@@ -158,6 +160,7 @@ object Historic {
             neutralSite = g.neutral,
             adviceQuality = (userRating - 15).coerceIn(50, 85),
             start = start(g),
+            postseason = g.playoff,
             scouting = true,
         )
     }
@@ -172,7 +175,7 @@ object Historic {
             us < them -> "Down ${them - us}"
             else -> "Tied $us-$us"
         }
-        val clock = if (s.overtime) "in overtime" else "${com.pocketcoach.engine.sim.GameSim.fmtClock(s.clock)} left in the ${quarterName(s.quarter)}"
+        val clock = if (s.overtime) (if (s.clock in 1..899) "${com.pocketcoach.engine.sim.GameSim.fmtClock(s.clock)} left in overtime" else "in overtime") else "${com.pocketcoach.engine.sim.GameSim.fmtClock(s.clock)} left in the ${quarterName(s.quarter)}"
         val userBall = s.possession == g.userId
         val spot = when {
             s.ballOn == 50 -> "at midfield"

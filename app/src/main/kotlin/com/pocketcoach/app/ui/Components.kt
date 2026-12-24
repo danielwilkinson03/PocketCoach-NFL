@@ -145,7 +145,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     else Text(text.uppercase(), style = PcType.label, modifier = modifier.padding(top = 14.dp, bottom = 6.dp))
 }
 
-/** Team logos from the data pack (decoded once, then cached). Dark-background versions are preferred on our navy screens. */
+/** Team logos from the data pack (decoded once, then cached). */
 object Logos {
     private val cache = HashMap<String, ImageBitmap?>()
     fun get(path: String): ImageBitmap? {
@@ -154,14 +154,14 @@ object Logos {
             runCatching { DataPackLoader.bytes(path)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }.getOrNull()
         }
     }
-    fun forTeam(info: TeamInfo, onDark: Boolean = true): ImageBitmap? =
-        (if (onDark) get(info.logoDark) ?: get(info.logo) else get(info.logo) ?: get(info.logoDark))
+    fun forTeam(info: TeamInfo): ImageBitmap? =
+        get(info.logo)
 }
 
 /** A team's logo, or its abbreviation on a team-color disc when the pack has no logo. */
 @Composable
-fun TeamBadge(info: TeamInfo, size: Dp = 40.dp, onDark: Boolean = true) {
-    val logo = remember(info.id, onDark) { Logos.forTeam(info, onDark) }
+fun TeamBadge(info: TeamInfo, size: Dp = 40.dp) {
+    val logo = remember(info.id) { Logos.forTeam(info) }
     if (logo != null) {
         Image(logo, contentDescription = info.club, modifier = Modifier.size(size), contentScale = ContentScale.Fit)
     } else {
@@ -172,7 +172,7 @@ fun TeamBadge(info: TeamInfo, size: Dp = 40.dp, onDark: Boolean = true) {
     }
 }
 
-/** Star tier row like a recruiting or team rating ("★★★★½"). */
+/** Star tier row like a team rating ("★★★★½"). */
 fun starText(stars: Double): String {
     val full = stars.toInt().coerceIn(0, 5)
     val half = stars - full >= 0.5

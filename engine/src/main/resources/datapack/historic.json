@@ -427,7 +427,8 @@
     "finalAway": 23,
     "drive": "8 plays",
     "result": "End of half"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "tuck_rule",
@@ -948,7 +949,8 @@
     "finalAway": 13,
     "drive": "8 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "first_ring",
@@ -1380,7 +1382,8 @@
     "finalAway": 17,
     "drive": "9 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "niners_24",
@@ -1887,7 +1890,8 @@
     "finalAway": 38,
     "drive": "8 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "carolina_houston",
@@ -2348,7 +2352,8 @@
     "finalAway": 29,
     "drive": "6 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "bettis_fumble",
@@ -2781,7 +2786,8 @@
     "finalAway": 21,
     "drive": "5 plays",
     "result": "Missed field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "manning_brady_2006",
@@ -3255,7 +3261,8 @@
     "finalAway": 34,
     "drive": "7 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "helmet_catch",
@@ -3769,7 +3776,8 @@
     "finalAway": 17,
     "drive": "12 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "santonio",
@@ -4281,7 +4289,8 @@
     "finalAway": 27,
     "drive": "8 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "favre_nola",
@@ -4802,7 +4811,8 @@
     "finalAway": 28,
     "drive": "8 plays",
     "result": "Turnover"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "saints_ring",
@@ -5316,7 +5326,8 @@
     "finalAway": 31,
     "drive": "10 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "meadowlands_2010",
@@ -5858,7 +5869,8 @@
     "finalAway": 38,
     "drive": "2 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": false
   },
   {
    "id": "beast_quake",
@@ -6377,7 +6389,8 @@
     "finalAway": 36,
     "drive": "1 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "tebow_overtime",
@@ -6396,7 +6409,7 @@
    },
    "start": {
     "quarter": 4,
-    "clock": 0,
+    "clock": 900,
     "homeScore": 23,
     "awayScore": 23,
     "possession": "den",
@@ -6776,7 +6789,8 @@
     "finalAway": 23,
     "drive": "1 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "vernon_davis",
@@ -7239,7 +7253,8 @@
     "finalAway": 32,
     "drive": "6 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "manningham",
@@ -7750,7 +7765,8 @@
     "finalAway": 21,
     "drive": "10 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "mile_high_miracle",
@@ -8292,7 +8308,8 @@
     "finalAway": 38,
     "drive": "3 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "blackout_bowl",
@@ -8774,7 +8791,8 @@
     "finalAway": 34,
     "drive": "9 plays",
     "result": "Turnover on downs"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "luck_comeback",
@@ -9295,7 +9313,8 @@
     "finalAway": 44,
     "drive": "5 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "sherman_tip",
@@ -9757,7 +9776,8 @@
     "finalAway": 17,
     "drive": "9 plays",
     "result": "Turnover"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "dez",
@@ -10246,7 +10266,8 @@
     "finalAway": 21,
     "drive": "7 plays",
     "result": "Turnover on downs"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "seattle_onside",
@@ -10781,7 +10802,8 @@
     "finalAway": 22,
     "drive": "7 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "butler",
@@ -11245,7 +11267,8 @@
     "finalAway": 28,
     "drive": "7 plays",
     "result": "Turnover"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "motown",
@@ -11699,7 +11722,8 @@
     "finalAway": 27,
     "drive": "5 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": false
   },
   {
    "id": "rodgers_arizona",
@@ -12152,7 +12176,8 @@
     "finalAway": 20,
     "drive": "6 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "twenty_eight_three",
@@ -12687,7 +12712,8 @@
     "finalAway": 34,
     "drive": "11 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "minneapolis",
@@ -13123,7 +13149,8 @@
     "finalAway": 24,
     "drive": "5 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "philly_ring",
@@ -13637,7 +13664,8 @@
     "finalAway": 41,
     "drive": "15 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "fifty_four",
@@ -14137,7 +14165,8 @@
     "finalAway": 51,
     "drive": "6 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": false
   },
   {
    "id": "miami_miracle",
@@ -14536,7 +14565,8 @@
     "finalAway": 33,
     "drive": "1 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": false
   },
   {
    "id": "no_call",
@@ -15064,7 +15094,8 @@
     "finalAway": 26,
     "drive": "9 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "arrowhead_2018",
@@ -15599,7 +15630,8 @@
     "finalAway": 37,
     "drive": "6 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "wasp",
@@ -16127,7 +16159,8 @@
     "finalAway": 20,
     "drive": "10 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "thirteen_seconds",
@@ -16596,7 +16629,8 @@
     "finalAway": 36,
     "drive": "3 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "kupp_tampa",
@@ -17013,7 +17047,8 @@
     "finalAway": 30,
     "drive": "4 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "kupp_ring",
@@ -17534,7 +17569,8 @@
     "finalAway": 23,
     "drive": "15 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "vikings_33",
@@ -18090,7 +18126,8 @@
     "finalAway": 36,
     "drive": "4 plays",
     "result": "Punt"
-   }
+   },
+   "playoff": false
   },
   {
    "id": "jacksonville_27",
@@ -18583,7 +18620,8 @@
     "finalAway": 30,
     "drive": "14 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "hurts_mahomes",
@@ -19079,7 +19117,8 @@
     "finalAway": 38,
     "drive": "10 plays",
     "result": "Field goal"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "vegas_overtime",
@@ -19098,7 +19137,7 @@
    },
    "start": {
     "quarter": 4,
-    "clock": 0,
+    "clock": 442,
     "homeScore": 19,
     "awayScore": 22,
     "possession": "kc",
@@ -19590,7 +19629,8 @@
     "finalAway": 22,
     "drive": "13 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": true
   },
   {
    "id": "washington_hail_mary",
@@ -20016,7 +20056,8 @@
     "finalAway": 15,
     "drive": "4 plays",
     "result": "Touchdown"
-   }
+   },
+   "playoff": false
   }
  ]
 }

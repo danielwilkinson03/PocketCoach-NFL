@@ -112,7 +112,7 @@ private fun TreeRow(c: Career, t: TreeCoach, depth: Int, expanded: Boolean, onTa
             val kids = CoachingTree.children(c, t.id).size
             if (kids > 0) Text("$kids head coach${if (kids == 1) "" else "es"} from his staff", style = FoType.small.copy(color = Fo.Accent))
             if (expanded) {
-                Text("${t.scheme.label} · age ${t.age} · play calling ${t.calling} · recruiting ${t.recruiting} · development ${t.development}", style = FoType.small.copy(color = Fo.Text2))
+                Text("${t.scheme.label} · age ${t.age} · play calling ${t.calling} · scouting ${t.scouting} · development ${t.development}", style = FoType.small.copy(color = Fo.Text2))
                 t.stops.forEach { st ->
                     val years = CoachingTree.seasonsLabel(st.from, if (st.to == 0) c.season else st.to) + if (st.to == 0) " (now)" else ""
                     val rec = if (st.wins + st.losses > 0) "  ${st.wins}-${st.losses}" else ""

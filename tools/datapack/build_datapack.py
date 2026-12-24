@@ -234,6 +234,9 @@ def players():
              "apy": apy, "end": end, "gtd": left}
         if r.spot:
             p["spot"] = r.spot
+        two = CURATED.get("twoWay", {}).get(p["f"] + " " + p["l"])
+        if two:
+            p["two"] = two
         if r.status == "DEV":
             p["sq"] = "P"
         elif r.status == "RES":

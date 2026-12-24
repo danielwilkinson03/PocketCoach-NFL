@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pocketcoach.app.ui.A11y
 import com.pocketcoach.engine.exhibition.StreakReminder
-import com.pocketcoach.engine.season.Settings
 
 /**
  * Settings that belong to the phone rather than to one career (text size, colorblind-safe colors,
@@ -18,7 +17,7 @@ import com.pocketcoach.engine.season.Settings
 class AppPrefs(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Vibration (phone-wide since December 2026; careers still carry their old copies, unread). */
+    /** Vibration, for every career and game on this phone. */
     var vibration by mutableStateOf(true)
         private set
     /** The play picker opens on personnel packages instead of concepts. */
@@ -37,24 +36,6 @@ class AppPrefs(context: Context) {
     fun savePickByPersonnel(on: Boolean) {
         pickByPersonnel = on
         prefs.edit().putBoolean(KEY_PICK_PERSONNEL, on).apply()
-    }
-
-    /** True once vibration lives here (first run after the update copies them from the last career). */
-    val audioSeeded: Boolean get() = prefs.getBoolean(KEY_AUDIO_SEEDED, false)
-
-    /**
-     * First run after the update: take vibration from the career that was open last, so nobody's
-     * settings change. With no career, the defaults stay. Runs once.
-     */
-    fun seedAudio(from: Settings?) {
-        if (audioSeeded) return
-        if (from != null) {
-            vibration = from.vibration
-        }
-        prefs.edit()
-            .putBoolean(KEY_VIBRATION, vibration)
-            .putBoolean(KEY_AUDIO_SEEDED, true)
-            .apply()
     }
 
     /** Push the vibration setting into [haptics]. */
@@ -120,7 +101,6 @@ class AppPrefs(context: Context) {
         private const val KEY_TEXT = "text_scale"
         private const val KEY_CB = "colorblind"
         private const val KEY_VIBRATION = "vibration"
-        private const val KEY_AUDIO_SEEDED = "audio_seeded"
         /** Choices on the settings screen. On top of the phone's own font size setting. */
         val TEXT_SIZES = listOf(1f to "Normal", 1.15f to "Large", 1.3f to "Largest")
     }

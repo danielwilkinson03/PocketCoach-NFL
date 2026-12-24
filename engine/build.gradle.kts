@@ -21,5 +21,6 @@ dependencies {
 }
 
 tasks.test {
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceAtLeast(1)
     useJUnit()
 }

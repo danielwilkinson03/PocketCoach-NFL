@@ -50,7 +50,7 @@ private enum class NewsFilter(val label: String, val cats: Set<NewsCategory>?) {
     SCORES("Scores", setOf(NewsCategory.RECAP, NewsCategory.UPSET, NewsCategory.TOP, NewsCategory.RIVALRY)),
     RANKINGS("Rankings", setOf(NewsCategory.RANKINGS, NewsCategory.PLAYOFF, NewsCategory.DIVISION, NewsCategory.STREAK)),
     COACHING("Coaching", setOf(NewsCategory.COACHING)),
-    RECRUITING("Recruiting", setOf(NewsCategory.RECRUITING)),
+    MOVES("Signings & trades", setOf(NewsCategory.MOVES)),
     LOG("Club log", setOf()),
 }
 

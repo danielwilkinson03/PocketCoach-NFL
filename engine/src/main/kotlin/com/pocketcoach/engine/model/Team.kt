@@ -87,6 +87,8 @@ data class PackPlayer(
     val gtd: Int = 0,
     /** Exact spot when the listed position is broader (OT, OG, C, EDGE, DT). */
     val spot: String = "",
+    /** Second position of a real two-way player ("CB" for Travis Hunter). */
+    val two: String = "",
     /** "P" = practice squad, "R" = injured reserve. */
     val sq: String = "",
 )

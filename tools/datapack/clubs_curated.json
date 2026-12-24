@@ -1,6 +1,7 @@
 {
  "_note": "Hand-kept club facts no free feed provides: display name, brand (long-term national following, 1-99) and facilities grade (1-99, a rough guess from public player surveys), Super Bowl wins by season, color fixes, and named rivalries.",
- "clubs": {
+ "twoWay": {"Travis Hunter": "CB"},
+  "clubs": {
   "ARI": {
    "id": "ari",
    "club": "Arizona",

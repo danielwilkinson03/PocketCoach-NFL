@@ -22,7 +22,7 @@ import com.pocketcoach.app.Screen
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.season.GeneralManagers
 import com.pocketcoach.engine.season.Career
-import com.pocketcoach.engine.season.Recruiting
+import com.pocketcoach.engine.season.FrontOffice
 import com.pocketcoach.engine.season.SeasonPhase
 import com.pocketcoach.engine.season.Staff
 

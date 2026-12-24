@@ -45,7 +45,7 @@ fun RulebookScreen(vm: AppViewModel) {
 fun RulebookContent(c: Career, onBack: () -> Unit, setVeto: (Boolean) -> Unit) {
     val book = c.rulebook
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Rulebook", onBack = onBack, subtitle = "NCAA rules committee")
+        ScreenHeader("Rulebook", onBack = onBack, subtitle = "The competition committee")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
             SectionLabel("This offseason")
             val pending = RulesCommittee.pending(c)
@@ -53,7 +53,7 @@ fun RulebookContent(c: Career, onBack: () -> Unit, setVeto: (Boolean) -> Unit) {
                 PcCard(Modifier.fillMaxWidth()) {
                     Text("The committee proposed no changes this year.", style = FoType.bodyStrong)
                     Text(
-                        "It meets every February. Big changes only pass before even-numbered seasons (rules-book years); in between, only player-safety changes can.",
+                        "It studies the season every winter, and the clubs vote in March. Most years nothing big passes.",
                         style = FoType.small.copy(color = Fo.Muted),
                     )
                 }
@@ -61,7 +61,7 @@ fun RulebookContent(c: Career, onBack: () -> Unit, setVeto: (Boolean) -> Unit) {
                 val (p, st) = pending
                 PcCard(Modifier.fillMaxWidth(), highlight = !st.vetoed) {
                     Text(p.title, style = FoType.title)
-                    Text("Takes effect in ${st.season}" + if (p.safety) " · player safety" else "", style = FoType.small.copy(color = Fo.Muted))
+                    Text("Takes effect in ${st.season}", style = FoType.small.copy(color = Fo.Muted))
                     Gap(6.dp)
                     Text(p.summary, style = FoType.body)
                     Gap(6.dp)

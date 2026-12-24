@@ -26,7 +26,7 @@ import com.pocketcoach.engine.sim.GameSim
 import com.pocketcoach.engine.season.CampGame
 import com.pocketcoach.engine.sim.PlayMode
 
-enum class HubTab(val label: String) { WEEK("Week"), RECRUIT("Recruit"), SCHEDULE("Schedule"), RANKINGS("top 10"), TEAM("Team"), CAREER("Career") }
+enum class HubTab(val label: String) { WEEK("Week"), OFFICE("Front office"), SCHEDULE("Schedule"), RANKINGS("Standings"), TEAM("Team"), CAREER("Career") }
 
 sealed interface Screen {
     data object Title : Screen
@@ -40,30 +40,26 @@ sealed interface Screen {
     data object LockerRoom : Screen
     /** The week's injury report; back returns to [back], the screen it was opened from. */
     data class InjuryReport(val back: Screen = Hub()) : Screen
-    data object BowlPrep : Screen
     data object PreGame : Screen
     data object Game : Screen
     data object PostGame : Screen
     data object Review : Screen
     data object Offseason : Screen
     data class PlayerDetail(val id: Int, val back: Screen) : Screen
+    /** One player in this year's draft class. */
     data class Prospect(val id: Int, val back: Screen) : Screen
+    /** The front office: roster and cap, free agents, trades, scouting. */
+    data class Office(val view: com.pocketcoach.app.ui.OfficeView, val back: Screen) : Screen
     data object Staff : Screen
     data class CoachingTree(val back: Screen) : Screen
     data object Carousel : Screen
     /** A job interview in the coaching carousel. */
     data class Interview(val teamId: String) : Screen
     data object Legacy : Screen
-    data object Divisions : Screen
     /** Every computer head coach: your feuds, your division, the carousel. */
     data object RivalCoaches : Screen
     data class RivalCoach(val id: Int, val back: Screen) : Screen
     data object CoachProfile : Screen
-    data object Nil : Screen
-    /** Revenue sharing: how the club's player budget is split across the roster. */
-    data object Payroll : Screen
-    /** Recruiting calendar, pipelines, feeder high schools and the summer camp report. */
-    data class Pipelines(val back: Screen) : Screen
     /** Standalone game setup; with [scenarioId], a scenario challenge. */
     data class Exhibition(val scenarioId: String? = null) : Screen
     data object Scenarios : Screen
@@ -71,8 +67,6 @@ sealed interface Screen {
     data class HistoricBrief(val id: String, val daily: Boolean = false) : Screen
     data object Highlights : Screen
     data class CallSheet(val back: Screen) : Screen
-    data class Pros(val back: Screen = Hub(HubTab.CAREER)) : Screen
-    data class ProPlayer(val id: Int, val back: Screen) : Screen
     data class Clinic(val back: Screen) : Screen
     data class ClinicLesson(val id: String, val back: Screen) : Screen
     data class ClinicDrill(val kind: com.pocketcoach.engine.clinic.DrillKind, val back: Screen) : Screen
@@ -80,16 +74,11 @@ sealed interface Screen {
     /** Offseason position changes; [playerId] opens that player's options. */
     data class Positions(val playerId: Int? = null) : Screen
     data object GeneralManager : Screen
-    /** Future non-division schedules. */
-    data object FutureSchedule : Screen
-    /** The rules committee's proposal and veto, and the rules your career's games use. */
+    /** The competition committee's proposal and veto, and the rules your career's games use. */
     data object Rulebook : Screen
     data class News(val back: Screen = Hub()) : Screen
     data class PreviewShow(val back: Screen = Hub()) : Screen
-    data class SigningShow(val national: Boolean, val back: Screen = Hub()) : Screen
     data class Fans(val back: Screen = Hub()) : Screen
-    /** The playoff selection committee's rankings and reveal. */
-    data class Committee(val back: Screen = Hub()) : Screen
     data object Press : Screen
     data object Storylines : Screen
     data class RivalryWeek(val back: Screen = Hub()) : Screen
@@ -99,7 +88,6 @@ sealed interface Screen {
     /** Pick a club for the home-screen icon's colors. */
     data class AppIcon(val back: Screen) : Screen
     data class HomeWidget(val back: Screen) : Screen
-    /** Add your own fight songs, chants and crowd recordings for any club. */
     /** Weekly film grades for your players. */
     data class FilmRoom(val back: Screen = Hub(HubTab.TEAM)) : Screen
     /** A retired coach's yearbook; [fresh] = just retired (the send-off). */
@@ -314,8 +302,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Draft night: how many picks have been revealed, by draft year (survives a trip to the news). */
     val draftReveal = androidx.compose.runtime.mutableStateMapOf<Int, Int>()
 
-    /** How far into each Signing Day show you've watched ("season-national" -> moments shown). */
-    val signingReveal = androidx.compose.runtime.mutableStateMapOf<String, Int>()
+
 
     /** Shown on the title screen when a save slot can't be opened. */
     var loadError by mutableStateOf<String?>(null)
@@ -461,8 +448,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.iconTeam?.let { team -> applyIcon(team) }
         career = store.load(slot)
         career?.let { com.pocketcoach.engine.season.Atmosphere.announce(it) }
-        // Vibration is phone-wide now: the first run after the update copies them from the last career.
-        prefs.seedAudio(career?.settings)
         applyAudio()
     }
 
@@ -893,10 +878,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
-    /** Offseason: let staff handle the portal and jump to Signing Day. */
-    fun simToSigningDay() = guarded {
+    /** Offseason: let the staff re-sign players and work free agency, and jump to the draft. */
+    fun simToDraft() = guarded {
         val c = career ?: return@guarded
-        runSlow("Simulating to Signing Day", work = { SimAhead.toSigningDay(c) }, then = {
+        runSlow("Simulating to the draft", work = { SimAhead.toDraft(c) }, then = {
             savedAfterSlow()
             screen = Screen.Offseason
         })
@@ -936,7 +921,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
-    /** Next offseason step (portal, Signing Day, spring). Spring ends with the new season. */
+    /** Next offseason step (free agents, free agency, draft, summer, camp). Final cuts end with the new season. */
     fun offseasonNext(campFocus: Focus? = null) = guarded {
         val c = career ?: return@guarded
         runSlow("Simulating the offseason", work = { SeasonEngine.advanceOffseason(c, campFocus) }, then = {
@@ -945,22 +930,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
 
-    /** Offseason: the next day of the portal window (staff work first if they handle recruiting). */
-    fun portalNextDay() = guarded {
+    /** Free agency: this wave's offers are answered. */
+    fun nextWave() = guarded {
         val c = career ?: return@guarded
-        runSlow("Simulating a portal day", work = {
-            if (com.pocketcoach.engine.season.Recruiting.state(c).staffHandlesRecruiting) SeasonEngine.portalStaffWork(c)
-            com.pocketcoach.engine.season.Recruiting.portalNextRound(c).forEach { line -> c.news.add(0, line) }
-        }, then = {
-            savedAfterSlow()
-            screen = Screen.Offseason
-        })
-    }
-
-    /** Offseason: National Signing Day for the whole country, then its show. */
-    fun watchSigningDay() = guarded {
-        val c = career ?: return@guarded
-        runSlow("Simulating Signing Day", work = { com.pocketcoach.engine.season.Recruiting.signingDay(c) }, then = {
+        runSlow("Free agents are deciding", work = { SeasonEngine.nextWave(c) }, then = {
             savedAfterSlow()
             screen = Screen.Offseason
         })

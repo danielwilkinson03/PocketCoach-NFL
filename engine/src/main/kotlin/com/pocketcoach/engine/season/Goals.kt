@@ -94,7 +94,8 @@ object Goals {
         // Coordinators answer to the head coach, who cares about wins and the unit; the rivalry goal is the GM's.
         if (c.role != Role.HC) return null
         val rivals = c.schedule.filter { it.involves(c.userTeamId) && !Postseason.isPlayoffGame(it) && it.rivalry.isNotEmpty() }
-        val g = rivals.maxByOrNull { c.ts(it.opponentOf(c.userTeamId))?.prestige ?: 0 } ?: return null
+        // The division rival the fans talk about most: the biggest name on the other side.
+        val g = rivals.maxByOrNull { (if (it.division) 200 else 0) + c.info(it.opponentOf(c.userTeamId)).brand } ?: return null
         val opp = g.opponentOf(c.userTeamId)
         val chance = Analysis.winChance(c, g)
         // A rebuilding job doesn't demand an upset of a far better rival.

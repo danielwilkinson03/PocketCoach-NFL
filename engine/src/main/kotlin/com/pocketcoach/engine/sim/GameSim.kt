@@ -562,7 +562,7 @@ class GameSim(val setup: GameSetup) {
         awayScore = st.awayScore
         if (st.overtime) {
             startOvertime()
-            clock = st.clock.coerceIn(1, clock)
+            if (st.clock > 0) clock = st.clock.coerceIn(1, clock)
             otReceiver = if (st.otSecond) st.possession.other() else st.possession
             if (st.otSecond) otDone[st.possession.other().ordinal] = true
             possession = st.possession
@@ -3450,7 +3450,9 @@ class GameSim(val setup: GameSetup) {
         fun fgChance(dist: Int, power: Int, accuracy: Int, rangeAdj: Double = 0.0, spread: Double = 0.0): Double {
             // Tuned to real NFL kicking (about 85% overall: automatic inside 35, three in four from 50, a coin flip near 60).
             val range = 53.5 + (power - 70) / 3.0 + (accuracy - 70) / 6.0 + rangeAdj
-            return (1.0 / (1.0 + exp((dist - range) / (7.0 + spread)))).coerceIn(0.02, 0.99)
+            // Past 60 yards the odds fall off fast: only a few kicks from 65 or more have ever been good.
+            val far = (dist - 60).coerceAtLeast(0) * 1.2
+            return (1.0 / (1.0 + exp((dist + far - range) / (7.0 + spread)))).coerceIn(0.02, 0.99)
         }
     }
 }

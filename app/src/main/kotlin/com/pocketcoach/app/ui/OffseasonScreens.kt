@@ -32,19 +32,21 @@ import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.season.Ask
 import com.pocketcoach.engine.season.Coach
 import com.pocketcoach.engine.season.Conditioning
+import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.Contracts
+import com.pocketcoach.engine.season.Draft
+import com.pocketcoach.engine.season.DraftSelection
+import com.pocketcoach.engine.season.FrontOffice
+import com.pocketcoach.engine.season.ReSign
+import com.pocketcoach.engine.model.Player
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import com.pocketcoach.engine.season.Focus
 import com.pocketcoach.engine.season.Interviews
 import com.pocketcoach.engine.season.OfferStatus
 import com.pocketcoach.engine.season.OffseasonStep
-import com.pocketcoach.engine.season.PortalStage
 import com.pocketcoach.engine.season.PositionCoach
 import com.pocketcoach.engine.season.PositionCoaches
-import com.pocketcoach.engine.season.Recruiting
-import com.pocketcoach.engine.season.RecruitingTrail
-import com.pocketcoach.engine.season.CampGroup
-import com.pocketcoach.engine.season.CampKind
-import com.pocketcoach.engine.season.CampPlan
 import androidx.compose.foundation.horizontalScroll
 import com.pocketcoach.engine.season.SeasonEngine
 import com.pocketcoach.engine.season.Staff
@@ -80,7 +82,7 @@ fun CarouselScreen(vm: AppViewModel) {
             if (!mustLeave) {
                 PcCard(Modifier.fillMaxWidth(), highlight = pick == -1, onClick = { pick = -1 }) {
                     Text("Stay at ${c.userTeam.club}", style = FoType.bodyStrong)
-                    Text("Keep building your club. Your commits and NIL deals stay with you.", style = FoType.small)
+                    Text("Keep building your club.", style = FoType.small)
                     val ext = deal.extension
                     if (ext != null) {
                         Gap(4.dp)
@@ -180,203 +182,316 @@ private fun leverageWord(l: Double) = when {
     else -> "weak"
 }
 
-/** The offseason calendar: keep your players, the portal window, Signing Day, training camp. */
+/** The offseason calendar: your own free agents, free agency, the draft, summer work, training camp and the cut to 53. */
 @Composable
 fun OffseasonScreen(vm: AppViewModel) {
     val c = vm.career ?: return
-    @Suppress("UNUSED_VARIABLE") val v = vm.version
-    val st = Recruiting.state(c)
+    val v = vm.version
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("${c.season + 1} offseason: ${c.offseasonStep.label}", onBack = null, right = { SmallButton("News") { vm.go(Screen.News(Screen.Offseason)) } })
+        ScreenHeader("${c.season + 1} offseason: ${c.offseasonStep.label}", onBack = null, subtitle = capLine(c), right = { SmallButton("News") { vm.go(Screen.News(Screen.Offseason)) } })
         // Calendar strip.
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf(OffseasonStep.PORTAL_KEEP, OffseasonStep.PORTAL, OffseasonStep.SIGNING, OffseasonStep.CAMP, OffseasonStep.DRAFT, OffseasonStep.SUMMER).forEach { s ->
-                val now = s == c.offseasonStep
-                val done = s.ordinal < c.offseasonStep.ordinal
-                MiniChip((if (done) "✓ " else "") + (if (s == OffseasonStep.DRAFT) "Draft" else s.label.substringBefore(" ")), now, Modifier.weight(1f)) {}
+            listOf(
+                OffseasonStep.RESIGN to "Re-sign", OffseasonStep.FREE_AGENCY to "Market", OffseasonStep.DRAFT to "Draft",
+                OffseasonStep.SUMMER to "Summer", OffseasonStep.CAMP to "Camp", OffseasonStep.CUTS to "Cuts",
+            ).forEach { (s, label) ->
+                MiniChip((if (s.ordinal < c.offseasonStep.ordinal) "✓ " else "") + label, s == c.offseasonStep, Modifier.weight(1f)) {}
             }
         }
-        if (com.pocketcoach.engine.season.PositionChanges.windowOpen(c)) {
-            val n = c.positionMoves.count { it.season == c.season }
-            SmallButton("Position changes" + if (n > 0) " ($n this offseason)" else "", Modifier.fillMaxWidth().padding(horizontal = 10.dp)) { vm.go(Screen.Positions()) }
-        }
-        if (c.offseasonStep != OffseasonStep.PORTAL_KEEP && c.offseasonStep != OffseasonStep.NONE) {
-            // The first step shows these as big buttons; later steps keep a short row of the same links.
+        if (c.offseasonStep != OffseasonStep.NONE) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SmallButton("Front office" + if (c.office.incoming != null) " (trade offer)" else "", selected = c.office.incoming != null) {
+                    vm.go(Screen.Office(if (c.office.incoming != null) OfficeView.TRADES else OfficeView.ROSTER, Screen.Offseason))
+                }
+                if (com.pocketcoach.engine.season.PositionChanges.windowOpen(c)) {
+                    val n = c.positionMoves.count { it.season == c.season }
+                    SmallButton("Position changes" + if (n > 0) " ($n)" else "") { vm.go(Screen.Positions()) }
+                }
                 SmallButton("Coaching staff") { vm.go(Screen.Staff) }
                 SmallButton("Facilities") { vm.go(Screen.Facilities) }
                 SmallButton("General manager" + if (c.role == Role.HC && c.gm?.meeting != null) " (wants to meet)" else "", selected = c.role == Role.HC && c.gm?.meeting != null) { vm.go(Screen.GeneralManager) }
-                if (com.pocketcoach.engine.season.FutureSchedule.available()) SmallButton("Future schedules") { vm.go(Screen.FutureSchedule) }
+                SmallButton("Competition committee") { vm.go(Screen.Rulebook) }
             }
         }
+        val act = vm.hubActions()
         when (c.offseasonStep) {
-            OffseasonStep.PORTAL_KEEP -> KeepStep(vm, c)
-            OffseasonStep.PORTAL -> PortalStep(vm, c)
-            OffseasonStep.SIGNING -> SigningStep(vm, c)
-            OffseasonStep.CAMP -> SpringStep(vm, c)
-            OffseasonStep.DRAFT -> DraftStep(vm, c)
+            OffseasonStep.RESIGN -> ReSignStep(c, act, v, toDraft = { vm.simToDraft() }) { vm.offseasonNext() }
+            OffseasonStep.FREE_AGENCY -> FreeAgencyStep(c, act, v, nextWave = { vm.nextWave() }) { vm.offseasonNext() }
+            OffseasonStep.DRAFT -> DraftStep(c, act, v) { vm.offseasonNext() }
             OffseasonStep.SUMMER -> SummerStep(vm, c)
+            OffseasonStep.CAMP -> CampStep(vm, c)
+            OffseasonStep.CUTS -> CutsStep(c, act, v) { vm.offseasonNext() }
             OffseasonStep.NONE -> Box(Modifier.weight(1f)) { BigButton("Back to the season", Modifier.fillMaxWidth().padding(14.dp)) { vm.go(Screen.Hub()) } }
         }
-        @Suppress("UNUSED_VARIABLE") val unused = st
     }
 }
 
+/** Your expiring contracts: offer a deal, use the franchise tag, or let him go to market. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.KeepStep(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
-    val st = Recruiting.state(c)
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
-        c.news.take(4).forEach { Text("• $it", style = FoType.small) }
-        NflJanuary(vm, c)
-        Gap()
-        BigButton("Rules committee", Modifier.fillMaxWidth(), sub = rulebookLine(c)) { vm.go(Screen.Rulebook) }
-        if (c.farewellSeason == 0) {
-            SectionLabel("Retirement")
-            RetirementCard(vm, c)
+internal fun androidx.compose.foundation.layout.ColumnScope.ReSignStep(c: Career, act: HubActions, version: Int, toDraft: () -> Unit, next: () -> Unit) {
+    var msg by remember { mutableStateOf<String?>(null) }
+    var offer by remember { mutableStateOf<Int?>(null) }
+    var tag by remember { mutableStateOf<Int?>(null) }
+    val list = remember(version) { c.roster.filter { c.office.talks.containsKey(it.id) || it.contractEnd < c.season + 1 }.sortedByDescending { it.overall } }
+    offer?.let { id ->
+        val p = c.roster.firstOrNull { it.id == id }
+        if (p == null) offer = null
+        else OfferDialog(c, p, FrontOffice.ask(c, p, c.userTeamId, own = true), { offer = null }) { o -> offer = null; act.update { msg = "${p.name}: " + FrontOffice.offerReSign(it, id, o) } }
+    }
+    tag?.let { id ->
+        val p = c.roster.firstOrNull { it.id == id }
+        if (p == null) tag = null
+        else AlertDialog(
+            onDismissRequest = { tag = null },
+            title = { Text("Tag ${p.name}?", style = FoType.title) },
+            text = { Text("The franchise tag keeps him for one year at ${FrontOffice.money(FrontOffice.tagPriceK(c, p))}, fully guaranteed. You can use it on one player a year.", style = FoType.body) },
+            confirmButton = { TextButton(onClick = { tag = null; act.update { msg = FrontOffice.tag(it, id) ?: "${p.name} is on the franchise tag." } }) { Text("USE THE TAG", style = FoType.label.copy(color = Fo.Accent)) } },
+            dismissButton = { TextButton(onClick = { tag = null }) { Text("CANCEL", style = FoType.label) } },
+            containerColor = Fo.Card,
+        )
+    }
+    LazyColumn(Modifier.weight(1f)) {
+        item {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FigureStrip(
+                    Triple("Cap room", FrontOffice.money(FrontOffice.spaceK(c, c.userTeamId)), if (FrontOffice.spaceK(c, c.userTeamId) < 0) Fo.Bad else LocalAccent.current),
+                    Triple("Expiring", "${list.size}", Fo.Text),
+                    Triple("Franchise tag", if (c.office.tagUsed) "Used" else "Ready", Fo.Text),
+                )
+                c.news.take(3).forEach { Text("• $it", style = FoType.small) }
+                Text("These contracts are up. You get three tries at a deal with each player before he waits for the open market. Anyone you skip, the staff decide." +
+                    (if (c.role == Role.HC) "" else " You handle your side of the ball."), style = FoType.small)
+                msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
+            }
         }
-        // The same front-office pages the Career tab opens in season (each page itself limits what a coordinator can change).
-        Gap()
-        BigButton("Coaching staff", Modifier.fillMaxWidth(), sub = staffLine(c)) { vm.go(Screen.Staff) }
-        Gap(6.dp)
-        BigButton("Facilities", Modifier.fillMaxWidth(), sub = facilitiesLine(c)) { vm.go(Screen.Facilities) }
-        Gap(6.dp)
-        BigButton("General manager", Modifier.fillMaxWidth(), sub = adLine(c) + if (c.role == Role.HC && c.gm?.meeting != null) " · wants to meet" else "") { vm.go(Screen.GeneralManager) }
-        if (com.pocketcoach.engine.season.FutureSchedule.available()) {
-            Gap(6.dp)
-            BigButton("Future schedules", Modifier.fillMaxWidth(), sub = futureScheduleLine(c)) { vm.go(Screen.FutureSchedule) }
-        }
-        SectionLabel("Players asking for a raise")
-        Text("Before the portal opens (January 2), breakout players want raises. A raise comes from next season's club pay (the salary cap) if there's room, otherwise from booster NIL. Say no and they may enter the portal.", style = FoType.small)
-        Gap(6.dp)
-        if (st.raises.isEmpty()) PcCard(Modifier.fillMaxWidth()) { Text("Nobody is asking this year.", style = FoType.small) }
-        st.raises.forEach { r ->
-            val p = c.roster.firstOrNull { it.id == r.playerId } ?: return@forEach
-            PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), highlight = r.answer == null) {
-                Text("${p.position.label} ${p.name} (${p.overall}, ${p.classLabel})", style = FoType.bodyStrong)
-                Text("Earns ${FrontOffice.money(com.pocketcoach.engine.season.RevenueShare.payOf(c, p.id))}; wants ${FrontOffice.money(r.askK)} more next season. Room: ${FrontOffice.money(com.pocketcoach.engine.season.RevenueShare.nextRoomK(c).coerceAtLeast(0))} club pay, ${FrontOffice.money(Recruiting.nilLeftK(c).coerceAtLeast(0))} NIL.", style = FoType.small)
-                Gap(4.dp)
-                when (r.answer) {
-                    null -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallButton("Pay him", Modifier.weight(1f)) { vm.update { Recruiting.answerRaise(it, r, true) } }
-                        SmallButton("Say no", Modifier.weight(1f)) { vm.update { Recruiting.answerRaise(it, r, false) } }
+        if (list.isEmpty()) item { Text("Nobody's contract is up this year.", style = FoType.body, modifier = Modifier.padding(14.dp)) }
+        items(list, key = { it.id }) { p ->
+            val talk = c.office.talks[p.id] ?: ReSign.OPEN
+            val ask = FrontOffice.ask(c, p, c.userTeamId, own = true)
+            val mine = FrontOffice.ownsPosition(c.role, p.position)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${p.spotLabel} ${p.name}", style = FoType.bodyStrong)
+                        Text("${p.overall} overall · age ${p.age} · ${moraleFace(p.morale).lowercase()}", style = FoType.small)
                     }
-                    true -> Text("Paid. He's staying.", style = FoType.small.copy(color = Fo.Good))
-                    false -> Text("Turned down. He might transfer.", style = FoType.small.copy(color = Fo.Bad))
+                    when (talk) {
+                        ReSign.OPEN, ReSign.REFUSED -> Column(horizontalAlignment = Alignment.End) {
+                            Text("${FrontOffice.money(ask.salaryK)} a year", style = FoType.bodyStrong)
+                            Text(if (talk == ReSign.REFUSED) "Testing the market" else "wants ${plural(ask.years, "year")}", style = FoType.small.copy(color = if (talk == ReSign.REFUSED) Fo.Bad else Fo.Text2))
+                        }
+                        ReSign.SIGNED -> Text("Signed", style = FoType.bodyStrong.copy(color = Fo.Good))
+                        ReSign.TAGGED -> Text("Tagged", style = FoType.bodyStrong.copy(color = Fo.Good))
+                        ReSign.LET_GO -> Text("Leaving", style = FoType.bodyStrong.copy(color = Fo.Muted))
+                    }
+                }
+                if (mine && (talk == ReSign.OPEN || talk == ReSign.REFUSED && !c.office.tagUsed)) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (talk == ReSign.OPEN) SmallButton("Offer" + (c.office.tries[p.id]?.let { " (${3 - it} left)" } ?: ""), Modifier.weight(1f)) { offer = p.id }
+                    if (!c.office.tagUsed) SmallButton("Tag", Modifier.weight(0.7f)) { tag = p.id }
+                    if (talk == ReSign.OPEN) SmallButton("Let him go", Modifier.weight(1f)) { act.update { FrontOffice.letWalk(it, p.id) } }
                 }
             }
+            Hairline(Fo.LineSoft)
+        }
+        if (c.farewellSeason == 0) act.vm?.let { vm ->
+            item { Column(Modifier.padding(14.dp)) { SectionLabel("Retirement"); RetirementCard(vm, c) } }
         }
     }
     Column(Modifier.padding(14.dp)) {
-        BigButton("Open free agency", Modifier.fillMaxWidth(), gold = true) { vm.offseasonNext() }
+        BigButton("Open free agency", Modifier.fillMaxWidth(), gold = true) { next() }
         Gap(8.dp)
-        SmallButton("Sim to Signing Day (staff handle raises and the portal)", Modifier.fillMaxWidth()) { vm.simToSigningDay() }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("Staff decide the rest", Modifier.weight(1f)) { act.update { FrontOffice.staffReSign(it) } }
+            SmallButton("Sim to the draft", Modifier.weight(1f)) { toDraft() }
+        }
     }
 }
 
-private fun staffLine(c: com.pocketcoach.engine.season.Career): String {
-    val open = listOf(Role.OC, Role.DC).filter { it != c.role && Staff.coach(c, it) == null }
-    return if (open.isNotEmpty()) "Open job: ${open.joinToString { it.longLabel }}" else "Payroll ${FrontOffice.money(Staff.payrollK(c))} of ${FrontOffice.money(Staff.budgetK(c))}"
-}
-
+/** Three waves of free agency: make offers, then see who says yes. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PortalStep(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
-    val st = Recruiting.state(c)
-    var showMine by rememberSaveable { mutableStateOf(false) }
-    var pos by rememberSaveable { mutableStateOf<String?>(null) }
-    val v = vm.version
-    val list = remember(v, showMine, pos) {
-        Recruiting.portalPlayers(c).filter { if (showMine) it.fromTeam == c.userTeamId else it.fromTeam != c.userTeamId }
-            .filter { pos == null || it.position.name == pos }
-            .sortedWith(compareByDescending<com.pocketcoach.engine.season.Prospect> { it.committedTo == c.userTeamId }.thenByDescending { it.trueOverall })
-    }
-    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-        PcCard(Modifier.fillMaxWidth()) {
-            Text("Portal window, day ${st.portalRound.coerceAtMost(3)} of 3 · ${st.hoursLeft} hours", style = FoType.bodyStrong)
-            Text("Transfers show their real ratings. ${st.departing.size} of your players entered. Open roster spots: ${Recruiting.openSpots(c)}.", style = FoType.small)
-            val needs = Position.entries.filter { SeasonEngine.needAt(c, it) > 0 }
-            if (needs.isNotEmpty()) Text("Needs: ${needs.joinToString { it.label }}", style = FoType.small.copy(color = Fo.Gold))
-        }
-        Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallButton("Available", Modifier.weight(1f), selected = !showMine) { showMine = false }
-            SmallButton("Your departures", Modifier.weight(1f), selected = showMine) { showMine = true }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            MiniChip("All", pos == null, Modifier.weight(1f)) { pos = null }
-            listOf(Position.QB, Position.RB, Position.WR, Position.OL, Position.DL, Position.LB, Position.CB, Position.S).forEach { p ->
-                MiniChip(p.label, pos == p.name, Modifier.weight(1f)) { pos = if (pos == p.name) null else p.name }
-            }
-        }
-        Gap(6.dp)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-            items(list, key = { it.id }) { p -> ProspectRow(c, p) { vm.go(Screen.Prospect(p.id, Screen.Offseason)) } }
-        }
+internal fun androidx.compose.foundation.layout.ColumnScope.FreeAgencyStep(c: Career, act: HubActions, version: Int, nextWave: () -> Unit, next: () -> Unit) {
+    val open = c.office.wave > 0
+    MarketView(c, act, version, Modifier.weight(1f)) {
+        val out = c.office.offers.values.sumOf { it.salaryK }
+        FigureStrip(
+            Triple("Cap room", FrontOffice.money(FrontOffice.spaceK(c, c.userTeamId)), LocalAccent.current),
+            Triple("Offers out", if (c.office.offers.isEmpty()) "0" else "${c.office.offers.size} · ${FrontOffice.money(out)}", Fo.Text),
+            Triple("Wave", if (open) "${c.office.wave} of ${FrontOffice.WAVES}" else "Over", Fo.Text),
+        )
+        c.news.take(4).forEach { Text("• $it", style = FoType.small) }
+        val needs = Position.entries.filter { SeasonEngine.needAt(c, it) > 0 }
+        if (needs.isNotEmpty()) Text("Thin at: ${needs.joinToString { it.label }}", style = FoType.small.copy(color = Fo.Gold))
+        if (open) SmallButton("Let the staff make offers", Modifier.fillMaxWidth()) { act.update { FrontOffice.staffOffers(it, everywhere = true) } }
     }
     Box(Modifier.padding(14.dp)) {
-        BigButton(if (st.portalStage == PortalStage.OPEN && st.portalRound < 3) "Next portal day" else "Close the portal", Modifier.fillMaxWidth(), gold = true) {
-            if (st.portalStage == PortalStage.OPEN && st.portalRound < 3) vm.portalNextDay()
-            else vm.offseasonNext()
-        }
+        if (open) BigButton("End wave ${c.office.wave}", Modifier.fillMaxWidth(), gold = true, sub = "Players choose between their offers") { nextWave() }
+        else BigButton("On to the NFL Draft", Modifier.fillMaxWidth(), gold = true) { next() }
     }
 }
 
+/** Draft night: picks come in until you're on the clock. */
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.SigningStep(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
-    val st = Recruiting.state(c)
-    // Once the show has started, the step is the show; moving on goes to training camp.
-    val show = com.pocketcoach.engine.season.SigningDay.show(c, national = true)
-    if (show != null) {
-        Text(show.dateLabel, style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(horizontal = 14.dp))
-        SigningShowBody(vm, c, show, doneLabel = "On to training camp") { vm.offseasonNext() }
+internal fun androidx.compose.foundation.layout.ColumnScope.DraftStep(c: Career, act: HubActions, version: Int, next: () -> Unit) {
+    val s = Draft.state(c)
+    var msg by remember { mutableStateOf<String?>(null) }
+    val here = Screen.Offseason
+    if (s.done) {
+        val mine = s.selections.filter { it.teamId == c.userTeamId }
+        val left = remember(version) { Draft.undrafted(c).take(40) }
+        LazyColumn(Modifier.weight(1f)) {
+            item {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Your class · media grade ${Draft.grade(c)}", style = FoType.title)
+                    if (mine.isEmpty()) Text("You had no picks this year.", style = FoType.body)
+                    mine.forEach { sel -> Draft.prospect(c, sel.prospect)?.let { PickLine(c, sel, it) } }
+                    SectionLabel("Undrafted")
+                    Text("Sign undrafted rookies to fill out camp. You have ${FrontOffice.CAMP_LIMIT - c.roster.size} of ${FrontOffice.CAMP_LIMIT} spots open. The staff sign a few when you move on.", style = FoType.small)
+                    msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
+                }
+            }
+            items(left, key = { it.id }) { p ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${p.spotLabel} ${p.name}", style = FoType.bodyStrong)
+                        Text("${p.college} · about ${p.overall} now, ${p.potential} at his best", style = FoType.small)
+                    }
+                    SmallButton("Sign", enabled = FrontOffice.ownsPosition(c.role, p.position)) { act.update { msg = Draft.signUndrafted(it, p.id) ?: "${p.name} signs." } }
+                }
+                Hairline(Fo.LineSoft)
+            }
+        }
+        Box(Modifier.padding(14.dp)) { BigButton("On to the summer", Modifier.fillMaxWidth(), gold = true) { next() } }
         return
     }
-    val mine = st.prospects.filter { it.committedTo == c.userTeamId }.sortedByDescending { it.stars * 100 + it.trueOverall }
-    val battles = st.board.mapNotNull { id -> st.prospects.firstOrNull { it.id == id } }.filter { it.committedTo == null && !it.signed }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
-        c.news.take(3).forEach { Text("• $it", style = FoType.small) }
-        SectionLabel("National Signing Day: ${com.pocketcoach.engine.season.SigningDay.dateLabel(com.pocketcoach.engine.season.SigningDay.nationalDate(c.season))}")
-        Text("Every uncommitted prospect picks a club today, most of them live on TV with a table of hats. Commits can still flip. It's a dead period (no visits), but you have ${st.hoursLeft} hours for last calls: open a prospect.", style = FoType.small)
-        Gap(6.dp)
-        battles.forEach { p -> ProspectRow(c, p) { vm.go(Screen.Prospect(p.id, Screen.Offseason)) }; Gap(4.dp) }
-        SectionLabel("Your class so far (${mine.count { !it.transfer }} recruits, ${mine.count { it.transfer }} transfers)")
-        val early = Recruiting.earlyEnrollees(c).size
-        if (early > 0) Text("$early already enrolled in January and will go through training camp.", style = FoType.small)
-        mine.forEach { p -> ProspectRow(c, p) { vm.go(Screen.Prospect(p.id, Screen.Offseason)) }; Gap(4.dp) }
+    val clock = Draft.onClock(c)
+    val yours = Draft.yourTurn(c)
+    var pos by rememberSaveable { mutableStateOf<Position?>(null) }
+    val best = remember(version, yours, pos) {
+        val open = Draft.available(c, pos)
+        val board = s.board.mapNotNull { id -> open.firstOrNull { it.id == id } }
+        board + open.filter { it.id !in s.board }.take(60)
     }
-    Box(Modifier.padding(14.dp)) {
-        BigButton("Watch the Signing Day show", Modifier.fillMaxWidth(), gold = true) { vm.watchSigningDay() }
+    LazyColumn(Modifier.weight(1f)) {
+        item {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (clock != null) PcCard(Modifier.fillMaxWidth(), highlight = yours) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TeamBadge(c.info(clock.owner), 34.dp)
+                        HGap()
+                        Column(Modifier.weight(1f)) {
+                            Text(if (yours) "You're on the clock" else "On the clock: ${c.info(clock.owner).club}", style = FoType.bodyStrong)
+                            Text("Round ${clock.round} · pick No. ${Draft.currentPick(c)}", style = FoType.small)
+                        }
+                    }
+                }
+                Text(yourPicksLine(c), style = FoType.small.copy(color = Fo.Gold))
+                if (c.role != Role.HC) Text("The head coach and general manager make the picks. Players you put on your board get a closer look.", style = FoType.small)
+                val recent = s.selections.takeLast(if (yours) 3 else 8).reversed()
+                if (recent.isNotEmpty()) {
+                    SectionLabel("Latest picks")
+                    recent.forEach { sel -> Draft.prospect(c, sel.prospect)?.let { PickLine(c, sel, it) } }
+                }
+                msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
+                SectionLabel(if (s.board.isEmpty()) "Best available" else "Your board, then best available")
+            }
+            PositionChips(pos) { pos = it }
+        }
+        items(best, key = { it.id }) { p -> ProspectLine(c, p) { act.go(Screen.Prospect(p.id, here)) } }
+    }
+    Column(Modifier.padding(14.dp)) {
+        if (yours) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("Trade the pick", Modifier.weight(1f)) { act.go(Screen.Office(OfficeView.TRADES, here)) }
+            SmallButton("Let the staff pick", Modifier.weight(1f)) { act.update { cc -> Draft.autoPick(cc)?.let { id -> msg = Draft.prospect(cc, id)?.let { p -> "The staff took ${p.position.label} ${p.name}, ${p.college}." } } } }
+        } else {
+            BigButton(if (c.role == Role.HC && s.selections.isEmpty().not() || c.role == Role.HC) "To your next pick" else "Next round", Modifier.fillMaxWidth(), gold = true) {
+                act.update { Draft.runToYou(it, if (it.role == Role.HC) Int.MAX_VALUE else 32) }
+            }
+            Gap(8.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton("One pick", Modifier.weight(1f)) { act.update { Draft.runToYou(it, 1) } }
+                SmallButton("Finish the draft", Modifier.weight(1f)) { act.update { Draft.finishAll(it) } }
+            }
+        }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.SpringStep(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
+private fun PickLine(c: Career, sel: DraftSelection, p: Player) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("${sel.overall}", style = FoType.body.copy(color = Fo.Muted), modifier = Modifier.weight(0.4f))
+        TeamBadge(c.info(sel.teamId), 20.dp)
+        HGap(8.dp)
+        Text("${p.spotLabel} ${p.name}", style = FoType.bodyStrong.copy(color = if (sel.teamId == c.userTeamId) Fo.Gold else Fo.Text), modifier = Modifier.weight(2.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(p.college, style = FoType.small, modifier = Modifier.weight(1.4f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Final cuts: get from the camp roster to 53 and set up the practice squad. */
+@Composable
+internal fun androidx.compose.foundation.layout.ColumnScope.CutsStep(c: Career, act: HubActions, version: Int, next: () -> Unit) {
+    var msg by remember { mutableStateOf<String?>(null) }
+    val active = FrontOffice.active(c)
+    val over = active.size - FrontOffice.ROSTER_LIMIT
+    val list = remember(version) { Position.entries.flatMap { pos -> active.filter { it.position == pos }.sortedByDescending { it.overall } } }
+    LazyColumn(Modifier.weight(1f)) {
+        item {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FigureStrip(
+                    Triple("Roster", "${active.size}", Fo.Text),
+                    Triple("Still to cut", "${over.coerceAtLeast(0)}", if (over > 0) Fo.Bad else Fo.Good),
+                    Triple("Cap room", FrontOffice.money(FrontOffice.spaceK(c, c.userTeamId)), LocalAccent.current),
+                )
+                Text("Every club must be down to 53 players for week 1. Cut who you like; the staff finish the job, bring back young players for the practice squad, and keep you under the cap.", style = FoType.small)
+                msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
+            }
+        }
+        items(list, key = { it.id }) { p ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(p.spotLabel, style = FoType.label.copy(fontSize = 12.sp), modifier = Modifier.weight(0.5f))
+                Column(Modifier.weight(2.6f)) {
+                    Text(p.name, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${p.overall} now, ${p.potential} at his best · ${p.classLabel.lowercase()} · saves ${FrontOffice.money(FrontOffice.cutSavingsK(p))}", style = FoType.small, maxLines = 2)
+                }
+                SmallButton("Cut", enabled = FrontOffice.ownsPosition(c.role, p.position)) { act.update { msg = FrontOffice.release(it, p.id) ?: "${p.name} was released." } }
+            }
+            Hairline(Fo.LineSoft)
+        }
+    }
+    Box(Modifier.padding(14.dp)) {
+        BigButton("Start the ${c.season + 1} season", Modifier.fillMaxWidth(), gold = true, sub = if (over > 0) "The staff make the last ${plural(over, "cut")}" else null) { next() }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.CampStep(vm: AppViewModel, c: Career) {
     var focus by rememberSaveable { mutableStateOf(Focus.FUNDAMENTALS) }
-    val spring = CampGame.state(c)
-    var squad by rememberSaveable { mutableIntStateOf(spring.userSquad) }
+    val camp = CampGame.state(c)
+    var squad by rememberSaveable { mutableIntStateOf(camp.userSquad) }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
         c.news.take(2).forEach { Text("• $it", style = FoType.small.copy(color = Fo.Gold)) }
-        SectionLabel("training camp focus")
-        Text("Players in the focus groups grow extra this offseason (Fundamentals: a little for everyone).", style = FoType.small)
+        SectionLabel("Training camp focus")
+        Text("Players in the focus groups grow extra (Fundamentals: a little for everyone).", style = FoType.small)
         Gap(6.dp)
         Focus.entries.forEach { f -> SmallButton(f.label, Modifier.fillMaxWidth().padding(vertical = 3.dp), selected = focus == f) { focus = f } }
-        SectionLabel("Preseason scrimmage: Team ${spring.nameA} vs Team ${spring.nameB}")
-        if (spring.played) {
+        SectionLabel("Camp scrimmage: Team ${camp.nameA} vs Team ${camp.nameB}")
+        if (camp.played) {
             PcCard(Modifier.fillMaxWidth()) {
-                val a = "Team ${spring.nameA}"; val b = "Team ${spring.nameB}"
-                Text(if (spring.scoreA >= spring.scoreB) "$a ${spring.scoreA}, $b ${spring.scoreB}" else "$b ${spring.scoreB}, $a ${spring.scoreA}", style = FoType.bodyStrong)
-                if (spring.staffRan) Text("Your staff ran it.", style = FoType.small.copy(color = Fo.Muted))
-                spring.standouts.forEach { Text(it, style = FoType.small) }
+                val a = "Team ${camp.nameA}"; val b = "Team ${camp.nameB}"
+                Text(if (camp.scoreA >= camp.scoreB) "$a ${camp.scoreA}, $b ${camp.scoreB}" else "$b ${camp.scoreB}, $a ${camp.scoreA}", style = FoType.bodyStrong)
+                if (camp.staffRan) Text("Your staff ran it.", style = FoType.small.copy(color = Fo.Muted))
+                camp.standouts.forEach { Text(it, style = FoType.small) }
             }
             Gap(6.dp)
-            CampBattlesCard(c, spring.battles, decided = true)
+            CampBattlesCard(c, camp.battles, decided = true)
         } else {
-            Text("The returning players and early enrollees split into two squads. The players in each position battle start for opposite squads, and the job goes to whoever plays better.", style = FoType.small)
+            Text("Veterans and rookies split into two squads. The players in each position battle start for opposite squads, and the job goes to whoever plays better.", style = FoType.small)
             Gap(6.dp)
-            CampBattlesCard(c, spring.battles, decided = false)
+            CampBattlesCard(c, camp.battles, decided = false)
             Gap(6.dp)
             Text("Coach which squad?", style = FoType.small)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SmallButton("Team ${spring.nameA}", Modifier.weight(1f), selected = squad == 0) { squad = 0 }
-                SmallButton("Team ${spring.nameB}", Modifier.weight(1f), selected = squad == 1) { squad = 1 }
+                SmallButton("Team ${camp.nameA}", Modifier.weight(1f), selected = squad == 0) { squad = 0 }
+                SmallButton("Team ${camp.nameB}", Modifier.weight(1f), selected = squad == 1) { squad = 1 }
             }
             Gap(6.dp)
             val chair = when (c.role) { Role.OC -> "the offense"; Role.DC -> "the defense"; Role.HC -> "your usual side" }
@@ -389,38 +504,28 @@ private fun androidx.compose.foundation.layout.ColumnScope.SpringStep(vm: AppVie
                 BigButton("Quick sim", Modifier.weight(1f), sub = "Final and box score") { vm.startCampGame(PlayMode.QUICK_SIM, watch = true, squad = squad) }
             }
         }
-        val early = Recruiting.earlyEnrollees(c).sortedByDescending { it.stars * 100 + it.trueOverall }
-        SectionLabel("Early enrollees on campus (${early.size})")
-        if (early.isEmpty()) Text("None of your signees enrolled in January. The whole class arrives in the summer.", style = FoType.small)
-        else {
-            Text("They finished high school in December and practice this spring: they grow extra and play in the preseason scrimmage.", style = FoType.small)
-            Gap(6.dp)
-            early.forEach { p -> ProspectRow(c, p) { vm.go(Screen.Prospect(p.id, Screen.Offseason)) }; Gap(4.dp) }
-        }
-        NationalClasses(c)
         if (com.pocketcoach.engine.season.RulesCommittee.pending(c) != null) {
             SectionLabel("Last call on the rules")
-            BigButton("Rules committee", Modifier.fillMaxWidth(), sub = rulebookLine(c)) { vm.go(Screen.Rulebook) }
+            BigButton("Competition committee", Modifier.fillMaxWidth(), sub = rulebookLine(c)) { vm.go(Screen.Rulebook) }
         }
-        SummerCampPicker(vm, c)
         SectionLabel("Retirement")
         RetirementCard(vm, c)
         SectionLabel("Next")
-        Text("Summer signees join after spring; set the depth chart in week 1. Battle winners start ahead of the player they beat.", style = FoType.small.copy(color = Fo.Muted))
+        Text("After camp you cut the roster to 53. Battle winners start ahead of the player they beat.", style = FoType.small.copy(color = Fo.Muted))
     }
     Box(Modifier.padding(14.dp)) {
-        BigButton(if (spring.played) "End spring, then NFL Draft night" else "Let the staff run the preseason scrimmage, then NFL Draft night", Modifier.fillMaxWidth(), gold = true) { vm.offseasonNext(focus) }
+        BigButton(if (camp.played) "Break camp" else "Let the staff run the scrimmage and break camp", Modifier.fillMaxWidth(), gold = true) { vm.offseasonNext(focus) }
     }
 }
 
-/** The spring position battles: who is in each, and (once played) who won and why. */
+/** The training camp position battles: who is in each, and (once played) who won and why. */
 @Composable
 fun CampBattlesCard(c: com.pocketcoach.engine.season.Career, battles: List<CampBattle>, decided: Boolean) {
     val byId = c.roster.associateBy { it.id }
     val s = c.camp
     PcCard(Modifier.fillMaxWidth()) {
         Text("Position battles", style = FoType.bodyStrong)
-        if (battles.isEmpty()) Text("No close battles this spring: every starting job is clear.", style = FoType.small)
+        if (battles.isEmpty()) Text("No close battles in camp: every starting job is clear.", style = FoType.small)
         battles.forEach { b ->
             val inc = byId[b.incumbentId] ?: return@forEach
             val ch = byId[b.challengerId] ?: return@forEach
@@ -434,32 +539,6 @@ fun CampBattlesCard(c: com.pocketcoach.engine.season.Career, battles: List<CampB
             } else {
                 Text("${b.position.label}: ${inc.lastName} (${inc.overall}, ${s?.nameA ?: "A"}) vs ${ch.lastName} (${ch.overall}, ${s?.nameB ?: "B"})", style = FoType.small)
             }
-        }
-    }
-}
-
-/** Signing Day results around the league: the top classes and where the recruits you chased signed. */
-@Composable
-private fun NationalClasses(c: com.pocketcoach.engine.season.Career) {
-    val top = com.pocketcoach.engine.season.League.topClasses(c, 10)
-    if (top.isEmpty()) return
-    val st = Recruiting.state(c)
-    val lost = st.board.mapNotNull { id -> st.prospects.firstOrNull { it.id == id } }
-        .filter { !it.transfer && it.committedTo != null && it.committedTo != c.userTeamId }.sortedByDescending { it.stars * 100 + it.trueOverall }.take(6)
-    SectionLabel("National top classes")
-    PcCard(Modifier.fillMaxWidth()) {
-        val yours = Recruiting.classRank(c)
-        top.forEach { (id, prog) ->
-            val shown = prog.classRank + if (yours <= prog.classRank) 1 else 0
-            KeyValue("No. $shown ${c.info(id).club}", "${prog.signeeStars.count { it == 5 }}× 5★ · ${prog.signeeStars.count { it == 4 }}× 4★ · ${prog.signees.size} signed")
-        }
-        Text("Yours: No. $yours. Every club's signees join its roster next season.", style = FoType.small.copy(color = Fo.Muted))
-    }
-    if (lost.isNotEmpty()) {
-        SectionLabel("Recruits you chased who signed elsewhere")
-        PcCard(Modifier.fillMaxWidth()) {
-            lost.forEach { p -> KeyValue("${p.stars}★ ${p.position.label} ${p.name}", c.info(p.committedTo!!).club) }
-            Text("You'll see them on those rosters, and across the field, from next season.", style = FoType.small.copy(color = Fo.Muted))
         }
     }
 }
@@ -487,7 +566,7 @@ fun StaffScreen(vm: AppViewModel) {
             PcCard(Modifier.fillMaxWidth()) {
                 KeyValue("Coordinator budget", FrontOffice.money(Staff.budgetK(c)))
                 KeyValue("Payroll", FrontOffice.money(Staff.payrollK(c)))
-                KeyValue("Extra recruiting hours from staff", "+${Staff.scoutingTrips(c)} / week")
+                KeyValue("Extra scouting trips from staff", "+${Staff.scoutingTrips(c)} / week")
             }
             SectionLabel("Your staff")
             c.staff.sortedBy { it.role.ordinal }.forEach { co ->
@@ -515,7 +594,7 @@ fun StaffScreen(vm: AppViewModel) {
     }
 }
 
-/** Position coaches: one per group, with each one's edge in growth and recruiting, plus candidates to replace him. */
+/** Position coaches: one per group, with each one's edge in growth and scouting, plus candidates to replace him. */
 @Composable
 private fun PositionStaffSection(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
@@ -525,7 +604,7 @@ private fun PositionStaffSection(vm: AppViewModel, c: com.pocketcoach.engine.sea
         AlertDialog(
             onDismissRequest = { confirmFire = null },
             title = { Text("Fire ${co.name}?", style = FoType.title) },
-            text = { Text("A graduate assistant will coach the ${co.group.label} group until you hire someone or the next season starts.", style = FoType.body) },
+            text = { Text("An assistant will coach the ${co.group.label} group until you hire someone or the next season starts.", style = FoType.body) },
             confirmButton = { TextButton(onClick = { confirmFire = null; vm.update { PositionCoaches.fire(it, co) } }) { Text("YES, FIRE", style = FoType.label.copy(color = Fo.Bad)) } },
             dismissButton = { TextButton(onClick = { confirmFire = null }) { Text("CANCEL", style = FoType.label) } },
             containerColor = Fo.Card,
@@ -535,7 +614,7 @@ private fun PositionStaffSection(vm: AppViewModel, c: com.pocketcoach.engine.sea
     PcCard(Modifier.fillMaxWidth()) {
         KeyValue("Position coach budget", FrontOffice.money(PositionCoaches.budgetK(c)))
         KeyValue("Payroll", FrontOffice.money(PositionCoaches.payrollK(c)))
-        Text("Each one helps his own players grow and helps recruit his position, compared with the staff a club like yours usually has.", style = FoType.small.copy(color = Fo.Muted))
+        Text("Each one helps his own players grow and helps scout his position, compared with the staff a club like yours usually has.", style = FoType.small.copy(color = Fo.Muted))
         Text(when (c.role) {
             Role.HC -> "You hire all of them."
             Role.OC -> "You run the offensive position coaches. The head coach picks the rest."
@@ -548,16 +627,16 @@ private fun PositionStaffSection(vm: AppViewModel, c: com.pocketcoach.engine.sea
         val manage = PositionCoaches.canManage(c, g)
         val pool = PositionCoaches.candidates(c, g)
         PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-            Text("${PositionCoaches.title(g)}: ${co?.name ?: "Open (graduate assistant)"}", style = FoType.bodyStrong)
+            Text("${PositionCoaches.title(g)}: ${co?.name ?: "Open (an assistant fills in)"}", style = FoType.bodyStrong)
             if (co != null) {
                 Text("Age ${co.age} · ${FrontOffice.money(co.salaryK)}/yr" + (if (co.years > 0) " · ${co.years} yr on staff" else ""), style = FoType.small)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Recruiting ${co.recruiting}", style = FoType.small)
+                    Text("Scouting ${co.scouting}", style = FoType.small)
                     Text("Development ${co.development}", style = FoType.small)
                 }
             }
             val rec = PositionCoaches.scoutingFactor(c, g.samplePosition())
-            Text("Growth ${PositionCoaches.edgeText(PositionCoaches.developmentFactor(c, g))} · recruiting ${PositionCoaches.edgeText(rec)}" +
+            Text("Growth ${PositionCoaches.edgeText(PositionCoaches.developmentFactor(c, g))} · scouting ${PositionCoaches.edgeText(rec)}" +
                 (if (PositionCoaches.offseasonBonus(c, g) > 0) " · +1 offseason growth" else ""), style = FoType.small.copy(color = Fo.Gold))
             if (manage) {
                 Gap(4.dp)
@@ -569,63 +648,29 @@ private fun PositionStaffSection(vm: AppViewModel, c: com.pocketcoach.engine.sea
             if (open == g.name) pool.forEach { cand ->
                 Gap(6.dp)
                 Text(cand.name, style = FoType.bodyStrong)
-                Text("Recruiting ${cand.recruiting} · Development ${cand.development} · age ${cand.age} · ${FrontOffice.money(cand.salaryK)}/yr", style = FoType.small)
+                Text("Scouting ${cand.scouting} · Development ${cand.development} · age ${cand.age} · ${FrontOffice.money(cand.salaryK)}/yr", style = FoType.small)
                 SmallButton("Hire ${cand.name.substringAfterLast(' ')}", Modifier.fillMaxWidth()) { vm.update { msg = PositionCoaches.hire(it, cand) } }
             }
         }
     }
 }
 
-/** A position in the group, for the recruiting edge (every position in a group shares its coach). */
+/** A position in the group, for the scouting edge (every position in a group shares its coach). */
 private fun PositionGroup.samplePosition(): Position = Position.entries.first { it.group == this }
 
 @Composable
 private fun CoachCard(co: Coach, actions: @Composable () -> Unit) {
     PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text("${co.role.longLabel}: ${co.name}", style = FoType.bodyStrong)
-        if (co.alumNote.isNotBlank()) Text(co.alumNote, style = FoType.small.copy(color = Fo.Gold))
+        if (co.note.isNotBlank()) Text(co.note, style = FoType.small.copy(color = Fo.Gold))
         Text("${co.scheme.label} · age ${co.age} · ${if (co.salaryK > 0) FrontOffice.money(co.salaryK) + "/yr" else ""}", style = FoType.small)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Play calling ${co.calling}", style = FoType.small.copy(color = Fo.Gold))
-            Text("Recruiting ${co.recruiting}", style = FoType.small)
+            Text("Scouting ${co.scouting}", style = FoType.small)
             Text("Development ${co.development}", style = FoType.small)
         }
         Gap(4.dp)
         actions()
-    }
-}
-
-/** Pick next June's summer camp. It runs when the next recruiting class is set up, before the season. */
-@Composable
-private fun SummerCampPicker(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
-    val plan = c.trail.campPlan ?: CampPlan()
-    SectionLabel("Summer camp (June)")
-    Text("Prospects who work out for your staff get scouted and warm up to you before the season starts.", style = FoType.small)
-    Gap(6.dp)
-    CampKind.entries.forEach { k ->
-        SmallButton(k.label, Modifier.fillMaxWidth().padding(vertical = 3.dp), selected = plan.kind == k) {
-            vm.update { cc ->
-                val state = plan.state.ifEmpty { RecruitingTrail.campStates(cc).firstOrNull { it != cc.userTeam.state } ?: "TX" }
-                cc.trail.campPlan = CampPlan(k, state, plan.group)
-            }
-        }
-    }
-    Text(plan.kind.blurb, style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(top = 4.dp))
-    when (plan.kind) {
-        CampKind.POSITION -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CampGroup.entries.filter { g -> g.positions.any { FrontOffice.ownsPosition(c.role, it) } }.forEach { g ->
-                MiniChip(g.label, plan.group == g, Modifier) { vm.update { it.trail.campPlan = CampPlan(CampKind.POSITION, plan.state, g) } }
-            }
-        }
-        CampKind.SATELLITE -> Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            RecruitingTrail.campStates(c).forEach { s ->
-                val pipe = RecruitingTrail.pipeline(c, s)
-                MiniChip(if (pipe >= 15) "$s · ${RecruitingTrail.pipelineLabel(pipe)}" else s, plan.state == s, Modifier) {
-                    vm.update { it.trail.campPlan = CampPlan(CampKind.SATELLITE, s, plan.group) }
-                }
-            }
-        }
-        CampKind.MEGA -> {}
     }
 }
 
@@ -683,5 +728,5 @@ internal fun androidx.compose.foundation.layout.ColumnScope.SummerContent(
             PcCard(Modifier.fillMaxWidth()) { c.summer.report.forEach { Text("• $it", style = FoType.small) } }
         }
     }
-    Box(Modifier.padding(14.dp)) { BigButton("Finish summer, start the ${c.season + 1} season", Modifier.fillMaxWidth(), gold = true) { next() } }
+    Box(Modifier.padding(14.dp)) { BigButton("Finish summer, open training camp", Modifier.fillMaxWidth(), gold = true) { next() } }
 }

@@ -54,7 +54,7 @@ fun ScrapbookScreen(vm: AppViewModel, back: Screen) {
             PcCard(Modifier.fillMaxWidth(), highlight = true) {
                 Text("COACHING CAREER", style = FoType.label)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${cover.wins}-${cover.losses}", style = FoType.bigData, modifier = Modifier.weight(1f))
+                    Text("${cover.wins}-${cover.losses}" + if (cover.ties > 0) "-${cover.ties}" else "", style = FoType.bigData, modifier = Modifier.weight(1f))
                     Text("${cover.seasons} ${if (cover.seasons == 1) "season" else "seasons"}", style = FoType.title)
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -64,7 +64,7 @@ fun ScrapbookScreen(vm: AppViewModel, back: Screen) {
                 KeyValue("Super Bowls", "${cover.superBowls}")
                 KeyValue("Division titles", "${cover.divTitles}")
                 KeyValue("Playoff trips", "${cover.playoffs}")
-                KeyValue("Bowl record", "${cover.bowlWins}-${cover.bowlLosses}")
+                KeyValue("Playoff record", "${cover.playoffWins}-${cover.playoffLosses}")
                 KeyValue("Rivalry trophies won or kept", "${cover.trophies}")
                 KeyValue("Award winners coached", "${cover.awardWinners}")
             }

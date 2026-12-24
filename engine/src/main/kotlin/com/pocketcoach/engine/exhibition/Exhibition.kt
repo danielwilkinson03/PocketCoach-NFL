@@ -141,9 +141,9 @@ object Exhibition {
         ),
         Scenario(
             "comeback", "The comeback",
-            "Down 17 at home going into the 4th quarter. You get the ball at your 25.",
-            "Erase a 17-point deficit and win.", 3, Venue.HOME, Matchup.EVEN,
-            userHasBall = true, quarter = 4, clock = 900, userScore = 10, oppScore = 27, ballOn = 25,
+            "Down 14 at home going into the 4th quarter. You get the ball at your 25.",
+            "Erase a 14-point deficit and win.", 3, Venue.HOME, Matchup.EVEN,
+            userHasBall = true, quarter = 4, clock = 900, userScore = 13, oppScore = 27, ballOn = 25,
         ),
         Scenario(
             "ice_it", "Ice it",

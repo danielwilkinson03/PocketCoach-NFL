@@ -57,7 +57,7 @@ object RosterGen {
                 firstName = e.f, lastName = e.l, height = e.ht, weight = e.wt, jersey = e.no, spot = e.spot, draftPick = e.pick,
                 potential = e.pot.coerceAtLeast(e.ovr), salaryK = e.apy, contractEnd = e.end, guaranteedK = e.gtd,
                 devTraitRevealed = e.exp >= 3,
-            )
+            ).let { p -> mapPosition(e.two)?.let { com.pocketcoach.engine.season.PositionChanges.realTwoWay(p, it) } ?: p }
         }
     }
 

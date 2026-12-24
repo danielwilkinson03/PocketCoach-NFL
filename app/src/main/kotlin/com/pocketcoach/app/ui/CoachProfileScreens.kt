@@ -107,7 +107,7 @@ private fun ProfileOverview(c: Career) {
         }
         Hairline(Fo.LineSoft)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("Super Bowls" to natl, "Conf. titles" to div, "Playoffs" to playoffs, "Reputation" to c.reputation).forEach { (k, n) ->
+            listOf("Super Bowls" to natl, "Div. titles" to div, "Playoffs" to playoffs, "Reputation" to c.reputation).forEach { (k, n) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$n", style = FoType.data)
                     Text(k.uppercase(), style = FoType.label)
@@ -125,12 +125,11 @@ private fun ProfileOverview(c: Career) {
                     s.superBowls.takeIf { it > 0 }?.let { "$it Super Bowl${if (it > 1) "s" else ""}" },
                     s.divTitles.takeIf { it > 0 }?.let { "$it div. title${if (it > 1) "s" else ""}" },
                     s.playoffs.takeIf { it > 0 }?.let { "$it playoff${if (it > 1) "s" else ""}" },
-                    s.bowls.takeIf { it > 0 }?.let { "$it bowl${if (it > 1) "s" else ""}" },
                 )
                 PanelRow(
                     c.info(s.teamId).club,
                     "${s.years} · ${s.roles.joinToString("/") { it.label }}" + if (extras.isNotEmpty()) " · ${extras.joinToString(", ")}" else "",
-                    status = "${s.wins}-${s.losses}", statusColor = Fo.Text, first = i == 0,
+                    status = s.record, statusColor = Fo.Text, first = i == 0,
                 )
             }
         }
@@ -212,26 +211,18 @@ private fun ProfileProduced(c: Career, onTree: () -> Unit) {
         Cells("Their division / Super Bowls" to 2f, "${tree.divTitles} / ${tree.superBowls}" to 1f, end = setOf(1))
     }
     Gap(12.dp)
-    Panel("College honors") {
+    Panel("Player honors") {
         Cells("${Award.MVP.short} winners" to 2f, "${p.mvps.size}" to 1f, end = setOf(1), first = true)
-        Cells("National award winners" to 2f, "${p.majorAwards.size + p.mvps.size}" to 1f, end = setOf(1))
+        Cells("Major award winners" to 2f, "${p.majorAwards.size + p.mvps.size}" to 1f, end = setOf(1))
         Cells("First-team All-Pros" to 2f, "${p.allProFirst}" to 1f, end = setOf(1))
-        Cells("All-Pros (any team)" to 2f, "${p.allPro}" to 1f, end = setOf(1))
+        Cells("All-Pros (either team)" to 2f, "${p.allPro}" to 1f, end = setOf(1))
+        Cells("Pro Bowls" to 2f, "${p.proBowls}" to 1f, end = setOf(1))
+        Cells("Hall of Famers" to 2f, "${p.hallOfFame}" to 1f, end = setOf(1))
         (p.mvps + p.majorAwards).take(12).forEach { Cells(it to 1f) }
     }
-    Gap(12.dp)
-    Panel("In the NFL") {
-        Cells("Players drafted" to 2f, "${p.drafted}" to 1f, end = setOf(1), first = true)
-        Cells("First-round picks" to 2f, "${p.firstRounders}" to 1f, end = setOf(1))
-        Cells("Active NFL players" to 2f, "${p.activePros}" to 1f, end = setOf(1))
-        Cells("Pro Bowls" to 2f, "${p.proBowls}" to 1f, end = setOf(1))
-        Cells("First-team All-Pros" to 2f, "${p.allPros}" to 1f, end = setOf(1))
-        Cells("Super Bowl rings" to 2f, "${p.superBowlRings}" to 1f, end = setOf(1))
-        Cells("Pro Football Hall of Fame" to 2f, "${p.proHallOfFame}" to 1f, end = setOf(1))
-    }
-    if (p.topPicks.isNotEmpty()) {
+    if (p.draftPicks.isNotEmpty()) {
         Gap(12.dp)
-        Panel("Highest draft picks") { p.topPicks.forEachIndexed { i, s -> Cells(s to 1f, first = i == 0) } }
+        Panel("Players you drafted", trailing = "${p.draftPicks.size}") { p.draftPicks.take(20).forEachIndexed { i, s -> Cells(s to 1f, first = i == 0) } }
     }
     Gap(8.dp)
     Text("Counts players who played for you. Honors count the club you coached that season.", style = FoType.small.copy(color = Fo.Muted))
