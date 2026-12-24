@@ -75,6 +75,7 @@ fun PracticeScreen(vm: AppViewModel) {
             PcCard(Modifier.fillMaxWidth()) {
                 Text("Team energy on game day: ${WeekPlanner.teamEnergy(c)}", style = FoType.bodyStrong)
                 Meter(WeekPlanner.teamEnergy(c), color = energyColor(WeekPlanner.teamEnergy(c)))
+                RestTravelNote(c)
                 Gap(6.dp)
                 Text("Hard days grow players faster but tire them and risk injuries. Rest fully recovers.", style = FoType.small)
                 if (!canSet) Text("As ${c.role.label}, the head coach sets practice intensity. You pick the focus and who rests.", style = FoType.small.copy(color = Fo.Gold))
@@ -174,7 +175,7 @@ fun GamePlanScreen(vm: AppViewModel) {
                     Text("Watch their favorite calls and name what you see. Every call you spot is a small edge on game day.", style = FoType.small)
                 }
             }
-            SectionLabel("Prepare for up to ${WeekPlanner.MAX_PLAN_POINTS}")
+            SectionLabel("Prepare for up to ${com.pocketcoach.engine.season.TravelRest.planKeys(c)}")
             Text("Each point gives a small boost when your call matches what you prepared.", style = FoType.small)
             Gap(6.dp)
             WeekPlanner.planOptions(c.role).forEach { point ->
@@ -184,7 +185,7 @@ fun GamePlanScreen(vm: AppViewModel) {
                     vm.haptics.tick()
                     vm.update { cc ->
                         if (on) cc.prep.gamePlan.remove(point)
-                        else if (cc.prep.gamePlan.size < WeekPlanner.MAX_PLAN_POINTS) cc.prep.gamePlan.add(point)
+                        else if (cc.prep.gamePlan.size < com.pocketcoach.engine.season.TravelRest.planKeys(c)) cc.prep.gamePlan.add(point)
                         cc.prep.planSet = true
                     }
                 }) {

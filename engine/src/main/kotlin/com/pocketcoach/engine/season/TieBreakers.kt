@@ -44,9 +44,9 @@ object TieBreakers {
         return Standings(ctx.rank(c.teams.filter { c.info(it.id).division == division }, wildCard = false), ctx.splits)
     }
 
-    /** All 16 clubs of a conference in playoff order: the four division winners, then everyone else in the wild-card race. */
-    fun conference(c: Career, conference: String): Standings {
-        val ctx = Ctx(c)
+    /** All 16 clubs of a conference in playoff order: the four division winners, then everyone else in the wild-card race. [games] = results to use instead of the real ones. */
+    fun conference(c: Career, conference: String, games: List<ScheduledGame>? = null): Standings {
+        val ctx = Ctx(c, games)
         val tables = c.divisions.filter { it.startsWith(conference) }.map { d -> ctx.rank(c.teams.filter { c.info(it.id).division == d }, wildCard = false) }
         val place = tables.flatMap { t -> t.withIndex().map { (i, x) -> x.id to i } }.toMap()
         val winners = ctx.rank(tables.mapNotNull { it.firstOrNull() }, wildCard = true, place = place)
@@ -82,9 +82,9 @@ object TieBreakers {
         return tally(id, c.schedule.filter { it.involves(id) && it.week <= c.regularWeeks && c.info(it.opponentOf(id)).conference == conf })
     }
 
-    private class Ctx(val c: Career) {
+    private class Ctx(val c: Career, games: List<ScheduledGame>? = null) {
         val splits = mutableListOf<Standings.Split>()
-        val played = c.schedule.filter { it.played && it.week <= c.regularWeeks }
+        val played = games ?: c.schedule.filter { it.played && it.week <= c.regularWeeks }
         val byTeam = c.teams.associate { t -> t.id to played.filter { it.involves(t.id) } }
         val records = c.teams.associate { it.id to tally(it.id, byTeam[it.id].orEmpty()) }
         val pf by lazy { c.teams.associate { t -> t.id to byTeam[t.id].orEmpty().sumOf { scored(it, t.id) } } }

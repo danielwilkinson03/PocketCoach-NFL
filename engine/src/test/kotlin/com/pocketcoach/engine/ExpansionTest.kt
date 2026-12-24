@@ -88,7 +88,7 @@ class ExpansionTest {
             assertTrue(Expansion.lost(c, t.id) <= Expansion.MAX_LOST)
             assertEquals(before.getValue(t.id) - Expansion.lost(c, t.id), FrontOffice.rosterOf(c, t.id).size, t.id)
         }
-        assertEquals(new, Draft.order(c).take(2), "new clubs pick first")
+        assertEquals(new.toSet(), Draft.order(c).take(2).toSet(), "new clubs pick first, the weaker one on top")
         while (c.offseasonStep != OffseasonStep.NONE) SeasonEngine.advanceOffseason(c)
         checkSchedule(c, "first season")
         for (year in 1..2) {

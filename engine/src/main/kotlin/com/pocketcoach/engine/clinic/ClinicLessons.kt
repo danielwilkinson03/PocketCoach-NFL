@@ -30,6 +30,7 @@ object ClinicLessons {
             addAll(indexOf(nflDraft) + 1, DraftLessons.all)
             addAll(indexOf(summerConditioning) + 1, SummerLessons.all)
             addAll(indexOf(rulesCommittee) + 1, ExpansionLessons.all)
+            addAll(indexOf(titleRace) + 1, SeasonLessons.all)
         }
     }
 
