@@ -28,6 +28,7 @@ object ClinicLessons {
             add(indexOf(shortcuts) + 1, personalities)
             addAll(indexOf(reSigning) + 1, ContractLessons.all)
             addAll(indexOf(nflDraft) + 1, DraftLessons.all)
+            addAll(indexOf(summerConditioning) + 1, SummerLessons.all)
         }
     }
 
@@ -2693,6 +2694,7 @@ object ClinicLessons {
                     "NFL Draft" to "Seven rounds, then undrafted players.",
                     "Summer conditioning" to "Pick a strength focus for each position group.",
                     "Training camp" to "Pick a growth focus and settle position battles.",
+                    "Preseason" to "Three games that decide the last roster spots.",
                     "Cut to 53" to "The final roster and the practice squad.",
                 )),
             ),

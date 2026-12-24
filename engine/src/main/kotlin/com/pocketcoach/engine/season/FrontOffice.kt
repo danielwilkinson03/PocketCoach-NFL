@@ -214,7 +214,7 @@ object FrontOffice {
         p.copy(salaryK = o.salaryK, contractEnd = leagueYear(c) + o.years - 1, guaranteedK = o.guaranteedK, prorateK = 0, bonusLeftK = 0, reliefK = 0, optionK = 0)
 
     /** Training camp is over, so your own players have already had this offseason's birthday. */
-    private fun campOver(c: Career) = c.phase == SeasonPhase.OFFSEASON && c.offseasonStep == OffseasonStep.CUTS
+    private fun campOver(c: Career) = c.phase == SeasonPhase.OFFSEASON && (c.offseasonStep == OffseasonStep.PRESEASON || c.offseasonStep == OffseasonStep.CUTS)
 
     /** A player arriving after camp has his birthday (and his offseason's growth or decline) as he walks in. */
     private fun caughtUp(c: Career, p: Player): Player =

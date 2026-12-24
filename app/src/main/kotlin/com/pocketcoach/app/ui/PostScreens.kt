@@ -53,7 +53,8 @@ fun PostGameScreen(vm: AppViewModel) {
                     Text("  ${sim.awayScore} - ${sim.homeScore}  ", style = FoType.headline)
                     TeamBadge(home, 44.dp)
                 }
-                if (vm.campGame) {
+                if (vm.preseasonGame) Text("PRESEASON", style = FoType.label.copy(color = Fo.Gold))
+                if (vm.campGame && !vm.preseasonGame) {
                     val winner = if (sim.homeScore >= sim.awayScore) home else away
                     Text("CAMP SCRIMMAGE", style = FoType.label.copy(color = Fo.Gold))
                     Text(if (sim.homeScore == sim.awayScore) "A tie" else "${winner.club} wins", style = FoType.title)
@@ -79,6 +80,7 @@ fun PostGameScreen(vm: AppViewModel) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
                 if (hg != null) RealOutcomeCard(vm.pack, hg, userWon, vm.gameGrades)
                 else if (vm.exhibition != null) GradesCard(vm.gameGrades)
+                else if (vm.preseasonGame) vm.career?.let { PreseasonGradesCard(it, sim) }
                 else if (vm.campGame) vm.career?.let { CampBattlesCard(it, com.pocketcoach.engine.season.CampGame.judge(it, sim), decided = true) }
                 else vm.career?.let { c ->
                     // The report card: coach grades right away, key calls graded in the background.

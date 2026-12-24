@@ -26,7 +26,7 @@ enum class SeasonPhase { REGULAR, POSTSEASON, REVIEW, OFFSEASON }
 @Serializable
 enum class OffseasonStep(val label: String) {
     NONE("Season"), RESIGN("Your free agents"), FREE_AGENCY("Free agency"), DRAFT("NFL Draft"), SUMMER("Summer conditioning"),
-    CAMP("Training camp"), CUTS("Cut to 53"),
+    CAMP("Training camp"), PRESEASON("Preseason"), CUTS("Cut to 53"),
 }
 
 @Serializable
@@ -350,6 +350,8 @@ class Career(
     var positionMoves: MutableList<PositionMove> = mutableListOf(),
     /** The road to the draft: pro days, visits, rumors, mock drafts and draft-night calls. */
     var road: DraftRoad = DraftRoad(),
+    /** Preseason games and the Hard Knocks show. */
+    var summerCamp: SummerCampState = SummerCampState(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 
