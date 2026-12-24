@@ -90,7 +90,7 @@ class ReputationTest {
         val us = c.userSeason
         us.wins = 7; us.losses = 5; us.rank = 0
         val meh = Reputation.seasonGrade(c, 0, 3)
-        us.wins = 11; us.losses = 1; us.rank = 4; us.confChampion = true
+        us.wins = 11; us.losses = 1; us.rank = 4; us.divChampion = true
         val great = Reputation.seasonGrade(c, 3, 3)
         assertTrue(meh < 50, "7-5 at Georgia is a bad year: $meh")
         assertTrue(great in 85..94, "11-1 SEC champs is a great year, but not a title: $great")

@@ -66,7 +66,7 @@ class Clip(
             val offTeam = sim.team(r.offense)
             val defTeam = sim.team(r.offense.other())
             return Clip(
-                id = id, title = headline(r, offTeam.info.school, defTeam.info.school), text = r.text, season = season, week = week, game = game,
+                id = id, title = headline(r, offTeam.info.club, defTeam.info.club), text = r.text, season = season, week = week, game = game,
                 homeId = sim.setup.home.info.id, offenseId = offTeam.info.id, defenseId = defTeam.info.id,
                 offenseIsHome = r.offense == TeamSide.HOME, ballOn = r.ballOn, situation = "${r.period} ${GameSim.fmtClock(r.clock)} · ${r.situation}",
                 score = r.highlightScore, userGame = userGame, dt = a.dt, firstDownY = a.firstDownY,
@@ -76,7 +76,7 @@ class Clip(
         }
 
         /** "Texas: 62-yard touchdown pass" from the play type and result. */
-        fun headline(r: PlayRecord, offenseSchool: String, defenseSchool: String): String {
+        fun headline(r: PlayRecord, offenseClub: String, defenseClub: String): String {
             val td = GameEvent.TOUCHDOWN in r.events
             val y = r.yards
             val what = when (r.type) {
@@ -89,7 +89,7 @@ class Clip(
                 else -> "big play"
             }
             val defensive = r.type == PlayType.INTERCEPTION || r.type == PlayType.FUMBLE_LOST || r.type == PlayType.SACK
-            return if (defensive) "$defenseSchool defense: $what" else "$offenseSchool: $what"
+            return if (defensive) "$defenseClub defense: $what" else "$offenseClub: $what"
         }
     }
 }

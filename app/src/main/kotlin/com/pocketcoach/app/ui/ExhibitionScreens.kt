@@ -46,7 +46,7 @@ fun QuickPlayBlock(vm: AppViewModel) {
         val sc = Exhibition.scenario(live.config.scenarioId)
         if (me != null && opp != null) {
             PcCard(Modifier.fillMaxWidth().padding(vertical = 4.dp), highlight = true, onClick = { vm.resumeExhibition() }) {
-                Text("Resume: ${me.school} vs ${opp.school}", style = FoType.bodyStrong)
+                Text("Resume: ${me.club} vs ${opp.club}", style = FoType.bodyStrong)
                 val hg = com.pocketcoach.engine.exhibition.Historic.game(live.config.historicId)
                 Text(hg?.let { "Historic moment · ${it.title}" } ?: sc?.let { "Scenario · ${it.title}" } ?: "Exhibition in progress", style = FoType.small)
             }
@@ -160,8 +160,8 @@ fun ExhibitionScreen(vm: AppViewModel, scenarioId: String?) {
                 }
                 Text(
                     when (venue) {
-                        Venue.HOME -> "Your crowd, your stadium: ${me.stadiumOrSchool()}."
-                        Venue.AWAY -> "Hostile road crowd at ${opp.stadiumOrSchool()}. Expect noise on your snaps."
+                        Venue.HOME -> "Your crowd, your stadium: ${me.stadiumOrClub()}."
+                        Venue.AWAY -> "Hostile road crowd at ${opp.stadiumOrClub()}. Expect noise on your snaps."
                         Venue.NEUTRAL -> "Neutral field. Neither crowd gets an edge."
                     },
                     style = FoType.small, modifier = Modifier.padding(top = 4.dp),
@@ -179,12 +179,12 @@ fun ExhibitionScreen(vm: AppViewModel, scenarioId: String?) {
                     ?: options.firstOrNull { it.legal }?.uniform
                     // Every set clashes: wear the usual one anyway, as UniformDay.defaultPick does.
                     ?: (options.getOrNull(if (userHome) 0 else 1) ?: options.first()).uniform
-                if (!userHome) UniformLine(opp.school, oppHomeLook)
+                if (!userHome) UniformLine(opp.club, oppHomeLook)
                 UniformPicker(options, mine.index) { uniform = it; vm.haptics.tick() }
                 val theirs = if (userHome) com.pocketcoach.engine.model.Uniforms.awayPick(opp, mine) else oppHomeLook
                 Gap(4.dp)
-                UniformLine(me.school, mine)
-                if (userHome) UniformLine(opp.school, theirs)
+                UniformLine(me.club, mine)
+                if (userHome) UniformLine(opp.club, theirs)
                 chosenUniforms = mine.index to theirs.index
                 SectionLabel("You call")
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -265,7 +265,7 @@ internal fun ScenarioBriefCard(sc: Scenario) {
     }
 }
 
-private fun TeamInfo.stadiumOrSchool(): String = stadium.ifBlank { school }
+private fun TeamInfo.stadiumOrClub(): String = stadium.ifBlank { club }
 
 @Composable
 private fun TeamRow(label: String, t: TeamInfo, onClick: () -> Unit) {
@@ -275,7 +275,7 @@ private fun TeamRow(label: String, t: TeamInfo, onClick: () -> Unit) {
             HGap()
             Column(Modifier.weight(1f)) {
                 Text(label, style = FoType.label)
-                Text(t.school + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong)
+                Text(t.club + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong)
                 Text("${t.nickname} · OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
             }
             Text("Change", style = FoType.small.copy(color = Fo.Gold))
@@ -283,21 +283,21 @@ private fun TeamRow(label: String, t: TeamInfo, onClick: () -> Unit) {
     }
 }
 
-/** Full-screen team list: conference chips, then teams by rating. One-handed, no keyboard. */
+/** Full-screen team list: division chips, then teams by rating. One-handed, no keyboard. */
 @Composable
 private fun TeamPicker(vm: AppViewModel, title: String, selectedId: String, excludeId: String, onBack: () -> Unit, onPick: (TeamInfo) -> Unit) {
     val teams = vm.pack.teams
-    val confs = remember { teams.map { it.conference }.distinct() }
-    var conf by rememberSaveable(title) { mutableStateOf(teams.firstOrNull { it.id == selectedId }?.conference ?: confs.first()) }
+    val divs = remember { teams.map { it.division }.distinct() }
+    var div by rememberSaveable(title) { mutableStateOf(teams.firstOrNull { it.id == selectedId }?.division ?: divs.first()) }
     androidx.activity.compose.BackHandler { onBack() }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Pick $title", onBack = onBack)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallButton("Top 25", selected = conf == TOP25) { conf = TOP25 }
-            confs.forEach { cf -> SmallButton(cf, selected = conf == cf) { conf = cf } }
+            SmallButton("Top 25", selected = div == TOP25) { div = TOP25 }
+            divs.forEach { cf -> SmallButton(cf, selected = div == cf) { div = cf } }
         }
-        val list = if (conf == TOP25) teams.filter { it.apRank in 1..25 }.sortedBy { it.apRank }
-        else teams.filter { it.conference == conf }.sortedByDescending { it.overall }
+        val list = if (div == TOP25) teams.filter { it.apRank in 1..25 }.sortedBy { it.apRank }
+        else teams.filter { it.division == div }.sortedByDescending { it.overall }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(list, key = { it.id }) { t ->
                 val taken = t.id == excludeId
@@ -306,7 +306,7 @@ private fun TeamPicker(vm: AppViewModel, title: String, selectedId: String, excl
                         TeamBadge(t)
                         HGap()
                         Column(Modifier.weight(1f)) {
-                            Text(t.school + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong.copy(color = if (taken) Fo.Muted else Fo.Text))
+                            Text(t.club + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong.copy(color = if (taken) Fo.Muted else Fo.Text))
                             Text(if (taken) "Already in this game" else "${t.nickname} · OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
                         }
                         Text(starText(t.starTier), style = FoType.body.copy(color = Fo.Gold), modifier = Modifier.width(80.dp))

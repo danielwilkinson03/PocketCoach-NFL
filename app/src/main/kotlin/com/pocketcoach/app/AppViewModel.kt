@@ -23,7 +23,7 @@ import com.pocketcoach.engine.season.SimAhead
 import com.pocketcoach.engine.season.SimReport
 import com.pocketcoach.engine.season.SimTarget
 import com.pocketcoach.engine.sim.GameSim
-import com.pocketcoach.engine.season.SpringGame
+import com.pocketcoach.engine.season.CampGame
 import com.pocketcoach.engine.sim.PlayMode
 
 enum class HubTab(val label: String) { WEEK("Week"), RECRUIT("Recruit"), SCHEDULE("Schedule"), RANKINGS("Top 25"), TEAM("Team"), CAREER("Career") }
@@ -54,13 +54,13 @@ sealed interface Screen {
     /** A job interview in the coaching carousel. */
     data class Interview(val teamId: String) : Screen
     data object Legacy : Screen
-    data object Conferences : Screen
-    /** Every computer head coach: your feuds, your conference, the carousel. */
+    data object Divisions : Screen
+    /** Every computer head coach: your feuds, your division, the carousel. */
     data object RivalCoaches : Screen
     data class RivalCoach(val id: Int, val back: Screen) : Screen
     data object CoachProfile : Screen
     data object Nil : Screen
-    /** Revenue sharing: how the school's player budget is split across the roster. */
+    /** Revenue sharing: how the club's player budget is split across the roster. */
     data object Payroll : Screen
     /** Recruiting calendar, pipelines, feeder high schools and the summer camp report. */
     data class Pipelines(val back: Screen) : Screen
@@ -79,8 +79,8 @@ sealed interface Screen {
     data object Facilities : Screen
     /** Offseason position changes; [playerId] opens that player's options. */
     data class Positions(val playerId: Int? = null) : Screen
-    data object AthleticDirector : Screen
-    /** Future non-conference schedules. */
+    data object GeneralManager : Screen
+    /** Future non-division schedules. */
     data object FutureSchedule : Screen
     /** The rules committee's proposal and veto, and the rules your career's games use. */
     data object Rulebook : Screen
@@ -96,10 +96,10 @@ sealed interface Screen {
     /** Your own drawn plays. */
     data object Playbook : Screen
     data class PlayEditor(val offense: Boolean) : Screen
-    /** Pick a school for the home-screen icon's colors. */
+    /** Pick a club for the home-screen icon's colors. */
     data class AppIcon(val back: Screen) : Screen
     data class HomeWidget(val back: Screen) : Screen
-    /** Add your own fight songs, chants and crowd recordings for any school. */
+    /** Add your own fight songs, chants and crowd recordings for any club. */
     /** Weekly film grades for your players. */
     data class FilmRoom(val back: Screen = Hub(HubTab.TEAM)) : Screen
     /** A retired coach's yearbook; [fresh] = just retired (the send-off). */
@@ -205,11 +205,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var exhibition by mutableStateOf<ExhibitionConfig?>(null)
         private set
 
-    /** Set while the open game is this offseason's spring game (your own team split into two squads). */
+    /** Set while the open game is this offseason's preseason scrimmage (your own team split into two squads). */
     var springGame by mutableStateOf(false)
         private set
 
-    /** Plays from exhibitions and the spring game can't be starred into the career's highlights. */
+    /** Plays from exhibitions and the preseason scrimmage can't be starred into the career's highlights. */
     val noHighlights: Boolean get() = exhibition != null || springGame
 
     /** In a standalone game you are always the head coach. */
@@ -512,7 +512,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             loaded = c
             if (c != null && c.retired == null) {
                 com.pocketcoach.engine.season.Atmosphere.announce(c)
-                spring = SpringGame.resume(c)
+                spring = CampGame.resume(c)
                 if (spring == null) resumed = SeasonEngine.resumeLiveGame(c)
             }
         }, then = {
@@ -670,23 +670,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Game
     }
 
-    // ---------- spring game ----------
+    // ---------- preseason scrimmage ----------
 
-    /** Play, watch or quick-sim this offseason's spring game, coaching squad [squad] (0 or 1). */
-    fun startSpringGame(mode: PlayMode, watch: Boolean, squad: Int) = guarded {
+    /** Play, watch or quick-sim this offseason's preseason scrimmage, coaching squad [squad] (0 or 1). */
+    fun startCampGame(mode: PlayMode, watch: Boolean, squad: Int) = guarded {
         if (screen != Screen.Offseason) return@guarded
         val c = career ?: return@guarded
-        val s = SpringGame.state(c)
+        val s = CampGame.state(c)
         if (s.played) return@guarded
         s.userSquad = squad
         exhibition = null
-        val (off, def) = SpringGame.calls(c, watch)
+        val (off, def) = CampGame.calls(c, watch)
         if (mode == PlayMode.QUICK_SIM) {
             var sim: GameSim? = null
-            runSlow("Simulating the spring game", work = {
-                val g = SpringGame.start(c, mode, off, def)
+            runSlow("Simulating the preseason scrimmage", work = {
+                val g = CampGame.start(c, mode, off, def)
                 g.simToEnd()
-                SpringGame.record(c, g)
+                CampGame.record(c, g)
                 sim = g
             }, then = {
                 game = sim
@@ -696,24 +696,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             })
             return@guarded
         }
-        val sim = SpringGame.start(c, if (watch) PlayMode.FULL else mode, off, def)
+        val sim = CampGame.start(c, if (watch) PlayMode.FULL else mode, off, def)
         game = sim
         springGame = true
         recordGame(force = true)
         screen = Screen.Game
     }
 
-    /** Leave the spring game unfinished: it can be started again, or the staff run it when spring ends. */
-    fun quitSpringGame() {
-        update { SpringGame.abandon(it) }
+    /** Leave the preseason scrimmage unfinished: it can be started again, or the staff run it when spring ends. */
+    fun quitCampGame() {
+        update { CampGame.abandon(it) }
         springGame = false
         game = null
         screen = Screen.Offseason
     }
 
-    private fun finishSpringGame() {
+    private fun finishCampGame() {
         val sim = game ?: return
-        update { SpringGame.finish(it, sim) }
+        update { CampGame.finish(it, sim) }
         springGame = false
         game = null
         screen = Screen.Offseason
@@ -735,7 +735,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val c = career ?: return
-        if (springGame) SpringGame.record(c, sim) else SeasonEngine.recordLiveGame(c, sim)
+        if (springGame) CampGame.record(c, sim) else SeasonEngine.recordLiveGame(c, sim)
         version++
         unsavedGameInputs++
         if (force || unsavedGameInputs >= GAME_SAVE_EVERY) saveGameNow()
@@ -833,7 +833,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun finishGameNow() {
         val sim = game ?: return
         if (exhibition != null) { finishExhibition(again = false); return }
-        if (springGame) { finishSpringGame(); return }
+        if (springGame) { finishCampGame(); return }
         val c = career ?: return
         saveGameNow()
         // Finishing the game plays out the rest of the week (every other game, rankings, news): in the background.
@@ -867,7 +867,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val sim = game ?: return null
         val c = career ?: return null
         val home = sim.setup.home.info; val away = sim.setup.away.info
-        val line = "${away.school} ${if (sim.setup.neutralSite) "vs" else "at"} ${home.school}, ${c.season} ${com.pocketcoach.engine.season.TopPlays.weekLabel(c).lowercase()}"
+        val line = "${away.club} ${if (sim.setup.neutralSite) "vs" else "at"} ${home.club}, ${c.season} ${com.pocketcoach.engine.season.TopPlays.weekLabel(c).lowercase()}"
         return com.pocketcoach.engine.sim.Clip.of(r, sim, c.season, c.week, line, userGame = true, id = SeasonEngine.clipId(c, r.index))
     }
 
@@ -937,9 +937,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Next offseason step (portal, Signing Day, spring). Spring ends with the new season. */
-    fun offseasonNext(springFocus: Focus? = null) = guarded {
+    fun offseasonNext(campFocus: Focus? = null) = guarded {
         val c = career ?: return@guarded
-        runSlow("Simulating the offseason", work = { SeasonEngine.advanceOffseason(c, springFocus) }, then = {
+        runSlow("Simulating the offseason", work = { SeasonEngine.advanceOffseason(c, campFocus) }, then = {
             savedAfterSlow()
             screen = if (c.phase == SeasonPhase.REGULAR) Screen.Hub() else Screen.Offseason
         })

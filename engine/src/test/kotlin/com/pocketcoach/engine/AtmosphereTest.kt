@@ -35,7 +35,7 @@ class AtmosphereTest {
     }
 
     @Test
-    fun everySchoolHasOneHomecomingAndOneColorOutAtHome() {
+    fun everyClubHasOneHomecomingAndOneColorOutAtHome() {
         val c = career("penn-state")
         for (t in c.teams) {
             val home = c.schedule.filter { it.homeId == t.id && !it.neutral && it.week <= c.regularWeeks }
@@ -49,7 +49,7 @@ class AtmosphereTest {
     }
 
     @Test
-    fun colorOutsFollowSchoolColors() {
+    fun colorOutsFollowClubColors() {
         val c = career("penn-state")
         assertEquals("Whiteout", Atmosphere.colorOutName(c, "penn-state"))
         assertEquals("Blackout", Atmosphere.colorOutName(c, "georgia"))

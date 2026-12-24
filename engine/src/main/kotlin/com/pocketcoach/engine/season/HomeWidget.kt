@@ -15,9 +15,9 @@ enum class WidgetStat(val label: String, val blurb: String, val career: Boolean 
     RECORD("Season record", "This season's record and poll ranking"),
     NEXT_GAME("Next game", "Who you play next, where and when"),
     LAST_GAME("Last result", "The score of your last game"),
-    CONFERENCE("Conference", "Conference record and place in the standings"),
+    DIVISION("Division", "Division record and place in the standings"),
     CAREER("Career record", "Your wins and losses over every season"),
-    TROPHIES("Trophy case", "National titles, conference titles and rivalry trophies won"),
+    TROPHIES("Trophy case", "National titles, division titles and rivalry trophies won"),
     HOT_SEAT("Job security", "How safe your job is right now"),
     STAR("Top player", "Your best healthy player"),
     RECRUITING("Recruiting class", "How many recruits have committed to you", short = "Recruits"),
@@ -45,11 +45,11 @@ data class WidgetLine(val label: String, val value: String, val hint: String = "
 /** A career save as the widget sees it: written next to each slot, so the widget never loads the whole career. */
 @Serializable
 data class WidgetCareer(
-    val school: String,
+    val club: String,
     val nickname: String,
     val role: String,
     val season: Int,
-    /** Header colors in the school's look (see [TeamTheme]). */
+    /** Header colors in the club's look (see [TeamTheme]). */
     val bar: Int,
     val accent: Int,
     val lines: Map<String, WidgetLine>,
@@ -86,7 +86,7 @@ object HomeWidget {
                 val where = if (next.neutral || next.homeId == id) "vs" else "at"
                 val live = if (c.liveGame != null) "In progress · " else ""
                 val hint = listOfNotNull(next.rivalry.ifBlank { null } ?: next.label.ifBlank { null }, prettyDate(next.date)).joinToString(" · ")
-                put(WidgetStat.NEXT_GAME, "$live$where $oppRank${opp.school}", hint)
+                put(WidgetStat.NEXT_GAME, "$live$where $oppRank${opp.club}", hint)
             }
             c.offseasonStep != OffseasonStep.NONE -> put(WidgetStat.NEXT_GAME, "Offseason", c.offseasonStep.label)
             c.phase == SeasonPhase.POSTSEASON || c.phase == SeasonPhase.CONF_CHAMP -> put(WidgetStat.NEXT_GAME, "Season over", "")
@@ -99,12 +99,12 @@ object HomeWidget {
             val mine = if (last.homeId == id) last.homeScore!! else last.awayScore!!
             val theirs = if (last.homeId == id) last.awayScore!! else last.homeScore!!
             val where = if (last.neutral || last.homeId == id) "vs" else "at"
-            put(WidgetStat.LAST_GAME, "${if (mine > theirs) "W" else "L"} $mine-$theirs $where ${c.info(last.opponentOf(id)).school}")
+            put(WidgetStat.LAST_GAME, "${if (mine > theirs) "W" else "L"} $mine-$theirs $where ${c.info(last.opponentOf(id)).club}")
         } else put(WidgetStat.LAST_GAME, "No games yet")
 
-        val conf = c.userTeam.conference
-        val place = runCatching { SeasonEngine.standings(c, conf).indexOfFirst { it.id == id } }.getOrDefault(-1)
-        put(WidgetStat.CONFERENCE, "${us.confWins}-${us.confLosses}" + if (place >= 0) " · ${ordinal(place + 1)}" else "", conf)
+        val div = c.userTeam.division
+        val place = runCatching { SeasonEngine.standings(c, div).indexOfFirst { it.id == id } }.getOrDefault(-1)
+        put(WidgetStat.DIVISION, "${us.divWins}-${us.divLosses}" + if (place >= 0) " · ${ordinal(place + 1)}" else "", div)
 
         val finished = c.history
         val seasonDone = finished.any { it.season == c.season }
@@ -115,13 +115,13 @@ object HomeWidget {
 
         val natl = finished.count { it.finish == "National champion" }
         // A season's finish line names only its best result, so league titles come from the program's title list.
-        val confTitles = finished.count { r ->
-            r.finish == "Conference champion" || c.legacy.programs[r.teamId]?.confTitles?.contains(r.season) == true
-        } + if (!seasonDone && us.confChampion) 1 else 0
+        val divTitles = finished.count { r ->
+            r.finish == "Division champion" || c.legacy.programs[r.teamId]?.divTitles?.contains(r.season) == true
+        } + if (!seasonDone && us.divChampion) 1 else 0
         val rivalry = c.legacy.trophyCase.size
         put(
             WidgetStat.TROPHIES,
-            listOf(natl to "natl", confTitles to "conf", rivalry to "rivalry").filter { it.first > 0 }.joinToString(" · ") { "${it.first} ${it.second}" }
+            listOf(natl to "natl", divTitles to "div", rivalry to "rivalry").filter { it.first > 0 }.joinToString(" · ") { "${it.first} ${it.second}" }
                 .ifBlank { "Empty so far" },
         )
 
@@ -138,7 +138,7 @@ object HomeWidget {
             put(WidgetStat.RECRUITING, "${mine.size} commit${if (mine.size == 1) "" else "s"}", stars)
         } else put(WidgetStat.RECRUITING, "Opens soon")
 
-        return WidgetCareer(c.userTeam.school, c.userTeam.nickname, c.role.label, c.season, theme.bar, theme.accent, lines)
+        return WidgetCareer(c.userTeam.club, c.userTeam.nickname, c.role.label, c.season, theme.bar, theme.accent, lines)
     }
 
     /** Historic Moment lines for [epochDay] (days since 1970, the phone's local date). */

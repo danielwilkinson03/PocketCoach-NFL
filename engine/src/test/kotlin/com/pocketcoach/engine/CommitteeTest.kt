@@ -78,10 +78,10 @@ class CommitteeTest {
         val final = Committee.latest(c)!!
         assertTrue(final.final)
         assertEquals(final.field, c.playoffSeeds, "the playoff is seeded straight from the final ranking")
-        val p4Champs = c.teams.filter { it.confChampion && c.info(it.id).conference in Postseason.POWER4 }.map { it.id }
+        val p4Champs = c.teams.filter { it.divChampion && c.info(it.id).division in Postseason.POWER4 }.map { it.id }
         assertEquals(4, p4Champs.size)
         assertTrue(c.playoffSeeds.containsAll(p4Champs), "every Power 4 champion is in")
-        assertTrue(c.playoffSeeds.any { c.info(it).conference !in Postseason.POWER4 && c.info(it).conference != "Independent" }, "a Group of 6 team is in")
+        assertTrue(c.playoffSeeds.any { c.info(it).division !in Postseason.POWER4 && c.info(it).division != "Independent" }, "a Group of 6 team is in")
         // Seeds follow the ranking: any ranked team in the field sits in ranking order.
         val ranks = c.playoffSeeds.map { id -> final.entries.firstOrNull { it.teamId == id }?.rank ?: 99 }
         assertEquals(ranks.sorted(), ranks)

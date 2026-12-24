@@ -48,7 +48,7 @@ class BoostersTest {
             val level = Goals.level(c)
             val wishes = Recruiting.state(c).boosters.map { it.wish }
             wishes.forEach { assertTrue(it in Boosters.wishesFor(c, true), "$team ($level): $it") }
-            if (level == JobLevel.BUILDING) assertTrue(wishes.none { it == BoosterWish.WIN_CONFERENCE || it == BoosterWish.FIVE_STAR })
+            if (level == JobLevel.BUILDING) assertTrue(wishes.none { it == BoosterWish.WIN_DIVISION || it == BoosterWish.FIVE_STAR })
             if (level == JobLevel.BLUE_BLOOD) assertTrue(wishes.none { it == BoosterWish.BOWL_GAME })
             Recruiting.state(c).boosters.filter { it.wish == BoosterWish.BEAT_RIVAL }.forEach { assertTrue(it.target.isNotEmpty()) }
         }

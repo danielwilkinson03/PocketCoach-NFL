@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.PositionGroup
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
@@ -76,7 +76,7 @@ class ConditioningTest {
 
     @Test
     fun freshmenChangeMostAndGainsStopAtPotential() {
-        assertTrue(Conditioning.yearScale(ClassYear.FR) > Conditioning.yearScale(ClassYear.SR))
+        assertTrue(Conditioning.yearScale(Stage.ROOKIE) > Conditioning.yearScale(Stage.VETERAN))
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "alabama", Role.HC, Difficulty.NO_FIRING, 8)
         val p = c.roster.first { it.position.group == PositionGroup.WR }
         val capped = p.copy(potential = p.overall)

@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.model.Side
@@ -27,12 +27,12 @@ class MentoringTest {
     fun staffPairsEveryFreshmanWithAVeteranAtHisPosition() {
         val c = career()
         val pairs = Mentoring.pairs(c)
-        assertEquals(c.roster.count { it.year == ClassYear.FR }, pairs.size)
+        assertEquals(c.roster.count { it.year == Stage.ROOKIE }, pairs.size)
         assertTrue(pairs.isNotEmpty())
         for (p in pairs) {
             val m = p.mentor ?: continue
             assertEquals(p.mentee.position, m.position)
-            assertTrue(m.year == ClassYear.JR || m.year == ClassYear.SR)
+            assertTrue(m.year == Stage.PRIME || m.year == Stage.VETERAN)
         }
         val load = pairs.mapNotNull { it.mentor?.id }.groupingBy { it }.eachCount()
         assertTrue(load.values.all { it <= Mentoring.MAX_MENTEES }, "staff gives no veteran more than ${Mentoring.MAX_MENTEES}")
@@ -43,10 +43,10 @@ class MentoringTest {
     @Test
     fun betterHappierVeteransMentorBetter() {
         val c = career()
-        val fr = c.roster.first { it.year == ClassYear.FR }
+        val fr = c.roster.first { it.year == Stage.ROOKIE }
         val vet = Mentoring.candidates(c.roster, fr).first()
-        val strong = vet.copy(year = ClassYear.SR, ratings = SeasonEngine.boost(vet.ratings, vet.position, 15).copy(awareness = 90))
-        val weak = vet.copy(year = ClassYear.JR, ratings = vet.ratings.copy(awareness = 50))
+        val strong = vet.copy(year = Stage.VETERAN, ratings = SeasonEngine.boost(vet.ratings, vet.position, 15).copy(awareness = 90))
+        val weak = vet.copy(year = Stage.PRIME, ratings = vet.ratings.copy(awareness = 50))
         assertTrue(Mentoring.quality(strong, fr) > Mentoring.quality(weak, fr))
         assertTrue(Mentoring.quality(strong.copy(morale = Morale.UPSET), fr) < Mentoring.quality(strong, fr))
     }

@@ -16,7 +16,7 @@ enum class FanVoice(val label: String) {
     INSIDER("Insider"),
 }
 
-/** One post in the fan reactions feed. Every account is fictional; schools and players come from the career. */
+/** One post in the fan reactions feed. Every account is fictional; clubs and players come from the career. */
 @Serializable
 class FanPost(
     val season: Int,
@@ -29,7 +29,7 @@ class FanPost(
     val likes: Int,
     /** -1 angry, 0 neutral, 1 happy. */
     val tone: Int = 0,
-    /** The school whose fans or recruit wrote it. */
+    /** The club whose fans or recruit wrote it. */
     val teamId: String = "",
 )
 
@@ -37,7 +37,7 @@ class FanPost(
 @Serializable
 class FanDriver(val season: Int, val weekLabel: String, val text: String, val delta: Int)
 
-/** The fan base of the school you coach: mood 0..100, the feed, and what moved them (save version 13+). */
+/** The fan base of the club you coach: mood 0..100, the feed, and what moved them (save version 13+). */
 @Serializable
 class FanState(
     var mood: Int = Fans.NEUTRAL,
@@ -45,12 +45,12 @@ class FanState(
     /** Mood at the end of each week this season, oldest first (the trend line). */
     val trend: MutableList<Int> = mutableListOf(),
     val drivers: MutableList<FanDriver> = mutableListOf(),
-    /** Prospects whose commitment to your school has been posted (to spot new commits and decommits). */
+    /** Prospects whose commitment to your club has been posted (to spot new commits and decommits). */
     val commits: MutableSet<Int> = mutableSetOf(),
-    /** Your school's top-25 rank when the poll came out last (0 = unranked). */
+    /** Your club's top-25 rank when the poll came out last (0 = unranked). */
     var lastRank: Int = 0,
     var unread: Int = 0,
-    /** The school these fans follow; a new job starts a new fan base. */
+    /** The club these fans follow; a new job starts a new fan base. */
     var teamId: String = "",
 )
 
@@ -97,7 +97,7 @@ object Fans {
     private val FIRST = listOf("Tailgate", "Section", "Big", "Old", "Saturday", "Upper Deck", "Endzone", "Homecoming", "Fourth Quarter", "Press Box", "Band Hall", "Gameday")
     private val SECOND = listOf("Tom", "Jen", "Mike", "Sully", "Rita", "Dee", "Gus", "Barb", "Ray", "Kat", "Moose", "Lou", "Jo", "Hank", "Tess", "Duke")
 
-    /** Each school has the same regulars, season after season. */
+    /** Each club has the same regulars, season after season. */
     private fun cast(c: Career, teamId: String): List<Account> {
         val info = c.info(teamId)
         val rng = Random(c.worldSeed xor teamId.hashCode().toLong() * 7_919L)
@@ -172,7 +172,7 @@ object Fans {
         val title = game.label == "National Championship"
         val playoff = game.label.startsWith("Playoff")
         val bowl = Postseason.isBowlGame(c, game)
-        val confTitle = Postseason.isConfTitleGame(c, game)
+        val divTitle = Postseason.isDivTitleGame(c, game)
         val surprise = (if (ctx.won) 1.0 else 0.0) - winChance
         var delta = surprise * 22.0
         if (ctx.won) delta = delta.coerceAtLeast(2.0) else delta = delta.coerceAtMost(-3.0)
@@ -189,7 +189,7 @@ object Fans {
             ctx.won && surprise >= 0.5 -> "Upset $oppText"
             ctx.won -> "Beat $oppText"
             playoff || title || bowl -> "Lost to $oppText in the ${if (title) "title game" else if (playoff) "playoff" else "bowl"}"
-            confTitle -> "Lost to $oppText in the ${game.label}"
+            divTitle -> "Lost to $oppText in the ${game.label}"
             surprise <= -0.5 -> "Upset by $opp"
             else -> "Lost to $oppText"
         } + (if (rivalry && !title) " (${game.rivalry})" else "")
@@ -197,7 +197,7 @@ object Fans {
 
         val cast = cast(c, c.userTeamId)
         val by = cast.associateBy { it.persona }
-        val school = c.userTeam.school
+        val club = c.userTeam.club
         val tag = tag(c, c.userTeamId)
         val score = "${ctx.us}-${ctx.them}"
         val star = ctx.stats.entries.mapNotNull { (id, s) -> c.roster.firstOrNull { it.id == id }?.let { it to s } }
@@ -212,17 +212,17 @@ object Fans {
         when {
             title && ctx.won -> {
                 lines += by[Persona.DIEHARD]!! to ("NATIONAL CHAMPIONS. I'm not going to work tomorrow. I may never go to work again. $tag" to 1)
-                lines += by[Persona.OLD_TIMER]!! to ("Waited a long time to see $school on top of the mountain. Worth every minute." to 1)
+                lines += by[Persona.OLD_TIMER]!! to ("Waited a long time to see $club on top of the mountain. Worth every minute." to 1)
                 lines += by[Persona.BOOSTER]!! to ("Whatever the $coach wants, the $coach gets. Statue fund opens Monday." to 1)
             }
             ctx.won && surprise >= 0.5 -> {
-                lines += by[Persona.DIEHARD]!! to (listOf("NOBODY gave us a chance against $oppText. NOBODY. $score $tag", "Storm the field. STORM THE FIELD. $school $score $oppText!!").pick(r) to 1)
+                lines += by[Persona.DIEHARD]!! to (listOf("NOBODY gave us a chance against $oppText. NOBODY. $score $tag", "Storm the field. STORM THE FIELD. $club $score $oppText!!").pick(r) to 1)
                 lines += by[Persona.STATS]!! to ("Model had us at ${(winChance * 100).roundToInt()}% before kickoff. Biggest win of the year by a mile." to 1)
                 lines += by[Persona.STUDENT]!! to ("Goalposts update: they are no longer in the stadium" to 1)
                 lines += by[Persona.DOOMER]!! to ("Ok fine. I believe. For now." to 1)
             }
             ctx.won && margin >= 21 -> {
-                lines += by[Persona.OPTIMIST]!! to (listOf("$score. Total domination. This team is for real. $tag", "Never in doubt. $school rolls, $score.").pick(r) to 1)
+                lines += by[Persona.OPTIMIST]!! to (listOf("$score. Total domination. This team is for real. $tag", "Never in doubt. $club rolls, $score.").pick(r) to 1)
                 lines += by[Persona.STATS]!! to ("$margin-point margin. ${if (oppRanked) "Against a ranked team, that's a statement." else "Took care of business like a good team should."}" to 1)
                 lines += by[Persona.DOOMER]!! to (listOf("Great, now the hype train leaves the station and we lose to somebody bad in two weeks.", "Let's see it against a real team before we start printing shirts.").pick(r) to 0)
             }
@@ -243,7 +243,7 @@ object Fans {
             }
             surprise <= -0.5 -> {
                 lines += by[Persona.DOOMER]!! to (listOf("Lost to $opp. LOST. TO. $opp. Unbelievable.", "I said this would happen and nobody listened. $score.").pick(r) to -1)
-                lines += by[Persona.BOOSTER]!! to ("That is not the standard at $school. Somebody needs to answer for that one." to -1)
+                lines += by[Persona.BOOSTER]!! to ("That is not the standard at $club. Somebody needs to answer for that one." to -1)
                 lines += by[Persona.STATS]!! to ("We were ${(winChance * 100).roundToInt()}% to win that game. That one's going to sting." to -1)
                 lines += by[Persona.ALUM]!! to ((if (!Postseason.isBowlOrPlayoffGame(c, game)) "Embarrassing. Selling my tickets for next week if anyone wants them." else "Embarrassing way to end the season.") to -1)
             }
@@ -279,8 +279,8 @@ object Fans {
         if (ctx.oppId != "fcs" && (rivalry || abs(surprise) >= 0.5 || (oppRanked && !ctx.won))) {
             val rival = cast(c, ctx.oppId).filter { it.persona != Persona.DOOMER && it.persona != Persona.STATS }.pick(r)
             val rTag = tag(c, ctx.oppId)
-            val text = if (ctx.won) listOf("Tough day. Credit to $school, they wanted it more.", "Not our day. See you next year. $rTag").pick(r)
-            else listOf("Thanks for coming, $school. Drive home safe. $rTag", "$score. Never in doubt. $rTag", "Was that supposed to be close? $rTag").pick(r)
+            val text = if (ctx.won) listOf("Tough day. Credit to $club, they wanted it more.", "Not our day. See you next year. $rTag").pick(r)
+            else listOf("Thanks for coming, $club. Drive home safe. $rTag", "$score. Never in doubt. $rTag", "Was that supposed to be close? $rTag").pick(r)
             post(c, ctx.oppId, rival, FanVoice.RIVAL, text, if (ctx.won) 0 else -1, r, heat)
         }
     }
@@ -292,13 +292,13 @@ object Fans {
         val f = state(c)
         val r = rng(c, 23L)
         val cast = cast(c, c.userTeamId).associateBy { it.persona }
-        val school = c.userTeam.school
+        val club = c.userTeam.club
         val rank = c.userSeason.rank.takeIf { it in 1..25 } ?: 0
         if (c.phase == SeasonPhase.REGULAR || c.phase == SeasonPhase.CONF_CHAMP) {
             when {
                 rank == 1 && f.lastRank != 1 -> {
                     move(c, 6, "No. 1 in the poll")
-                    fanPost(c, cast[Persona.DIEHARD]!!, "NUMBER ONE. $school is the best team in the country and it isn't close. ${tag(c, c.userTeamId)}", 1, r, 3)
+                    fanPost(c, cast[Persona.DIEHARD]!!, "NUMBER ONE. $club is the best team in the country and it isn't close. ${tag(c, c.userTeamId)}", 1, r, 3)
                 }
                 rank in 1..10 && (f.lastRank == 0 || f.lastRank > 10) -> {
                     move(c, 3, "Into the top 10")
@@ -325,21 +325,21 @@ object Fans {
         }
     }
 
-    /** New commitments to your school (and any recruit who backs out) get posted; big names move the mood. */
+    /** New commitments to your club (and any recruit who backs out) get posted; big names move the mood. */
     fun recruitPosts(c: Career, r: Random = rng(c, 37L)) {
         val f = state(c)
         val st = c.recruiting ?: return
         val mine = st.prospects.filter { it.committedTo == c.userTeamId }
         val cast = cast(c, c.userTeamId).associateBy { it.persona }
         val tag = tag(c, c.userTeamId)
-        val school = c.userTeam.school
+        val club = c.userTeam.club
         val fresh = mine.filter { it.id !in f.commits }.sortedByDescending { it.stars * 1000 - it.nationalRank }
         for ((i, p) in fresh.withIndex()) {
             f.commits += p.id
             if (i >= 3 || p.stars < 3) continue
             val who = Account(p.name, "@" + p.player.firstName.lowercase().take(1) + p.player.lastName.replace(Regex("[^A-Za-z]"), "").lowercase() + (if (p.transfer) "" else "_${c.season % 100 + 1}"), Persona.DIEHARD)
-            val text = if (p.transfer) "Blessed to announce I'm transferring to $school. New chapter. $tag"
-            else listOf("100% COMMITTED. Thank you to my family and coaches. Let's work. $tag", "Home. Committed to $school. $tag", "Decision made. $school, let's go get a ring. $tag").pick(r)
+            val text = if (p.transfer) "Blessed to announce I'm transferring to $club. New chapter. $tag"
+            else listOf("100% COMMITTED. Thank you to my family and coaches. Let's work. $tag", "Home. Committed to $club. $tag", "Decision made. $club, let's go get a ring. $tag").pick(r)
             post(c, c.userTeamId, who, FanVoice.RECRUIT, text, 1, r, p.stars - 1)
             val desc = "${p.stars}-star ${p.position.label}" + (if (p.transfer) " transfer" else "")
             if (p.stars >= 4) {
@@ -354,8 +354,8 @@ object Fans {
             f.commits -= id
             val p = st.prospects.first { it.id == id }
             if (p.stars < 4) continue
-            move(c, -3, "${p.stars}-star ${p.name} flipped to ${c.info(p.committedTo!!).school}")
-            fanPost(c, cast[Persona.DOOMER]!!, "${p.name} flips to ${c.info(p.committedTo!!).school}. Of course he does.", -1, r, 2)
+            move(c, -3, "${p.stars}-star ${p.name} flipped to ${c.info(p.committedTo!!).club}")
+            fanPost(c, cast[Persona.DOOMER]!!, "${p.name} flips to ${c.info(p.committedTo!!).club}. Of course he does.", -1, r, 2)
         }
         // A new recruiting class: forget last year's list (keep it small for the save file).
         f.commits.retainAll(st.prospects.map { it.id }.toSet())
@@ -398,7 +398,7 @@ object Fans {
             else -> "New ${coach.role.label} ${coach.name}. Let's see what he's got."
         }
         val insider = Account("${c.userTeam.abbr} Insider", "@${c.userTeam.abbr}Insider", Persona.STATS)
-        post(c, c.userTeamId, insider, FanVoice.INSIDER, "Source: ${c.userTeam.school} is hiring ${coach.name} as ${coach.role.longLabel.lowercase()}.", 0, r, 2)
+        post(c, c.userTeamId, insider, FanVoice.INSIDER, "Source: ${c.userTeam.club} is hiring ${coach.name} as ${coach.role.longLabel.lowercase()}.", 0, r, 2)
         fanPost(c, cast[if (d >= 0) Persona.OPTIMIST else Persona.DOOMER]!!, text, d.coerceIn(-1, 1), r)
     }
 
@@ -454,8 +454,8 @@ object Fans {
         val r = rng(c, 97L)
         val cast = cast(c, c.userTeamId).associateBy { it.persona }
         val insider = Account("${c.userTeam.abbr} Insider", "@${c.userTeam.abbr}Insider", Persona.STATS)
-        post(c, c.userTeamId, insider, FanVoice.INSIDER, "It's official: ${c.userTeam.school} has a new ${c.role.longLabel.lowercase()}, hired from ${c.info(oldTeam).school}.", 0, r, 3)
-        fanPost(c, cast[Persona.OPTIMIST]!!, "Welcome to ${c.userTeam.school}, coach! New era starts now. ${tag(c, c.userTeamId)}", 1, r, 2)
+        post(c, c.userTeamId, insider, FanVoice.INSIDER, "It's official: ${c.userTeam.club} has a new ${c.role.longLabel.lowercase()}, hired from ${c.info(oldTeam).club}.", 0, r, 3)
+        fanPost(c, cast[Persona.OPTIMIST]!!, "Welcome to ${c.userTeam.club}, coach! New era starts now. ${tag(c, c.userTeamId)}", 1, r, 2)
         fanPost(c, cast[Persona.DOOMER]!!, "Wasn't my first choice. Prove me wrong.", 0, r)
         f.drivers.add(0, FanDriver(c.season, "Offseason", "New coach on campus", 0))
     }

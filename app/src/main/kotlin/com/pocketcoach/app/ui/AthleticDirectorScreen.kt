@@ -20,7 +20,7 @@ import com.pocketcoach.app.AppViewModel
 import com.pocketcoach.app.HubTab
 import com.pocketcoach.app.Screen
 import com.pocketcoach.engine.model.Role
-import com.pocketcoach.engine.season.AthleticDirectors
+import com.pocketcoach.engine.season.GeneralManagers
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.Recruiting
 import com.pocketcoach.engine.season.SeasonPhase
@@ -32,28 +32,28 @@ fun adBack(c: Career): Screen = when (c.phase) {
     else -> Screen.Hub(HubTab.CAREER)
 }
 
-/** Your athletic director: who they are, your standing, this season's demand, any meeting, and the president option. */
+/** Your general manager: who they are, your standing, this season's demand, any meeting, and the owner option. */
 @Composable
-fun AthleticDirectorScreen(vm: AppViewModel) {
+fun GeneralManagerScreen(vm: AppViewModel) {
     val c = vm.career ?: return
     @Suppress("UNUSED_VARIABLE") val v = vm.version
-    AthleticDirectorContent(c, onBack = { vm.go(adBack(c)) }, update = { vm.update(it) })
+    GeneralManagerContent(c, onBack = { vm.go(adBack(c)) }, update = { vm.update(it) })
 }
 
 /** The screen without the view model (for screenshot tests). */
 @Composable
-fun AthleticDirectorContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) -> Unit) {
-    val s = AthleticDirectors.state(c)
+fun GeneralManagerContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) -> Unit) {
+    val s = GeneralManagers.state(c)
     val ad = s.ad
     val hc = c.role == Role.HC
     var msg by remember { mutableStateOf<String?>(null) }
-    var confirmPresident by remember { mutableStateOf(false) }
+    var confirmOwner by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Athletic director", onBack = onBack)
+        ScreenHeader("General manager", onBack = onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
             PcCard(Modifier.fillMaxWidth()) {
                 Text(ad.name, style = FoType.title)
-                Text("${c.userTeam.school} athletic director since ${ad.since} · age ${ad.age(c.season)}", style = FoType.small)
+                Text("${c.userTeam.club} general manager since ${ad.since} · age ${ad.age(c.season)}", style = FoType.small)
                 Text(ad.background, style = FoType.small.copy(color = Fo.Muted))
                 Gap(8.dp)
                 Text(ad.style.label.uppercase(), style = FoType.label.copy(color = Fo.Gold))
@@ -70,23 +70,23 @@ fun AthleticDirectorContent(c: Career, onBack: () -> Unit, update: ((Career) -> 
             if (!hc) {
                 Gap(8.dp)
                 PcCard(Modifier.fillMaxWidth()) {
-                    Text("As ${c.role.longLabel}, your boss is the head coach. The AD's meetings and demands go to them.", style = FoType.small)
+                    Text("As ${c.role.longLabel}, your boss is the head coach. The GM's meetings and demands go to them.", style = FoType.small)
                 }
             } else {
                 SectionLabel("Your standing")
                 PcCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("AD's trust in you", style = FoType.body, modifier = Modifier.weight(1f))
+                        Text("GM's trust in you", style = FoType.body, modifier = Modifier.weight(1f))
                         Text("${s.confidence}", style = FoType.title.copy(color = trustColor(s.confidence)))
                     }
                     Meter(s.confidence, color = trustColor(s.confidence))
                     Gap(4.dp)
                     Text(trustLine(s.confidence, s.stoodBySeason != 0), style = FoType.small)
                     Gap(6.dp)
-                    KeyValue("Staff budget", Recruiting.money(Staff.budgetK(c)))
+                    KeyValue("Staff budget", FrontOffice.money(Staff.budgetK(c)))
                     KeyValue("Hot seat moves", when {
-                        AthleticDirectors.pressure(c) >= 1.12 -> "faster than normal"
-                        AthleticDirectors.pressure(c) <= 0.9 -> "slower than normal"
+                        GeneralManagers.pressure(c) >= 1.12 -> "faster than normal"
+                        GeneralManagers.pressure(c) <= 0.9 -> "slower than normal"
                         else -> "at a normal pace"
                     })
                 }
@@ -99,7 +99,7 @@ fun AthleticDirectorContent(c: Career, onBack: () -> Unit, update: ((Career) -> 
                                 !d.accepted -> "You pushed back, so it doesn't count."
                                 d.met == true -> "Delivered."
                                 d.met == false -> "Missed."
-                                else -> AthleticDirectors.demandProgress(c, d)
+                                else -> GeneralManagers.demandProgress(c, d)
                             },
                             style = FoType.small.copy(color = if (d.met == false) Fo.Bad else if (d.met == true) Fo.Good else Fo.Text2),
                         )
@@ -121,7 +121,7 @@ fun AthleticDirectorContent(c: Career, onBack: () -> Unit, update: ((Career) -> 
                                 Text(t.result, style = FoType.small)
                             } else t.choices.forEachIndexed { ci, ch ->
                                 SmallButton(ch.label, Modifier.fillMaxWidth().padding(vertical = 3.dp), enabled = ch.enabled) {
-                                    update { msg = AthleticDirectors.answer(it, ti, ci) }
+                                    update { msg = GeneralManagers.answer(it, ti, ci) }
                                 }
                                 Text(if (ch.enabled) ch.effect else ch.why, style = FoType.small.copy(color = if (ch.enabled) Fo.Text2 else Fo.Muted),
                                     modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
@@ -129,26 +129,26 @@ fun AthleticDirectorContent(c: Career, onBack: () -> Unit, update: ((Career) -> 
                         }
                     }
                     Gap(8.dp)
-                    SmallButton("End the meeting", Modifier.fillMaxWidth()) { update { AthleticDirectors.skip(it) } }
+                    SmallButton("End the meeting", Modifier.fillMaxWidth()) { update { GeneralManagers.skip(it) } }
                     Text("Anything you leave unanswered changes nothing.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(top = 4.dp))
                 }
-                SectionLabel("Go over the AD's head")
+                SectionLabel("Go over the GM's head")
                 PcCard(Modifier.fillMaxWidth()) {
-                    val why = AthleticDirectors.presidentProblem(c)
-                    Text("Ask the university president to replace the AD. Once per job, after the season.", style = FoType.small)
+                    val why = GeneralManagers.presidentProblem(c)
+                    Text("Ask the university owner to replace the GM. Once per job, after the season.", style = FoType.small)
                     Gap(6.dp)
                     if (why != null) Text(why + ".", style = FoType.small.copy(color = Fo.Muted))
-                    else if (!confirmPresident) {
-                        SmallButton("Go to the president (${AthleticDirectors.presidentChance(c)}% chance)", Modifier.fillMaxWidth()) { confirmPresident = true }
+                    else if (!confirmOwner) {
+                        SmallButton("Go to the owner (${GeneralManagers.presidentChance(c)}% chance)", Modifier.fillMaxWidth()) { confirmOwner = true }
                     } else {
-                        Text("If the president sides with the AD, your hot seat jumps 20 and the AD's trust is gone. Go ahead?", style = FoType.bodyStrong)
+                        Text("If the owner sides with the GM, your hot seat jumps 20 and the GM's trust is gone. Go ahead?", style = FoType.bodyStrong)
                         Gap(6.dp)
                         Row {
-                            SmallButton("Not now", Modifier.weight(1f)) { confirmPresident = false }
+                            SmallButton("Not now", Modifier.weight(1f)) { confirmOwner = false }
                             HGap()
                             SmallButton("Do it", Modifier.weight(1f)) {
-                                confirmPresident = false
-                                update { msg = AthleticDirectors.goToPresident(it).first() }
+                                confirmOwner = false
+                                update { msg = GeneralManagers.goToPresident(it).first() }
                             }
                         }
                     }
@@ -167,12 +167,12 @@ fun AthleticDirectorContent(c: Career, onBack: () -> Unit, update: ((Career) -> 
 private fun trustColor(v: Int) = if (v >= 60) Fo.Good else if (v >= 30) Fo.Gold else Fo.Bad
 
 private fun trustLine(v: Int, usedSave: Boolean) = when {
-    v >= 75 && !usedSave -> "Strong. If the boosters ever want you gone, the AD would stand by you once."
+    v >= 75 && !usedSave -> "Strong. If the boosters ever want you gone, the GM would stand by you once."
     v >= 60 -> "Good. Budget asks are likely to be heard."
     v >= 30 -> "Steady, but not unconditional."
     v > 10 -> "Shaky. You can't push back on demands, and an extension is off the table."
-    else -> "Gone. With a hot seat, this AD will fire you even if your goals alone wouldn't."
+    else -> "Gone. With a hot seat, this GM will fire you even if your goals alone wouldn't."
 }
 
 /** One line for the Career tab card. */
-fun adLine(c: Career): String = AthleticDirectors.line(c)
+fun adLine(c: Career): String = GeneralManagers.line(c)

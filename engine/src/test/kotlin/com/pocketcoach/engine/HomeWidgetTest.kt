@@ -23,7 +23,7 @@ class HomeWidgetTest {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "georgia", Role.HC, Difficulty.NORMAL, 42)
         val w = HomeWidget.career(c)
         for (s in WidgetStat.entries.filter { it.career }) assertNotNull(w.lines[s.name], "missing ${s.name}")
-        assertEquals("Georgia", w.school)
+        assertEquals("Georgia", w.club)
         assertTrue(w.lines[WidgetStat.RECORD.name]!!.value.startsWith("0-0"))
         val next = w.lines[WidgetStat.NEXT_GAME.name]!!.value
         assertTrue(next.startsWith("vs ") || next.startsWith("at "), next)

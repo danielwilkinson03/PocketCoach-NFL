@@ -1,239 +1,158 @@
 package com.pocketcoach.engine.season
 
+import com.pocketcoach.engine.data.DataPackLoader
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.random.Random
 
+@Serializable
+class SuperBowlSite(val season: Int = 0, val venue: String, val city: String)
+
+@Serializable
+class SuperBowlSites(val sites: List<SuperBowlSite> = emptyList(), val rotation: List<SuperBowlSite> = emptyList())
+
 /**
- * Conference title games at their real sites (the top two in each league's standings, ties broken by
- * [TieBreakers]), the 12-team College Football Playoff (2026 rules: the four Power 4 champions, the
- * highest-ranked team from the other six leagues, Notre Dame if it is in the top 12, and at-large teams,
- * seeded straight by ranking, first round on campus, quarterfinals and semifinals in the New Year's Six
- * bowls) and the real bowl lineup.
+ * The NFL playoffs: seven clubs from each conference (four division winners, three wild cards), a bye for the No. 1
+ * seed, the bracket re-seeded after every round so the best seed always hosts the worst one left, and the Super Bowl
+ * at a neutral site.
  */
 object Postseason {
-    private val pack get() = com.pocketcoach.engine.data.DataPackLoader
+    const val WILD_CARD = "Wild Card"
+    const val DIVISIONAL = "Divisional Round"
+    const val CONFERENCE = "Championship"
+    const val SUPER_BOWL = "Super Bowl"
+    /** Clubs per conference that make it. */
+    const val FIELD = 7
+    val CONFERENCES = listOf("AFC", "NFC")
 
-    /** A playoff game (any round, the title game included). */
-    fun isPlayoffGame(g: ScheduledGame) = g.label.startsWith("Playoff") || g.label == "National Championship"
+    private val sites by lazy {
+        DataPackLoader.text("super_bowls.json")?.let { Json { ignoreUnknownKeys = true }.decodeFromString(SuperBowlSites.serializer(), it) } ?: SuperBowlSites()
+    }
 
-    /** A conference championship game (played the week after the regular season). */
-    fun isConfTitleGame(c: Career, g: ScheduledGame) =
-        g.week == c.confChampWeek && g.label.endsWith("Championship") && g.label != "National Championship"
+    fun isSuperBowl(g: ScheduledGame) = g.label.startsWith(SUPER_BOWL)
+    fun isConferenceTitleGame(g: ScheduledGame) = g.label == "AFC $CONFERENCE" || g.label == "NFC $CONFERENCE"
+
+    /** A playoff game, any round. */
+    fun isPlayoffGame(g: ScheduledGame) = g.label == WILD_CARD || g.label == DIVISIONAL || isConferenceTitleGame(g) || isSuperBowl(g)
+
+    /** "Super Bowl LXI" for the game that ends the 2026 season. */
+    fun superBowlName(season: Int) = "$SUPER_BOWL ${roman(season - 1965)}"
+
+    private fun roman(n: Int): String {
+        var left = n
+        val out = StringBuilder()
+        for ((v, s) in listOf(100 to "C", 90 to "XC", 50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I")) while (left >= v) { out.append(s); left -= v }
+        return out.toString()
+    }
+
+    fun superBowlSite(season: Int): SuperBowlSite = sites.sites.firstOrNull { it.season == season }
+        ?: sites.rotation.takeIf { it.isNotEmpty() }?.let { it[Math.floorMod(season, it.size)] } ?: SuperBowlSite(season, "Neutral site", "")
+
+    /** A club's seed in its conference, 1..7, or 0 when it isn't in. */
+    fun seed(c: Career, id: String): Int = c.playoffSeeds.indexOf(id).let { if (it < 0) 0 else it % FIELD + 1 }
+
+    /** A conference's playoff order as the standings are today: seeds 1..7, then the clubs chasing them. */
+    fun picture(c: Career, conference: String): List<TeamSeason> = TieBreakers.conference(c, conference).table
 
     /**
-     * A bowl game: a labelled game in the postseason weeks that is not a playoff game. Labelled September
-     * kickoff games (Aflac Kickoff...), conference title games and a late unlabelled Army-Navy game are not bowls.
+     * How far a club got: 0 = missed the playoffs, 1 = lost in the wild-card round, 2 = divisional round, 3 = conference
+     * championship, 4 = lost the Super Bowl, 5 = won it.
      */
-    fun isBowlGame(c: Career, g: ScheduledGame) =
-        g.week >= c.firstPostseasonWeek && g.label.isNotEmpty() && !isPlayoffGame(g) && !isConfTitleGame(c, g)
+    fun roundReached(c: Career, id: String): Int {
+        if (seed(c, id) == 0) return 0
+        if (c.champion == id) return 5
+        val games = c.schedule.filter { it.involves(id) && isPlayoffGame(it) }
+        return when {
+            games.any(::isSuperBowl) -> 4
+            games.any(::isConferenceTitleGame) -> 3
+            games.any { it.label == DIVISIONAL } || seed(c, id) == 1 -> 2
+            else -> 1
+        }
+    }
 
-    /** A postseason game: a conference title game, a bowl or a playoff game. */
-    fun isPostseasonGame(c: Career, g: ScheduledGame) = isConfTitleGame(c, g) || isBowlGame(c, g) || isPlayoffGame(g)
+    fun roundName(reached: Int): String = when (reached) {
+        0 -> "Missed the playoffs"; 1 -> "Lost in the wild-card round"; 2 -> "Lost in the divisional round"
+        3 -> "Lost the conference championship"; 4 -> "Lost the Super Bowl"; else -> "Super Bowl champion"
+    }
 
-    /** A bowl or playoff game: the games bowl week (practices, opt-outs, the trip) is about. */
-    fun isBowlOrPlayoffGame(c: Career, g: ScheduledGame) = isBowlGame(c, g) || isPlayoffGame(g)
-
-    fun scheduleConferenceChampionships(c: Career) {
-        val sites = pack.schedule()?.championships?.associateBy { it.conference } ?: emptyMap()
-        for (conf in c.conferences.filter { hasTitleGame(c, it) }) {
-            val busy = c.schedule.filter { it.week == c.confChampWeek }.flatMap { listOf(it.homeId, it.awayId) }.toSet()
-            val standings = TieBreakers.standings(c, conf)
-            val table = standings.table.filter { it.id !in busy }
-            if (table.size < 2) continue
-            val (a, b) = table[0] to table[1]
-            // In your league, say when a tiebreaker decided who plays (and who hosts).
+    /** The regular season is over: crown the division winners, seed both brackets and set the wild-card games. */
+    fun begin(c: Career) {
+        for (d in c.divisions) SeasonEngine.standings(c, d).firstOrNull()?.divChampion = true
+        c.playoffSeeds.clear()
+        for (conf in CONFERENCES) {
+            val s = TieBreakers.conference(c, conf)
+            c.playoffSeeds += s.table.take(FIELD).map { it.id }
+            // In your conference, say when a tiebreaker decided the last spot or a division.
             if (conf == c.userTeam.conference) {
-                val third = table.getOrNull(2)
-                val why = listOfNotNull(
-                    third?.let { standings.decidedBy(b.id, it.id) }?.let { "${c.info(b.id).school} beat out ${c.info(third.id).school} for the last spot on the $conf tiebreaker (${it.label})." },
-                    standings.decidedBy(a.id, b.id)?.let { "${c.info(a.id).school} is the No. 1 seed over ${c.info(b.id).school} on the tiebreaker (${it.label})." },
-                )
-                why.forEach { c.news.add(0, it) }
+                val last = s.table[FIELD - 1].id
+                val out = s.table[FIELD].id
+                TieBreakers.explain(c, s, last, out)?.let { c.news.add(0, "Last spot in the $conf: $it") }
             }
-            val site = sites[conf]
-            val neutral = site?.neutral ?: true
-            c.schedule += ScheduledGame(
-                c.confChampWeek, a.id, b.id, conference = false, label = "$conf Championship", neutral = neutral,
-                venue = if (neutral) site?.venue ?: "" else c.info(a.id).stadium, city = if (neutral) site?.city ?: "" else c.info(a.id).city,
-            )
         }
-        if (c.userGameThisWeek() == null) c.news.add(0, "${c.userTeam.school} did not reach the conference title game.")
+        scheduleRound(c, c.firstPostseasonWeek, WILD_CARD, CONFERENCES.associateWith { conf -> conferenceSeeds(c, conf).drop(1) })
+        val us = c.userTeamId
+        val seed = seed(c, us)
+        c.news.add(0, when {
+            seed == 1 -> "${c.userTeam.club} is the No. 1 seed in the ${c.userTeam.conference}: a first-round bye and home field until the Super Bowl!"
+            c.userSeason.divChampion -> "${c.userTeam.club} won the ${c.userTeam.division} and is the No. $seed seed in the ${c.userTeam.conference}."
+            seed > 0 -> "${c.userTeam.club} is in as a wild card: the No. $seed seed in the ${c.userTeam.conference}."
+            else -> "${c.userTeam.club} missed the playoffs."
+        })
     }
 
-    /** Playoff size this season: the setting, or the real format for the year (12 through 2026, 24 from 2027). */
-    fun playoffSize(c: Career): Int = when (c.settings.playoffSize) {
-        4, 12, 24 -> c.settings.playoffSize
-        else -> if (c.season >= 2027) 24 else 12
-    }
+    private fun conferenceSeeds(c: Career, conf: String): List<String> = c.playoffSeeds.filter { c.info(it).conference == conf }
 
-    /** From 2027 the Power 4 drop their title games; champions are decided by conference record. */
-    fun hasTitleGame(c: Career, conf: String): Boolean = !(playoffSize(c) == 24 && conf in POWER4)
-
-    /** The power conferences (SEC, Big Ten, Big 12, ACC), marked "power" in conference_rules.json. */
-    val POWER4: Set<String> by lazy { TieBreakers.powerConferences() }
-
-    fun markChampions(c: Career) {
-        for (g in c.schedule.filter { it.week == c.confChampWeek && it.played && it.label.endsWith("Championship") }) {
-            c.ts(g.winnerId()!!)?.confChampion = true
-        }
-        // Conferences without a title game: best record wins it.
-        for (conf in c.teamInfo.map { it.conference }.distinct()) {
-            if ((conf in c.conferences && hasTitleGame(c, conf)) || conf == "Independent") continue
-            SeasonEngine.standings(c, conf).firstOrNull()?.confChampion = true
+    /** Best seed left hosts the worst seed left, and so on in. */
+    private fun scheduleRound(c: Career, week: Int, label: String, teams: Map<String, List<String>>) {
+        for ((conf, ids) in teams) {
+            val left = ids.sortedBy { seed(c, it) }.toMutableList()
+            while (left.size >= 2) {
+                val home = left.removeAt(0)
+                val away = left.removeAt(left.lastIndex)
+                val info = c.info(home)
+                c.schedule += ScheduledGame(week, home, away, division = false, label = if (label == CONFERENCE) "$conf $CONFERENCE" else label,
+                    venue = info.stadium, city = info.city, date = dateFor(c, week, label), time = if (label == CONFERENCE && conf == "AFC") "15:00" else if (label == CONFERENCE) "18:30" else listOf("16:30", "20:15", "13:00")[left.size % 3],
+                    rivalry = Rivalries.nameFor(home, away))
+            }
         }
     }
 
-    /** Which top seed's side of the bracket a seed is on. */
-    private fun path(seed: Int, size: Int): Int = when (size) {
-        24 -> if (seed <= 8) seed else if (seed <= 16) 17 - seed else seed - 16
-        12 -> if (seed <= 4) seed else if (seed <= 8) 9 - seed else seed - 8
-        else -> seed
+    private fun dateFor(c: Career, week: Int, label: String): String {
+        val opening = Schedule.openingSunday(c.season)
+        // There's an extra week off before the Super Bowl.
+        return opening.plusWeeks((week - 1L) + if (label.startsWith(SUPER_BOWL)) 1 else 0).toString()
     }
 
-    private fun bracketOrder(size: Int) = if (size == 24) listOf(1, 8, 4, 5, 2, 7, 3, 6) else listOf(1, 4, 2, 3)
-
-    private fun roundNames(size: Int) = when (size) {
-        24 -> listOf("Playoff first round", "Playoff second round", "Playoff quarterfinal", "Playoff semifinal", "National Championship")
-        12 -> listOf("Playoff first round", "Playoff quarterfinal", "Playoff semifinal", "National Championship")
-        else -> listOf("Playoff semifinal", "National Championship")
-    }
-
-    /** Teams with a first-round bye (they enter in round two). */
-    fun byeCount(size: Int) = byes(size)
-
-    private fun byes(size: Int) = when (size) { 24 -> 8; 12 -> 4; else -> 0 }
-
-    fun selectPlayoffAndBowls(c: Career) {
-        markChampions(c)
-        SeasonEngine.updateRankings(c)
-        // The committee's final ranking on Selection Sunday sets the field, the seeds and the bowl order.
-        val ranked = Committee.selectionSunday(c)
-        val size = playoffSize(c)
-        val field = Committee.pickField(c, ranked, size, final = true).map { it.first }
-        c.playoffSeeds = field.map { it.id }.toMutableList()
-        scheduleRound(c, c.firstPostseasonWeek, field.map { it.id }.drop(byes(size)), size, roundNames(size).first())
-
-        // Bowls: the real lineup, best bowls first. 6-win teams are eligible; 5-win teams fill empty slots.
-        val w = c.firstPostseasonWeek
-        // Teams still playing a regular-season game this week (Army-Navy) bowl the week after.
-        val busy = c.schedule.filter { it.week == w && !it.played }.flatMap { listOf(it.homeId, it.awayId) }.toSet()
-        val packSeason = pack.schedule()?.season ?: pack.load().season
-        val bowls = bowlLineup()
-        val eligible = ranked.filter { it.id !in c.playoffSeeds && it.wins >= 6 }.toMutableList()
-        val fillers = ranked.filter { it.id !in c.playoffSeeds && it.wins == 5 }
-        while (eligible.size < bowls.size * 2) {
-            val next = fillers.firstOrNull { it !in eligible } ?: break
-            eligible += next
-        }
-        var n = 0
-        while (eligible.size >= 2) {
-            val a = eligible.removeAt(0)
-            // Avoid a conference rematch when there's another option close by.
-            val pickIdx = eligible.take(4).indexOfFirst { c.info(it.id).conference != c.info(a.id).conference }.let { if (it < 0) 0 else it }
-            val b = eligible.removeAt(pickIdx)
-            val bowl = bowls.getOrNull(n)
-            val label = bowl?.name ?: "${BOWL_NAMES[n % BOWL_NAMES.size]} Bowl"
-            val date = bowl?.date?.let { if (c.season == packSeason) it else Schedule.shiftDate(it, c.season - packSeason) } ?: ""
-            val week = if (a.id in busy || b.id in busy) w + 1 else w
-            c.schedule += ScheduledGame(week, a.id, b.id, false, label, neutral = true, venue = bowl?.venue ?: "", city = bowl?.city ?: "", date = date)
-            n++
-            if (n > 80) break
-        }
-        moveLateGames(c)
-        val seed = c.playoffSeeds.indexOf(c.userTeamId)
-        val bowl = c.schedule.firstOrNull { it.week >= w && it.involves(c.userTeamId) && it.label.isNotEmpty() && !it.label.startsWith("Playoff") && it.label != "National Championship" }
-        c.news.add(
-            0,
-            when {
-                seed in 0 until byes(size) -> "${c.userTeam.school} is the No. ${seed + 1} seed and has a first-round bye!"
-                seed >= 0 -> "${c.userTeam.school} made the ${size}-team playoff as the No. ${seed + 1} seed."
-                bowl != null -> "${c.userTeam.school} is going bowling: ${bowl.label}."
-                else -> "${c.userTeam.school} missed the postseason."
-            },
-        )
-    }
-
-    /**
-     * A regular-season game played after the title games (Army-Navy) never shares a week with a team's playoff
-     * game: if one of them is still in the playoff that week, the game moves back a week until both are free.
-     */
-    fun moveLateGames(c: Career) {
-        var guard = 0
-        while (guard++ < 10) {
-            val g = c.schedule.firstOrNull { late ->
-                !late.played && late.week > c.regularWeeks && late.label.isEmpty() &&
-                    c.schedule.any { it !== late && it.week == late.week && (it.involves(late.homeId) || it.involves(late.awayId)) }
-            } ?: return
-            c.schedule[c.schedule.indexOf(g)] = ScheduledGame(g.week + 1, g.homeId, g.awayId, g.conference, g.label, g.neutral,
-                venue = g.venue, city = g.city, date = g.date, fcsName = g.fcsName, rivalry = g.rivalry)
-        }
-    }
-
-    /** The season is over: anything left on the calendar (a moved Army-Navy game) is played now. */
-    private fun playLeftovers(c: Career) {
-        val rng = Random(c.worldSeed + c.season * 17L + 5)
-        for (g in c.schedule.filter { !it.played }) {
-            SeasonEngine.simOther(c, g, rng)
-            SeasonEngine.applyResult(c, g)
-            if (g.involves(c.userTeamId)) c.news.add(0, "${g.rivalry.ifBlank { "Final" }}: ${c.info(g.homeId).school} ${g.homeScore}, ${c.info(g.awayId).school} ${g.awayScore}.")
-        }
-    }
-
-    /** Pair teams by bracket position and schedule one playoff round. */
-    private fun scheduleRound(c: Career, week: Int, teams: List<String>, size: Int, label: String) {
-        val seeds = c.playoffSeeds
-        fun seedOf(id: String) = seeds.indexOf(id) + 1
-        val order = bracketOrder(size)
-        val sorted = teams.sortedWith(compareBy({ order.indexOf(path(seedOf(it), size)) }, { seedOf(it) }))
-        val campus = label == "Playoff first round" || label == "Playoff second round"
-        val sites = when (label) {
-            "Playoff quarterfinal" -> cfpSites("cfp_qf")
-            "Playoff semifinal" -> cfpSites("cfp_sf")
-            "National Championship" -> cfpSites("cfp_final")
-            else -> emptyList()
-        }
-        sorted.chunked(2).forEachIndexed { i, pair ->
-            if (pair.size < 2) return@forEachIndexed
-            val (a, b) = pair.sortedBy { seedOf(it) }
-            val site = sites.getOrNull(i % maxOf(1, sites.size))
-            val home = c.info(a)
-            c.schedule += ScheduledGame(
-                week, a, b, false, label, neutral = !campus,
-                venue = if (campus) home.stadium else (if (label == "National Championship") site?.venue else site?.name) ?: "",
-                city = if (campus) home.city else site?.city ?: "",
-            )
-        }
-    }
-
-    /** After each postseason week, set up the next playoff round. */
-    fun advancePlayoff(c: Career) {
-        val week = c.week // already advanced
-        val lastWeek = week - 1
-        val size = playoffSize(c).let { if (c.playoffSeeds.size in listOf(4, 12, 24)) c.playoffSeeds.size else it }
-        val names = roundNames(size)
-        val lastRound = c.schedule.filter { it.week == lastWeek && it.label in names }
-        if (lastRound.any { it.label == "National Championship" }) {
-            c.champion = lastRound.first { it.label == "National Championship" }.winnerId()
-            playLeftovers(c)
-            c.phase = SeasonPhase.REVIEW
-            c.news.add(0, "${c.info(c.champion!!).school} wins the national championship!")
-            return
-        }
-        val label = lastRound.firstOrNull()?.label
-        if (label == null) {
-            playLeftovers(c)
+    /** After each playoff week, set up the next round, or crown the champion. Called with the week already moved on. */
+    fun advance(c: Career) {
+        val last = c.schedule.filter { it.week == c.week - 1 && isPlayoffGame(it) }
+        val title = last.firstOrNull(::isSuperBowl)
+        if (title != null || last.isEmpty()) {
+            title?.winnerId()?.let {
+                c.champion = it
+                c.news.add(0, "${c.info(it).fullName} win ${title.label}!")
+            }
             c.phase = SeasonPhase.REVIEW
             return
         }
-        val idx = names.indexOf(label)
-        val winners = lastRound.mapNotNull { it.winnerId() }
-        // Bye teams join in round two.
-        val entering = if (idx == 0 && byes(size) > 0) c.playoffSeeds.take(byes(size)) else emptyList()
-        scheduleRound(c, week, winners + entering, size, names[idx + 1])
-        moveLateGames(c)
+        val winners = last.mapNotNull { it.winnerId() }.groupBy { c.info(it).conference }
+        when (last.first().label) {
+            WILD_CARD -> scheduleRound(c, c.week, DIVISIONAL, CONFERENCES.associateWith { listOf(conferenceSeeds(c, it).first()) + winners[it].orEmpty() })
+            DIVISIONAL -> scheduleRound(c, c.week, CONFERENCE, CONFERENCES.associateWith { winners[it].orEmpty() })
+            else -> {
+                val site = superBowlSite(c.season)
+                val name = superBowlName(c.season)
+                // The conferences take turns as the home team: the AFC in even-numbered games.
+                val home = if ((c.season - 1965) % 2 == 0) "AFC" else "NFC"
+                val h = winners.getValue(home).first()
+                val a = winners.getValue(if (home == "AFC") "NFC" else "AFC").first()
+                c.schedule += ScheduledGame(c.week, h, a, division = false, label = name, neutral = true, venue = site.venue, city = site.city, date = dateFor(c, c.week, name), time = "18:30")
+            }
+        }
     }
 
-    /** User is out (or never in): play out remaining postseason weeks instantly. */
-    fun simRestOfPostseason(c: Career) {
+    /** You're out, never in, or on the bye: play the weeks without you, up to your next game or the end. */
+    fun simWithoutYou(c: Career) {
         var guard = 0
         while (c.phase == SeasonPhase.POSTSEASON && c.userGameThisWeek() == null && guard++ < 10) {
             val rng = Random(c.worldSeed + c.week * 7L + c.season)
@@ -242,29 +161,11 @@ object Postseason {
                 SeasonEngine.applyResult(c, g)
             }
             News.weekResults(c)
+            // A bye is a week off: the hurt get healthier.
+            if (seed(c, c.userTeamId) == 1 && roundReached(c, c.userTeamId) == 2) WeekPlanner.recoverAndHeal(c, emptySet(), true)
             c.week++
-            advancePlayoff(c)
+            advance(c)
         }
         SeasonEngine.updateRankings(c)
     }
-
-    /** Real non-playoff bowls, most prestigious first. */
-    fun bowlLineup(): List<com.pocketcoach.engine.model.PackBowl> {
-        val all = pack.bowls()?.bowls?.filter { it.kind == "bowl" } ?: return emptyList()
-        val order = listOf("Citrus", "ReliaQuest", "Alamo", "Gator", "Holiday", "Music City", "Pop-Tarts", "Texas", "Sun", "Las Vegas",
-            "Liberty", "Duke's Mayo", "Pinstripe", "Military", "Armed Forces", "Birmingham", "Fenway", "First Responder", "Arizona",
-            "Independence", "Cactus", "Hawai", "Holiday", "Gasparilla", "New Mexico", "Idaho", "Poinsettia", "Boca Raton", "New Orleans",
-            "Cure", "Myrtle Beach", "Frisco", "68 Ventures", "Puerto Rico", "San Juan", "Salute")
-        fun rank(b: com.pocketcoach.engine.model.PackBowl) = order.indexOfFirst { b.name.contains(it) }.let { if (it < 0) 99 else it }
-        return all.sortedWith(compareBy({ rank(it) }, { it.date }))
-    }
-
-    private fun cfpSites(kind: String) = pack.bowls()?.bowls?.filter { it.kind == kind }.orEmpty()
-
-    private val BOWL_NAMES = listOf(
-        "Sunshine", "Harbor", "Prairie", "Lone Star", "Bayou", "Mountain", "Desert", "Peach Grove", "Lakeshore", "Gateway",
-        "Pinnacle", "Frontier", "Magnolia", "Liberty Hill", "Golden Coast", "Heartland", "Riverbend", "Cotton Fields", "Evergreen", "Big Sky",
-        "Coastal", "Capital City", "Red Rock", "Bluegrass", "Sun Valley", "Canyon", "Harvest", "Ironworks", "Seaside", "Timberline",
-        "Northern Lights", "Crossroads", "Boardwalk", "Sandhills", "Monument", "Copper", "Thunder Road", "Palmetto", "Silver State", "High Plains",
-    )
 }

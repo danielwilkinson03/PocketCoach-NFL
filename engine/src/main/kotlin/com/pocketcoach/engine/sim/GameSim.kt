@@ -73,7 +73,7 @@ data class GameSetup(
     val animateOnly: Int = -1,
     /** Start from a game situation instead of the opening kickoff (scenario challenges). */
     val start: GameStart? = null,
-    /** What each team wears (looks only; never changes a play). Null = each school's usual home and road sets. */
+    /** What each team wears (looks only; never changes a play). Null = each club's usual home and road sets. */
     val uniforms: com.pocketcoach.engine.model.UniformMatchup? = null,
     /** Players can get hurt during the game (see [GameSim.injuries]). Off for scenarios, lessons and old saved games. */
     val injuries: Boolean = false,

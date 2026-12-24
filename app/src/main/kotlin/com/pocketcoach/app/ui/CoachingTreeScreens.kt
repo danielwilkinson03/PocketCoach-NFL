@@ -57,7 +57,7 @@ fun CoachingTreeContent(c: Career, onBack: () -> Unit) {
                 KeyValue("Coaches in your tree", "${s.coaches}")
                 KeyValue("Became head coaches", "${s.headCoaches} (${s.activeHeadCoaches} now)")
                 KeyValue("Their head coaching record", "${s.hcWins}-${s.hcLosses}")
-                KeyValue("Conference titles", "${s.confTitles}")
+                KeyValue("Division titles", "${s.divTitles}")
                 KeyValue("National titles", "${s.natTitles}")
                 Text(
                     "Assistants who coach at least part of a season on your staff join your tree when they leave: hired away, fired, or left behind when you change jobs. " +
@@ -103,7 +103,7 @@ private fun TreeRow(c: Career, t: TreeCoach, depth: Int, expanded: Boolean, onTa
             Text(t.servedUnder, style = FoType.small.copy(color = Fo.Muted))
             if (t.hcWins + t.hcLosses > 0) {
                 val extras = listOfNotNull(
-                    "${t.confTitles} conf. title${if (t.confTitles == 1) "" else "s"}".takeIf { t.confTitles > 0 },
+                    "${t.divTitles} div. title${if (t.divTitles == 1) "" else "s"}".takeIf { t.divTitles > 0 },
                     "${t.playoffTrips} playoff${if (t.playoffTrips == 1) "" else "s"}".takeIf { t.playoffTrips > 0 },
                     "${t.natTitles} national title${if (t.natTitles == 1) "" else "s"}".takeIf { t.natTitles > 0 },
                 )

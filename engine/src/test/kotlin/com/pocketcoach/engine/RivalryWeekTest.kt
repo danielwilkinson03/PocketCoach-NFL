@@ -76,7 +76,7 @@ class RivalryWeekTest {
         assertTrue(cd.days in 0..7, "days ${cd.days}")
         assertTrue(c.desk.stories.any { it.category == NewsCategory.RIVALRY && it.headline.startsWith("It's hate week") }, "hate week story")
         // The press conference after the previous game asks about the rivalry (unless the week before was a bye).
-        c.media.press?.let { p -> assertTrue(p.questions.any { q -> q.answers.size == 4 && q.text.contains(cd.game.rivalry) || q.text.contains(c.info(cd.opponentId).school) }) }
+        c.media.press?.let { p -> assertTrue(p.questions.any { q -> q.answers.size == 4 && q.text.contains(cd.game.rivalry) || q.text.contains(c.info(cd.opponentId).club) }) }
         // The preview show has a hate-week segment.
         if (News.hasShow(c)) assertTrue(News.previewShow(c)!!.segments.any { it.title.startsWith("Hate week") })
         // Pick an approach: once only.

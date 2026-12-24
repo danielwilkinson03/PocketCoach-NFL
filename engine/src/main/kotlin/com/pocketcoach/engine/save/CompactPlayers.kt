@@ -1,6 +1,5 @@
 package com.pocketcoach.engine.save
 
-import com.pocketcoach.engine.model.ClassYear
 import com.pocketcoach.engine.model.DevTrait
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.Position
@@ -17,8 +16,7 @@ import kotlinx.serialization.encoding.Encoder
  * computer team's roster (about 11,000 players) without growing past a megabyte or so. Game-day state (energy,
  * injuries, morale, start streaks) is not kept: computer players start every season fresh.
  *
- * Line format: first|last|position|year|flags (1 = old redshirt mark, 2 = fifth-year senior)|state|potential|devTrait initial|height|weight|jersey|29 ratings, one character each.
- * Players get fresh ids when a roster is built, so none are kept.
+ * Line format: id|first|last|position|age|experience|college|potential|devTrait initial and "+" once revealed|height|weight|jersey|draft pick|spot|salary|contract end|guaranteed|29 ratings, one character each.
  */
 object CompactPlayers : KSerializer<List<Player>> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CompactPlayers", PrimitiveKind.STRING)
@@ -34,8 +32,8 @@ object CompactPlayers : KSerializer<List<Player>> {
      * last save. Building the plain lines is cheap; gzipping them is not, so the packed form of each recent roster text
      * is kept here (in memory only, never saved), keyed by the exact text. A roster that changed in any way gives a
      * different text and is packed afresh, so a save can never carry stale players, and the bytes written are exactly
-     * what packing the text gives. Least recently used entries are dropped past [CACHE_MAX] (about 136 programs, each
-     * with a roster and a signing class, plus room for the ones that changed since).
+     * what packing the text gives. Least recently used entries are dropped past [CACHE_MAX] (32 clubs, the free agents
+     * and the draft class, plus room for the ones that changed since).
      */
     private const val CACHE_MAX = 400
     private val packed = object : LinkedHashMap<String, String>(512, 0.75f, true) {
@@ -89,14 +87,15 @@ object CompactPlayers : KSerializer<List<Player>> {
             r.manCoverage, r.zoneCoverage, r.ballSkills, r.kickPower, r.kickAccuracy,
         ).map(::ch).joinToString("")
         return listOf(
-            clean(p.firstName), clean(p.lastName), p.position.name, p.year.name, (if (p.redshirted) 1 else 0) + (if (p.fifthYear) 2 else 0),
-            clean(p.homeState), p.potential, p.devTrait.name.first(), p.height, p.weight, p.jersey, ratings,
+            p.id, clean(p.firstName), clean(p.lastName), p.position.name, p.age, p.exp, clean(p.college), p.potential,
+            p.devTrait.name.first() + (if (p.devTraitRevealed) "+" else ""), p.height, p.weight, p.jersey, p.draftPick, p.spot,
+            p.salaryK, p.contractEnd, p.guaranteedK, ratings,
         ).joinToString("|")
     }
 
     fun decode(line: String): Player? = runCatching {
-        val f = line.split('|', limit = 12)
-        val v = f[11].map(::num)
+        val f = line.split('|', limit = 18)
+        val v = f[17].map(::num)
         val r = Ratings(
             speed = v[0], acceleration = v[1], strength = v[2], agility = v[3], stamina = v[4], injury = v[5], awareness = v[6],
             throwPower = v[7], shortAccuracy = v[8], deepAccuracy = v[9], decisions = v[10],
@@ -105,10 +104,11 @@ object CompactPlayers : KSerializer<List<Player>> {
             manCoverage = v[24], zoneCoverage = v[25], ballSkills = v[26], kickPower = v[27], kickAccuracy = v[28],
         )
         Player(
-            id = 0, firstName = f[0], lastName = f[1], position = Position.valueOf(f[2]),
-            year = ClassYear.valueOf(f[3]), redshirted = (f[4].toIntOrNull() ?: 0) and 1 != 0, fifthYear = (f[4].toIntOrNull() ?: 0) and 2 != 0, homeState = f[5], ratings = r, potential = f[6].toInt(),
-            devTrait = DevTrait.entries.firstOrNull { it.name.first() == f[7].firstOrNull() } ?: DevTrait.NORMAL,
-            height = f[8].toInt(), weight = f[9].toInt(), jersey = f[10].toInt(),
+            id = f[0].toInt(), firstName = f[1], lastName = f[2], position = Position.valueOf(f[3]),
+            ratings = r, age = f[4].toInt(), exp = f[5].toInt(), college = f[6], potential = f[7].toInt(),
+            devTrait = DevTrait.entries.firstOrNull { it.name.first() == f[8].firstOrNull() } ?: DevTrait.NORMAL, devTraitRevealed = f[8].endsWith("+"),
+            height = f[9].toInt(), weight = f[10].toInt(), jersey = f[11].toInt(), draftPick = f[12].toInt(), spot = f[13],
+            salaryK = f[14].toInt(), contractEnd = f[15].toInt(), guaranteedK = f[16].toInt(),
         )
     }.getOrNull()
 

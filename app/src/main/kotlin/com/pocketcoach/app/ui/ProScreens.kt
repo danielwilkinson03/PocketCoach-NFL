@@ -66,7 +66,7 @@ fun NflJanuary(vm: AppViewModel, c: Career) {
                         SmallButton("His decision", Modifier.weight(1f)) { vm.update { Pros.decideOnHisOwn(it, d) } }
                     }
                     true -> Text("Declared for the draft.", style = FoType.small.copy(color = Fo.Bad))
-                    false -> Text(if (d.year == com.pocketcoach.engine.model.ClassYear.JR) "Coming back for his senior year." else "Coming back for a fifth season.", style = FoType.small.copy(color = Fo.Good))
+                    false -> Text(if (d.year == com.pocketcoach.engine.model.Stage.PRIME) "Coming back for his senior year." else "Coming back for a fifth season.", style = FoType.small.copy(color = Fo.Good))
                 }
             }
         }
@@ -139,7 +139,7 @@ fun ColumnScope.DraftStep(vm: AppViewModel, c: Career) {
                             udfa.forEach { Text("• $it", style = FoType.small) }
                         }
                         Gap(4.dp)
-                        Text("${c.userTeam.school}: ${Pros.pipelineText(c, c.userTeamId)}. Recruits who care about the NFL notice.", style = FoType.small.copy(color = Fo.Muted))
+                        Text("${c.userTeam.club}: ${Pros.pipelineText(c, c.userTeamId)}. Recruits who care about the NFL notice.", style = FoType.small.copy(color = Fo.Muted))
                     }
                 }
             }
@@ -161,12 +161,12 @@ internal fun PickHero(c: Career, p: DraftPick) {
     Column(Modifier.fillMaxWidth().background(color, PanelShape).padding(12.dp)) {
         Text("Round ${p.round}, pick ${p.pick}: the ${Pros.teamName(p.team)} select", style = FoType.small.copy(color = onColor(color)))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TeamBadge(c.info(p.school), 36.dp)
+            TeamBadge(c.info(p.club), 36.dp)
             HGap(8.dp)
             Column(Modifier.weight(1f)) {
                 Text("${p.position.label} ${p.name}", style = FoType.title.copy(color = onColor(color)))
-                Text(c.info(p.school).school + if (p.coached) " · YOUR PLAYER" else "", style = FoType.small.copy(color = onColor(color)))
-                val honors = c.pros.board.firstOrNull { it.name == p.name && it.school == p.school }?.honors
+                Text(c.info(p.club).club + if (p.coached) " · YOUR PLAYER" else "", style = FoType.small.copy(color = onColor(color)))
+                val honors = c.pros.board.firstOrNull { it.name == p.name && it.club == p.club }?.honors
                     ?: c.pros.players.firstOrNull { p.proId > 0 && it.id == p.proId }?.collegeHonors
                 if (!honors.isNullOrBlank()) Text(honors, style = FoType.small.copy(color = onColor(color)))
             }
@@ -179,11 +179,11 @@ internal fun PickRow(c: Career, p: DraftPick) {
     PcCard(Modifier.fillMaxWidth(), highlight = p.coached) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${p.pick}", style = FoType.bodyStrong.copy(color = Fo.Gold), modifier = Modifier.width(36.dp))
-            TeamBadge(c.info(p.school), 26.dp)
+            TeamBadge(c.info(p.club), 26.dp)
             HGap(8.dp)
             Column(Modifier.weight(1f)) {
                 Text("${p.position.label} ${p.name}", style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${c.info(p.school).school} to ${Pros.teamName(p.team)}", style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${c.info(p.club).club} to ${Pros.teamName(p.team)}", style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -217,7 +217,7 @@ fun ProsScreen(vm: AppViewModel, back: Screen) {
             LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (list.isEmpty()) item {
                     PcCard(Modifier.fillMaxWidth()) {
-                        Text(if (tab == 0) "No one here yet. Your first draft night is after spring practice." else "No retired players yet.", style = FoType.small)
+                        Text(if (tab == 0) "No one here yet. Your first draft night is after training camp." else "No retired players yet.", style = FoType.small)
                     }
                 }
                 if (tab == 1) item {
@@ -235,7 +235,7 @@ fun ProsScreen(vm: AppViewModel, back: Screen) {
 internal fun ProRow(c: Career, p: ProPlayer, onClick: () -> Unit) {
     PcCard(Modifier.fillMaxWidth(), highlight = p.coached && p.active && p.rating >= 85, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TeamBadge(c.info(p.school), 30.dp)
+            TeamBadge(c.info(p.club), 30.dp)
             HGap(8.dp)
             Column(Modifier.weight(1f)) {
                 Text("${p.position.label} ${p.name}${if (p.coached) " ★" else ""}", style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -252,17 +252,17 @@ internal fun ProRow(c: Career, p: ProPlayer, onClick: () -> Unit) {
 @Composable
 private fun DraftHistory(c: Career, modifier: Modifier) {
     var round1 by rememberSaveable { mutableStateOf(false) }
-    val tracked = Pros.trackedSchools(c)
+    val tracked = Pros.trackedClubs(c)
     Column(modifier.padding(horizontal = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            MiniChip("Your schools", !round1, Modifier.weight(1f)) { round1 = false }
+            MiniChip("Your clubs", !round1, Modifier.weight(1f)) { round1 = false }
             MiniChip("First round", round1, Modifier.weight(1f)) { round1 = true }
         }
         Gap(6.dp)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (c.pros.drafts.isEmpty()) item { PcCard(Modifier.fillMaxWidth()) { Text("Your first NFL Draft is after spring practice.", style = FoType.small) } }
+            if (c.pros.drafts.isEmpty()) item { PcCard(Modifier.fillMaxWidth()) { Text("Your first NFL Draft is after training camp.", style = FoType.small) } }
             c.pros.drafts.reversed().forEach { d ->
-                val picks = d.picks.filter { if (round1) it.round == 1 else it.school in tracked }.sortedBy { it.pick }
+                val picks = d.picks.filter { if (round1) it.round == 1 else it.club in tracked }.sortedBy { it.pick }
                 item(key = "h${d.year}") { SectionLabel("${d.year} NFL Draft · ${picks.size} ${if (round1) "first-rounders" else "picks"}") }
                 items(picks, key = { "${d.year}-${it.pick}" }) { p -> PickRow(c, p) }
             }
@@ -291,10 +291,10 @@ fun ProPlayerScreen(vm: AppViewModel, id: Int, back: Screen) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) {
             PcCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TeamBadge(c.info(p.school), 44.dp)
+                    TeamBadge(c.info(p.club), 44.dp)
                     HGap()
                     Column(Modifier.weight(1f)) {
-                        Text("${p.position.label} · ${c.info(p.school).school}${if (p.coached) " · played for you" else ""}", style = FoType.bodyStrong)
+                        Text("${p.position.label} · ${c.info(p.club).club}${if (p.coached) " · played for you" else ""}", style = FoType.bodyStrong)
                         Text("Draft: ${p.draftText}", style = FoType.small)
                         Text(if (p.active) "${Pros.teamName(p.team)} · age ${p.age}" else "Retired after the ${p.retiredYear} season", style = FoType.small)
                         if (p.hallOfFame > 0) Text("Pro Football Hall of Fame, class of ${p.hallOfFame}", style = FoType.small.copy(color = Fo.Gold))
@@ -317,14 +317,14 @@ fun ProPlayerScreen(vm: AppViewModel, id: Int, back: Screen) {
                     val h = Pros.HONOR_LABELS.filterIndexed { i, _ -> s.honors and (1 shl i) != 0 }
                     if (h.isNotEmpty()) Text(h.joinToString(" · "), style = FoType.small.copy(color = Fo.Gold), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
                 }
-                if (p.seasons.isEmpty()) Text("Season-by-season lines start once you coach at his school. Career totals below.", style = FoType.small.copy(color = Fo.Muted))
+                if (p.seasons.isEmpty()) Text("Season-by-season lines start once you coach at his club. Career totals below.", style = FoType.small.copy(color = Fo.Muted))
                 StatRow(listOf("Career", "", "${p.games}") + cols.map { Pros.statText(p.position, it, p.totals.getOrElse(it) { 0 }) }, header = true)
             }
         }
     }
 }
 
-private fun moneyText(k: Long): String = com.pocketcoach.engine.season.Recruiting.money(k.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+private fun moneyText(k: Long): String = com.pocketcoach.engine.season.FrontOffice.money(k.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
 
 @Composable
 private fun StatRow(cells: List<String>, header: Boolean = false) {

@@ -253,10 +253,10 @@ object AiCoach {
 
     /**
      * How bold this head coach is on 4th down, from -0.35 (old-school punter) to +0.35 (analytics gambler).
-     * Every school's coach has his own fixed style; better play callers trust their offense a little more.
+     * Every club's coach has his own fixed style; better play callers trust their offense a little more.
      */
     fun aggressiveness(team: GameTeam): Double {
-        // The head coach's own habit (see RivalCoaches), or the school's fixed style when he has none.
+        // The head coach's own habit (see RivalCoaches), or the club's fixed style when he has none.
         val style = team.style.boldness ?: ((((team.info.id.hashCode() ushr 3) % 1000) / 1000.0 - 0.5) * 0.5)
         return style + (team.offenseCoach - 60) / 100.0 * 0.25 + Halftime.styleAggressiveness(team.offStyle)
     }

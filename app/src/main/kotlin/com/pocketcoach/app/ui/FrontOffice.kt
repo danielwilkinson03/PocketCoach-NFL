@@ -118,7 +118,7 @@ fun FoTopBar(
                 }
             }
         }
-        // The school's second color as a thin stripe under the bar.
+        // The club's second color as a thin stripe under the bar.
         Box(Modifier.fillMaxWidth().height(3.dp).background(Fo.AccentBrush))
     }
 }
@@ -126,7 +126,7 @@ fun FoTopBar(
 /** Secondary text on the top bar: white at 80%, which reads on every bar color (bars carry white at 4.5:1). */
 val OnBarSoft = Color.White.copy(alpha = 0.8f)
 
-/** True inside the top bar, so buttons there draw borders that show on the school color. */
+/** True inside the top bar, so buttons there draw borders that show on the club color. */
 val LocalOnBar = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 @Composable

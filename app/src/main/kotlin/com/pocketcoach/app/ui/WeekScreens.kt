@@ -480,7 +480,7 @@ fun PreGameScreen(vm: AppViewModel) {
                 TeamBadge(opp, 56.dp)
             }
             Gap(6.dp)
-            Text("${c.userTeam.school} ${if (game.homeId == c.userTeamId) "vs" else "at"} ${gameTeamName(c, game)}", style = FoType.bodyStrong, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("${c.userTeam.club} ${if (game.homeId == c.userTeamId) "vs" else "at"} ${gameTeamName(c, game)}", style = FoType.bodyStrong, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             val wx = remember(c.season, c.week) { com.pocketcoach.engine.season.GameDay.conditions(c, game) }
             val crowd = remember(c.season, c.week) { com.pocketcoach.engine.season.GameDay.crowd(c, game, wx) }
             val gate = remember(c.season, c.week) { com.pocketcoach.engine.season.Tickets.forecast(c, game, wx) }
@@ -503,7 +503,7 @@ fun PreGameScreen(vm: AppViewModel) {
             UniformPicker(uniformOptions, uniform) { uniform = it; vm.haptics.tick() }
             uniformOptions.getOrNull(uniform)?.uniform?.let { u ->
                 Gap(4.dp)
-                UniformLine(c.userTeam.school, u)
+                UniformLine(c.userTeam.club, u)
                 if (u.alternate && homeLook == null) Text("Recruits on campus love a fresh alternate.", style = FoType.small.copy(color = Fo.Gold))
             }
             InjuryLine(vm, c, opp.id)
@@ -631,7 +631,7 @@ private fun InjuryLine(vm: AppViewModel, c: Career, oppId: String) {
             },
             style = FoType.body,
         )
-        if (oppOut > 0) Text("${c.info(oppId).school} is missing ${oppOut} key player${if (oppOut == 1) "" else "s"}.", style = FoType.small)
+        if (oppOut > 0) Text("${c.info(oppId).club} is missing ${oppOut} key player${if (oppOut == 1) "" else "s"}.", style = FoType.small)
     }
 }
 

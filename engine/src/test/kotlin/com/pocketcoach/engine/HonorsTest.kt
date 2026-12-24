@@ -42,8 +42,8 @@ class HonorsTest {
         assertTrue(h.heisman.size >= 90, "heisman winners: ${h.heisman.size}")
         assertEquals("Fernando Mendoza", h.heisman.first { it.year == 2025 }.name)
         assertEquals(5967, Honors.realNational(RecordScope.SEASON, Stat.PASS_YDS)!!.value)
-        // Every Heisman school in FBS maps to a team in the pack.
-        h.heisman.filter { it.teamId.isNotBlank() }.forEach { w -> assertTrue(pack.teams.any { it.id == w.teamId }, w.school) }
+        // Every Heisman club in FBS maps to a team in the pack.
+        h.heisman.filter { it.teamId.isNotBlank() }.forEach { w -> assertTrue(pack.teams.any { it.id == w.teamId }, w.club) }
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NORMAL, 3)
         val ring = Honors.ringFor(c, "ohio-state")
         assertTrue(ring.any { it.name == "Archie Griffin" && "twice" in it.reason }, ring.joinToString { it.name })
@@ -58,7 +58,7 @@ class HonorsTest {
         Award.entries.forEach { a -> assertTrue(season.awards.any { it.award == a }, "missing ${a.label}") }
         assertEquals(10, season.heisman.size)
         assertTrue(season.allAmerica.count { it.team == 1 } == 25, "first team size ${season.allAmerica.count { it.team == 1 }}")
-        assertTrue(season.conferences.size >= 9)
+        assertTrue(season.divisions.size >= 9)
         assertTrue(season.leaders.isNotEmpty())
 
         // Simulated box scores (every game the user isn't in) give leaders like real college football.
@@ -78,7 +78,7 @@ class HonorsTest {
         assertTrue(tackleLeader in 90..200, "tackles $tackleLeader")
 
         val st = Honors.state(c)
-        assertTrue(st.records.any { it.book == "texas" && it.scope == RecordScope.SEASON }, "school book filled")
+        assertTrue(st.records.any { it.book == "texas" && it.scope == RecordScope.SEASON }, "club book filled")
         // Real national records still stand after one season (they're hard to beat).
         val fbs = Honors.book(c, RecordMark.FBS, RecordScope.CAREER)
         assertTrue(fbs.first { it.label == Stat.REC_YDS.label }.real)

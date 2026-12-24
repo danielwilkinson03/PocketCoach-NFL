@@ -4,7 +4,7 @@ import com.pocketcoach.engine.model.Role
 import kotlin.math.roundToInt
 
 /**
- * How big a job is, from the school's prestige. Bigger jobs expect more than the roster projects
+ * How big a job is, from the club's prestige. Bigger jobs expect more than the roster projects
  * and lose patience faster; small programs give a coach time to build.
  */
 enum class JobLevel(
@@ -34,8 +34,8 @@ enum class JobLevel(
 
 /** The boss's season goals, sized to the roster you have and the job you hold. */
 object Goals {
-    /** The boss's preseason read: projected regular-season wins, conference wins and points. */
-    class Projection(val wins: Double, val confWins: Double, val games: Int, val pointsFor: Double, val pointsAgainst: Double)
+    /** The boss's preseason read: projected regular-season wins, division wins and points. */
+    class Projection(val wins: Double, val divWins: Double, val games: Int, val pointsFor: Double, val pointsAgainst: Double)
 
     fun level(c: Career): JobLevel = JobLevel.of(c.userSeason.prestige)
 
@@ -47,7 +47,7 @@ object Goals {
         for (g in games) {
             val p = Analysis.winChance(c, g)
             w += p
-            if (g.conference) cw += p
+            if (g.division) cw += p
             val (f, a) = Analysis.projectedScore(c, g)
             pf += f.coerceAtLeast(3.0); pa += a.coerceAtLeast(3.0)
         }
@@ -59,7 +59,7 @@ object Goals {
         val proj = project(c)
         c.expectedWins = proj.wins
         val maxWins = proj.games
-        val confGames = c.schedule.count { it.involves(c.userTeamId) && !Postseason.isPostseasonGame(c, it) && it.conference }
+        val divGames = c.schedule.count { it.involves(c.userTeamId) && !Postseason.isPostseasonGame(c, it) && it.division }
         val wins = (proj.wins + lvl.winPremium).roundToInt().coerceIn(2, maxWins)
         val projNote = "Preseason projection: %.1f wins".format(proj.wins)
         val list = mutableListOf(Goal("Win $wins games", GoalKind.WINS, wins, note = projNote))
@@ -75,13 +75,13 @@ object Goals {
                     note = "Projection: %.1f a game".format(proj.pointsAgainst))
             }
             Role.HC -> {
-                // Blue bloods and real contenders are judged on the playoff; everyone else on the conference race.
+                // Blue bloods and real contenders are judged on the playoff; everyone else on the division race.
                 if (lvl == JobLevel.BLUE_BLOOD || (lvl == JobLevel.CONTENDER && proj.wins >= 9.0)) {
                     list += Goal("Make the playoff", GoalKind.MAKE_PLAYOFF, 1, note = lvl.blurb)
-                } else if (confGames > 0) {
-                    val cw = (proj.confWins + lvl.winPremium * 0.6).roundToInt().coerceIn(1, confGames)
-                    list += Goal("Win $cw conference games", GoalKind.CONF_WINS, cw,
-                        note = "Projection: %.1f of $confGames".format(proj.confWins))
+                } else if (divGames > 0) {
+                    val cw = (proj.divWins + lvl.winPremium * 0.6).roundToInt().coerceIn(1, divGames)
+                    list += Goal("Win $cw division games", GoalKind.CONF_WINS, cw,
+                        note = "Projection: %.1f of $divGames".format(proj.divWins))
                 }
             }
         }
@@ -91,7 +91,7 @@ object Goals {
 
     /** "Beat our rival": every fan base has the one game that matters most. */
     private fun rivalGoal(c: Career, lvl: JobLevel): Goal? {
-        // Coordinators answer to the head coach, who cares about wins and the unit; the rivalry goal is the AD's.
+        // Coordinators answer to the head coach, who cares about wins and the unit; the rivalry goal is the GM's.
         if (c.role != Role.HC) return null
         val rivals = c.schedule.filter { it.involves(c.userTeamId) && !Postseason.isPostseasonGame(c, it) && it.rivalry.isNotEmpty() }
         val g = rivals.maxByOrNull { c.ts(it.opponentOf(c.userTeamId))?.prestige ?: 0 } ?: return null
@@ -99,7 +99,7 @@ object Goals {
         val chance = Analysis.winChance(c, g)
         // A rebuilding job doesn't demand an upset of a far better rival.
         if (lvl == JobLevel.BUILDING && chance < 0.35) return null
-        return Goal("Beat ${c.info(opp).school}", GoalKind.BEAT_RIVAL, 1, opponentId = opp,
+        return Goal("Beat ${c.info(opp).club}", GoalKind.BEAT_RIVAL, 1, opponentId = opp,
             note = "${g.rivalry}: ${(chance * 100).roundToInt()}% preseason win chance")
     }
 
@@ -113,7 +113,7 @@ object Goals {
                 GoalKind.POINTS_AGAINST_PER_GAME -> t.pointsAgainst.toDouble() / games <= g.target
                 GoalKind.BOWL_ELIGIBLE -> t.wins >= 6
                 GoalKind.MAKE_PLAYOFF -> c.userTeamId in c.playoffSeeds
-                GoalKind.CONF_WINS -> t.confWins >= g.target
+                GoalKind.CONF_WINS -> t.divWins >= g.target
                 GoalKind.BEAT_RIVAL -> rivalResult(c, g) == true
             }
         }
@@ -136,14 +136,14 @@ object Goals {
             GoalKind.POINTS_AGAINST_PER_GAME -> "%.1f per game".format(t.pointsAgainst.toDouble() / games)
             GoalKind.BOWL_ELIGIBLE -> "${t.wins} of 6 wins"
             GoalKind.MAKE_PLAYOFF -> if (t.rank in 1..12) "Ranked No. ${t.rank}" else "Outside the top 12"
-            GoalKind.CONF_WINS -> "${t.confWins} of ${g.target} conference wins"
+            GoalKind.CONF_WINS -> "${t.divWins} of ${g.target} division wins"
             GoalKind.BEAT_RIVAL -> when (rivalResult(c, g)) { true -> "Won"; false -> "Lost"; null -> "Not played yet" }
         }
     }
 
     /**
      * Seasons in a row the user has held this job before the current one (0 = first season here).
-     * New coaches get a honeymoon year: real schools almost never fire a coach after one season.
+     * New coaches get a honeymoon year: real clubs almost never fire a coach after one season.
      */
     fun seasonsInJob(c: Career): Int =
         c.history.filter { it.season < c.season }.sortedByDescending { it.season }

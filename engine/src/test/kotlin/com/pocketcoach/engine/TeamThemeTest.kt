@@ -24,18 +24,18 @@ class TeamThemeTest {
     }
 
     @Test
-    fun everySchoolGetsReadableColors() {
+    fun everyClubGetsReadableColors() {
         pack.teams.forEach { check(it.id, TeamTheme.of(it)) }
         MenuLook.entries.forEach { check(it.name, it.colors) }
     }
 
     @Test
-    fun schoolColorsAreUsedWhereTheyRead() {
+    fun clubColorsAreUsedWhereTheyRead() {
         fun t(id: String) = TeamTheme.of(pack.teams.first { it.id == id })
         // Navy carries white text: navy bar, maize accent.
         assertEquals(TeamTheme.parse(pack.teams.first { it.id == "michigan" }.primaryColor), t("michigan").bar)
         assertEquals(TeamTheme.parse(pack.teams.first { it.id == "michigan" }.secondaryColor), t("michigan").accent)
-        // A pale gold can't carry white text, so the bar takes the other school color.
+        // A pale gold can't carry white text, so the bar takes the other club color.
         assertEquals(TeamTheme.parse(pack.teams.first { it.id == "purdue" }.secondaryColor), t("purdue").bar)
         // A bad color in the data falls back to the menu look instead of crashing.
         assertEquals(TeamTheme.DEFAULT_MENU.colors, TeamTheme.of("oops", "#FFFFFF"))

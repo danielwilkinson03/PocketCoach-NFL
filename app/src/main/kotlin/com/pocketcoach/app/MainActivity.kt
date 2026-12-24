@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 // While a simulation runs nothing reads the career (it is being changed on another thread): keep the colors.
                 if (!busy) AppTheme.use(themeFor(vm, vm.screen))
                 Box(Modifier.fillMaxSize().background(if (game) Pc.NavyDark else Fo.NavyDark)) {
-                    // The status bar area takes the top bar's color, so the school's header runs to the top edge.
+                    // The status bar area takes the top bar's color, so the club's header runs to the top edge.
                     if (!game) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(Fo.Bar))
                     Box(Modifier.fillMaxSize().safeDrawingPadding().background(if (game) Pc.Navy else Fo.Navy)) {
                         App(vm)
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Menus outside a career (title, new career, exhibitions, historic moments, the clinic from the title)
- * wear the menu look; everything inside a career wears the coached school's colors.
+ * wear the menu look; everything inside a career wears the coached club's colors.
  */
 fun themeFor(vm: AppViewModel, s: Screen): ThemeColors {
     val menu = when (s) {
@@ -111,7 +111,7 @@ fun themeFor(vm: AppViewModel, s: Screen): ThemeColors {
         is Screen.ClinicDrill -> s.back == Screen.Title || s.back == Screen.Clinic(Screen.Title)
         else -> false
     }
-    // A retired coach's yearbook wears the colors of the last school he coached.
+    // A retired coach's yearbook wears the colors of the last club he coached.
     if (s is Screen.Yearbook) vm.openYearbook?.let { return TeamTheme.of(it.info(it.finalTeamId)) }
     val team = vm.career?.userTeam
     return if (menu || team == null) TeamTheme.DEFAULT_MENU.colors else TeamTheme.of(team)
@@ -172,7 +172,7 @@ fun App(vm: AppViewModel) {
         is Screen.ClinicDrill -> s.back
         Screen.Facilities -> vm.career?.let { com.pocketcoach.app.ui.facilitiesBack(it) }
         is Screen.Positions -> if (s.playerId != null) Screen.Positions() else Screen.Offseason
-        Screen.AthleticDirector -> vm.career?.let { com.pocketcoach.app.ui.adBack(it) }
+        Screen.GeneralManager -> vm.career?.let { com.pocketcoach.app.ui.adBack(it) }
         Screen.FutureSchedule -> vm.career?.let { com.pocketcoach.app.ui.futureScheduleBack(it) }
         Screen.Rulebook -> vm.career?.let { com.pocketcoach.app.ui.rulebookBack(it) }
         is Screen.News -> s.back
@@ -183,7 +183,7 @@ fun App(vm: AppViewModel) {
         is Screen.RivalryWeek -> s.back
         Screen.Press, Screen.Storylines -> Screen.Hub()
         Screen.Legacy -> Screen.Hub(HubTab.CAREER)
-        Screen.Conferences -> Screen.Hub(HubTab.CAREER)
+        Screen.Divisions -> Screen.Hub(HubTab.CAREER)
         Screen.RivalCoaches -> Screen.Hub(HubTab.CAREER)
         is Screen.RivalCoach -> s.back
         Screen.CoachProfile -> Screen.Hub(HubTab.CAREER)
@@ -199,7 +199,7 @@ fun App(vm: AppViewModel) {
         else -> null
     }
     if (parent != null) BackHandler { vm.go(parent) }
-    // Every screen but the game itself uses the Front Office look, in the coached school's colors (see themeFor).
+    // Every screen but the game itself uses the Front Office look, in the coached club's colors (see themeFor).
     CompositionLocalProvider(LocalStudio provides (s != Screen.Game), LocalAccent provides Fo.Accent) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             Screens(vm, s)
@@ -250,7 +250,7 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         is Screen.ClinicDrill -> com.pocketcoach.app.ui.ClinicDrillScreen(vm, s.kind, s.back)
         Screen.Facilities -> com.pocketcoach.app.ui.FacilitiesScreen(vm)
         is Screen.Positions -> com.pocketcoach.app.ui.PositionChangesScreen(vm, s.playerId)
-        Screen.AthleticDirector -> com.pocketcoach.app.ui.AthleticDirectorScreen(vm)
+        Screen.GeneralManager -> com.pocketcoach.app.ui.GeneralManagerScreen(vm)
         Screen.FutureSchedule -> com.pocketcoach.app.ui.FutureScheduleScreen(vm)
         Screen.Rulebook -> com.pocketcoach.app.ui.RulebookScreen(vm)
         is Screen.News -> com.pocketcoach.app.ui.NewsScreen(vm, s.back)
@@ -262,7 +262,7 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         Screen.Storylines -> com.pocketcoach.app.ui.StorylinesScreen(vm)
         is Screen.RivalryWeek -> com.pocketcoach.app.ui.RivalryWeekScreen(vm, s.back)
         Screen.Legacy -> com.pocketcoach.app.ui.LegacyScreen(vm)
-        Screen.Conferences -> com.pocketcoach.app.ui.ConferencesScreen(vm)
+        Screen.Divisions -> com.pocketcoach.app.ui.DivisionsScreen(vm)
         Screen.RivalCoaches -> com.pocketcoach.app.ui.RivalCoachesScreen(vm)
         is Screen.RivalCoach -> com.pocketcoach.app.ui.RivalCoachScreen(vm, s.id, s.back)
         Screen.CoachProfile -> com.pocketcoach.app.ui.CoachProfileScreen(vm)

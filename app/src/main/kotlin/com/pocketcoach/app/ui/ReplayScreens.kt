@@ -82,7 +82,7 @@ fun replayItemOf(r: PlayRecord, sim: GameSim, clip: (() -> Clip)?, clipId: Long)
     val def = sim.team(r.offense.other()).info
     return ReplayItem(
         a, r.ballOn, off, def, sim.setup.home.info, r.offense == TeamSide.HOME,
-        title = if (r.highlightScore >= 30) Clip.headline(r, off.school, def.school) else "${off.abbr} ball",
+        title = if (r.highlightScore >= 30) Clip.headline(r, off.club, def.club) else "${off.abbr} ball",
         detail = "${r.period} ${GameSim.fmtClock(r.clock)} · ${r.situation}",
         text = r.text, clip = clip, clipId = clipId,
         offKit = sim.kit(r.offense), defKit = sim.kit(r.offense.other()),
@@ -207,7 +207,7 @@ private fun WinChart(sim: GameSim, onReplay: (PlayRecord) -> Unit) {
     PcCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${mine.school.uppercase()} WIN CHANCE", style = PcType.label)
+                Text("${mine.club.uppercase()} WIN CHANCE", style = PcType.label)
                 Text(if (sim.isOver) "Final" else "Pregame ${chart.first()}%", style = PcType.small.copy(color = Pc.Muted))
             }
             Text("$now%", style = PcType.headline.copy(color = Pc.Gold))
@@ -336,7 +336,7 @@ private fun BoxScore(sim: GameSim) {
         val team = sim.team(side)
         val ids = team.players.map { it.id }.toSet()
         val lines = sim.playerStats.filterKeys { it in ids }
-        SectionLabel("${team.info.school} players")
+        SectionLabel("${team.info.club} players")
         PcCard(Modifier.fillMaxWidth()) {
             val passers = lines.filter { it.value.passAtt > 0 }.entries.sortedByDescending { it.value.passAtt }
             val rushers = lines.filter { it.value.rushAtt > 0 }.entries.sortedByDescending { it.value.rushYds }.take(4)

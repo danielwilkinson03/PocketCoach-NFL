@@ -44,16 +44,16 @@ class RealignmentTest {
         while (c.offseasonStep != OffseasonStep.NONE && guard++ < 20) SeasonEngine.advanceOffseason(c)
     }
 
-    /** No school plays twice in a week, nobody plays itself, and league games are between league members. */
+    /** No club plays twice in a week, nobody plays itself, and league games are between league members. */
     private fun assertScheduleSound(c: Career, games: List<ScheduledGame>) {
         for (t in c.teams) {
             val mine = games.filter { it.involves(t.id) }
             val weeks = mine.map { it.week }
             assertEquals(weeks.size, weeks.toSet().size, "${t.id} plays once a week in ${c.season}: ${mine.map { "${it.week}:${it.homeId}-${it.awayId}" }}")
-            assertTrue(mine.count { it.label.isEmpty() } in 11..13, "${t.id} plays a full season in ${c.season}: ${mine.map { "${it.week}:${it.homeId}-${it.awayId}${if (it.conference) "*" else ""}" }} ${Realignment.done(c).map { "${it.teamId} ${it.from}->${it.to} ${it.season}" }}")
+            assertTrue(mine.count { it.label.isEmpty() } in 11..13, "${t.id} plays a full season in ${c.season}: ${mine.map { "${it.week}:${it.homeId}-${it.awayId}${if (it.division) "*" else ""}" }} ${Realignment.done(c).map { "${it.teamId} ${it.from}->${it.to} ${it.season}" }}")
         }
-        for (g in games.filter { it.conference }) {
-            assertEquals(c.info(g.homeId).conference, c.info(g.awayId).conference, "league game ${g.homeId}-${g.awayId} in ${c.season}")
+        for (g in games.filter { it.division }) {
+            assertEquals(c.info(g.homeId).division, c.info(g.awayId).division, "league game ${g.homeId}-${g.awayId} in ${c.season}")
         }
         assertTrue(games.none { it.homeId == it.awayId })
     }
@@ -66,16 +66,16 @@ class RealignmentTest {
         assertEquals("American", jmu.to)
         assertEquals(2027, jmu.season)
         assertTrue(jmu.real)
-        assertEquals("Sun Belt", c.userTeam.conference)
+        assertEquals("Sun Belt", c.userTeam.division)
         playSeasonAndOffseason(c)
         assertEquals(2027, c.season)
-        assertEquals("American", c.userTeam.conference)
+        assertEquals("American", c.userTeam.division)
         assertEquals(MoveStatus.DONE, jmu.status)
         assertTrue(c.desk.stories.any { it.headline.contains("officially in the American") })
         assertScheduleSound(c, c.schedule)
-        val league = c.schedule.filter { it.involves("james-madison") && it.conference }
+        val league = c.schedule.filter { it.involves("james-madison") && it.division }
         assertEquals(8, league.size, "a full American slate: ${league.map { it.opponentOf("james-madison") }}")
-        assertTrue(league.all { c.info(it.opponentOf("james-madison")).conference == "American" })
+        assertTrue(league.all { c.info(it.opponentOf("james-madison")).division == "American" })
         // The Sun Belt's divisions close the gap James Madison left.
         val divs = TieBreakers.rules(c, "Sun Belt").divisions
         assertTrue(divs.values.none { "james-madison" in it })
@@ -88,8 +88,8 @@ class RealignmentTest {
         // And the season plays through to a champion in both leagues.
         var guard = 0
         while (c.phase != SeasonPhase.REVIEW && guard++ < 60) playWeek(c)
-        assertTrue(c.teams.any { it.confChampion && c.info(it.id).conference == "Sun Belt" })
-        assertTrue(c.teams.any { it.confChampion && c.info(it.id).conference == "American" })
+        assertTrue(c.teams.any { it.divChampion && c.info(it.id).division == "Sun Belt" })
+        assertTrue(c.teams.any { it.divChampion && c.info(it.id).division == "American" })
     }
 
     @Test
@@ -98,7 +98,7 @@ class RealignmentTest {
         val jmu = Realignment.pending(c).first { it.teamId == "james-madison" }
         Realignment.setVeto(c, jmu, true)
         playSeasonAndOffseason(c)
-        assertEquals("Sun Belt", c.info("james-madison").conference)
+        assertEquals("Sun Belt", c.info("james-madison").division)
         assertEquals(MoveStatus.VETOED, jmu.status)
         assertEquals(1, Realignment.state(c).moves.count { it.teamId == "james-madison" }, "the real move is not added again")
     }
@@ -110,7 +110,7 @@ class RealignmentTest {
         c.season = 2028
         assertTrue(Realignment.announce(c).isEmpty())
         assertTrue(Realignment.applyDue(c).isEmpty())
-        assertEquals("Sun Belt", c.info("james-madison").conference)
+        assertEquals("Sun Belt", c.info("james-madison").division)
     }
 
     /** Thirty years of realignment: leagues stay a sensible size, moves follow the money and schedules stay playable. */
@@ -135,18 +135,18 @@ class RealignmentTest {
             totalMoves += done.size
             powerJoins += done.count { it.to in Postseason.POWER4 }
             for (m in done) assertTrue(Realignment.payout(m.to) >= Realignment.payout(m.from, m.teamId), "moves follow the money: ${m.teamId} ${m.from} -> ${m.to}")
-            for (league in Realignment.pack.conferences) {
-                val size = c.teamInfo.count { it.conference == league.conference }
-                assertTrue(size <= league.maxSize, "${league.conference} has $size schools")
-                assertTrue(size >= 8, "${league.conference} keeps at least 8 schools: $size")
+            for (league in Realignment.pack.divisions) {
+                val size = c.teamInfo.count { it.division == league.division }
+                assertTrue(size <= league.maxSize, "${league.division} has $size clubs")
+                assertTrue(size >= 8, "${league.division} keeps at least 8 clubs: $size")
             }
-            assertEquals("Independent", c.info("notre-dame").conference)
-            assertEquals("American", c.info("navy").conference)
+            assertEquals("Independent", c.info("notre-dame").division)
+            assertEquals("American", c.info("navy").division)
         }
-        // Real life: a few schools move every year. Over 30 years expect a steady trickle, not chaos.
+        // Real life: a few clubs move every year. Over 30 years expect a steady trickle, not chaos.
         val perYear = totalMoves / 90.0
         assertTrue(perYear in 0.4..4.0, "moves per year: $perYear")
-        assertTrue(powerJoins in 1..36, "a few schools reach the Power 4 over 90 seasons: $powerJoins")
+        assertTrue(powerJoins in 1..36, "a few clubs reach the Power 4 over 90 seasons: $powerJoins")
     }
 
     @Test
@@ -162,7 +162,7 @@ class RealignmentTest {
         assertTrue(Realignment.done(c).isEmpty())
         // The real James Madison move is scheduled for a season after this save's.
         val jmu = Realignment.pending(c).firstOrNull { it.teamId == "james-madison" }
-        if (c.info("james-madison").conference == "Sun Belt") assertNotNull(jmu)
+        if (c.info("james-madison").division == "Sun Belt") assertNotNull(jmu)
         val again = SaveCodec.decode(SaveCodec.encode(c))
         assertEquals(Realignment.state(c).moves.size, again.realignment.moves.size)
     }

@@ -277,8 +277,8 @@ object WeekPlanner {
 
     fun bestLineup(c: Career) {
         val best = TeamFactory.bestDepth(c.roster).mapValues { it.value.toMutableList() }.toMutableMap()
-        // Spring game battle winners keep the job they won.
-        SpringGame.honorBattles(c, best)
+        // Preseason scrimmage battle winners keep the job they won.
+        CampGame.honorBattles(c, best)
         for ((pos, ids) in best) {
             if (controlsPosition(c.role, pos) || !c.prep.depthSet) c.depth[pos] = ids.toMutableList()
         }
@@ -410,7 +410,7 @@ object WeekPlanner {
         val upset = c.roster.filter { it.morale == Morale.UPSET }.maxByOrNull { it.overall }
         // A captain calls the meeting when there is one; otherwise a senior.
         val captain = Captains.captains(c).randomOrNull(rng)
-        val senior = captain ?: c.roster.filter { it.year == com.pocketcoach.engine.model.ClassYear.SR }.randomOrNull(rng)
+        val senior = captain ?: c.roster.filter { it.year == com.pocketcoach.engine.model.Stage.VETERAN }.randomOrNull(rng)
         val wr = c.roster.filter { it.position == Position.WR }.sortedByDescending { it.overall }
         val options = mutableListOf<ChemistryEvent>()
         if (upset != null) options += ChemistryEvent(

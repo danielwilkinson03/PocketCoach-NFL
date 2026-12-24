@@ -72,6 +72,6 @@ class ClinicTest {
                 if (k == DrillKind.DISGUISE && rep.disguised) disguised++
             }
         }
-        assertTrue(disguised in 15..50, "disguise school should be roughly half fakes, was $disguised/60")
+        assertTrue(disguised in 15..50, "disguise club should be roughly half fakes, was $disguised/60")
     }
 }

@@ -101,11 +101,11 @@ class HomeWidgetProvider : AppWidgetProvider() {
             } else emptyMap()
 
             val v = RemoteViews(ctx.packageName, R.layout.widget_home)
-            val school = setup.schoolColors && career != null
-            val bar = if (school) 0xFF000000.toInt() or career!!.bar else Color.BLACK
-            val accent = if (school) 0xFF000000.toInt() or career!!.accent else GOLD
+            val club = setup.clubColors && career != null
+            val bar = if (club) 0xFF000000.toInt() or career!!.bar else Color.BLACK
+            val accent = if (club) 0xFF000000.toInt() or career!!.accent else GOLD
             v.setInt(R.id.w_header, "setBackgroundColor", bar)
-            if (school) {
+            if (club) {
                 v.setImageViewResource(R.id.w_stripe, R.drawable.widget_flat_stripe)
                 v.setInt(R.id.w_stripe, "setColorFilter", accent)
             } else {
@@ -113,7 +113,7 @@ class HomeWidgetProvider : AppWidgetProvider() {
             }
             when {
                 career != null -> {
-                    v.setTextViewText(R.id.w_title, "${career.school} ${career.nickname}".uppercase())
+                    v.setTextViewText(R.id.w_title, "${career.club} ${career.nickname}".uppercase())
                     v.setTextViewText(R.id.w_sub, "${career.role} · ${career.season}")
                 }
                 else -> {
@@ -121,8 +121,8 @@ class HomeWidgetProvider : AppWidgetProvider() {
                     v.setTextViewText(R.id.w_sub, if (needsCareer) "Slot $slot empty" else "")
                 }
             }
-            // On a school's own bar the subtitle stays white; on black it wears the gold.
-            v.setTextColor(R.id.w_sub, if (school) Color.WHITE else GOLD)
+            // On a club's own bar the subtitle stays white; on black it wears the gold.
+            v.setTextColor(R.id.w_sub, if (club) Color.WHITE else GOLD)
 
             val lines: List<WidgetLine> = setup.stats.mapNotNull { s ->
                 if (s.career) career?.lines?.get(s.name) else standalone[s.name]

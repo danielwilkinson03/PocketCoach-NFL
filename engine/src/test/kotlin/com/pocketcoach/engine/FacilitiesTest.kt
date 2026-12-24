@@ -75,13 +75,13 @@ class FacilitiesTest {
     }
 
     @Test
-    fun coordinatorsCantSpendButTheAthleticDirectorDoes() {
+    fun coordinatorsCantSpendButTheGeneralManagerDoes() {
         val c = career("mississippi-state", Role.OC)
         assertNotNull(Facilities.canStart(c, FacilityArea.WEIGHT_ROOM, ProjectKind.UPGRADE))
         assertNotNull(Facilities.canCampaign(c))
         Facilities.state(c).fundK = 200_000
         finishSeason(c); SeasonEngine.runOffseason(c, null)
-        assertTrue(c.news.any { it.startsWith("The athletic director approved") }, "AD spent the fund")
+        assertTrue(c.news.any { it.startsWith("The general manager approved") }, "GM spent the fund")
     }
 
     @Test

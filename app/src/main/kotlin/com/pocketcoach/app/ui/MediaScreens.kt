@@ -102,7 +102,7 @@ fun PressCard(vm: AppViewModel, c: Career) {
     val press = c.media.press ?: return
     val left = press.questions.count { it.answered == null }
     PcCard(Modifier.fillMaxWidth().padding(top = 6.dp), highlight = true, onClick = { vm.go(Screen.Press) }) {
-        Text("PRESS CONFERENCE", style = FoType.title)
+        Text("PRESS DIVISION", style = FoType.title)
         Text(press.title, style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("$left question${if (left == 1) "" else "s"} waiting · tap to step up to the podium", style = FoType.small.copy(color = Fo.Gold))
     }

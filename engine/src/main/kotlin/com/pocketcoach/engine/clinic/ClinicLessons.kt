@@ -21,7 +21,7 @@ import com.pocketcoach.engine.clinic.ClinicVisual.Table
  * new, never-reused id. Keep pages short (2 to 4 sentences each, plain English) and end with one or two
  * quiz questions. Players who already finished the clinic see the new lesson tagged NEW.
  *
- * Most ids use underscores, but some older ones use hyphens ("non-conference-scheduling",
+ * Most ids use underscores, but some older ones use hyphens ("non-division-scheduling",
  * "press-storylines"). Never rename them (or any id): finished lessons are saved by id. Retired ids, never
  * reuse: "the-booth" (PA announcer and radio call, removed December 2026).
  */
@@ -34,7 +34,7 @@ object ClinicLessons {
             welcome, savesSettings, gameDay, callingPlays, atTheLine, personnel, formations, clockManagement, hardCount, callSheet, gameSubs, gameRotation, weather, replayChallenges, createPlay, replayAndStats,
             safeties, tells, disguises, beatingLooks, trickPlays, selfScout,
             callingDefense, bigDecisions, specialTeams, halftimeLockerRoom, otherSideline, reportCard, quickPlay, historicMoments,
-            week, captains, filmRoom, injuries, matchups, mentors, filmGrades, newsDesk, shortcuts, rivalries, rivalryWeek, bigGames, uniforms, titleRace, committee, recruiting, recruitingTrail, jucoInternational, earlyEnrollees, nilPortal, positionChanges, signingDay, boosters, revenueSharing, programsRiseAndFall, facilities, tickets, summerConditioning, nonConference, media, fanPulse, discipline, athleticDirector, career, contracts, interviews, coachingTree, rivalCoaches, springGame, bowlSeason, rulesCommittee, realignment, eligibility, positionCoaches, nflDraft, honors, yearbook, coachProfile, retirement,
+            week, captains, filmRoom, injuries, matchups, mentors, filmGrades, newsDesk, shortcuts, rivalries, rivalryWeek, bigGames, uniforms, titleRace, committee, recruiting, recruitingTrail, jucoInternational, earlyEnrollees, nilPortal, positionChanges, signingDay, boosters, revenueSharing, programsRiseAndFall, facilities, tickets, summerConditioning, nonDivision, media, fanPulse, discipline, athleticDirector, career, contracts, interviews, coachingTree, rivalCoaches, springGame, bowlSeason, rulesCommittee, realignment, eligibility, positionCoaches, nflDraft, honors, yearbook, coachProfile, retirement,
         )
     }
 
@@ -56,7 +56,7 @@ object ClinicLessons {
                 listOf(
                     "You coach a real college team as the offensive coordinator (OC), defensive coordinator (DC) or head coach (HC).",
                     "The OC calls the offense, the DC calls the defense, and the head coach runs everything: both sides, 4th downs, the staff and the whole recruiting board.",
-                    "Career mode starts you as a coordinator at a small school. Pick any job lets you start anywhere.",
+                    "Career mode starts you as a coordinator at a small club. Pick any job lets you start anywhere.",
                 ),
                 Table(listOf(
                     "OC" to "Calls offense. Judged on points and offense ranking.",
@@ -68,7 +68,7 @@ object ClinicLessons {
                 "The season loop",
                 listOf(
                     "Each week you prepare on the Week screen (practice, game plan, depth chart, locker room), then play the game.",
-                    "After the season come job offers, the transfer portal, Signing Day and spring practice, then a new season.",
+                    "After the season come job offers, the transfer portal, Signing Day and training camp, then a new season.",
                     "Every tile has a \"Let staff handle it\" button, so you can spend your time on the parts you enjoy.",
                     "Your first career starts a short first-week tour: one tip on each screen as you reach it, through your first drive. Skip it any time, or replay it from the top of the clinic.",
                 ),
@@ -132,23 +132,23 @@ object ClinicLessons {
                 ),
             ),
             ClinicPage(
-                "Your school's colors and the app icon",
+                "Your club's colors and the app icon",
                 listOf(
-                    "Once you take a job, every screen away from the field wears your school's colors: the top bar, the stripe under it, buttons, tabs and charts. Change schools and the colors follow you.",
-                    "Some school colors are too pale or too dark to read on screen, so the game swaps them around: a pale gold goes on buttons and charts while the darker school color takes the top bar, and a deep crimson is brightened for text.",
+                    "Once you take a job, every screen away from the field wears your club's colors: the top bar, the stripe under it, buttons, tabs and charts. Change clubs and the colors follow you.",
+                    "Some club colors are too pale or too dark to read on screen, so the game swaps them around: a pale gold goes on buttons and charts while the darker club color takes the top bar, and a deep crimson is brightened for text.",
                     "Menus outside a career, like the title screen and exhibitions, use the game's own black and metallic gold.",
-                    "Under \"App icon\" on the title screen or the Career tab, pick any school and the coach-headset icon on your home screen takes its colors. Your phone can take a few seconds to show it, and some home screens move the shortcut when it changes.",
+                    "Under \"App icon\" on the title screen or the Career tab, pick any club and the coach-headset icon on your home screen takes its colors. Your phone can take a few seconds to show it, and some home screens move the shortcut when it changes.",
                 ),
             ),
             ClinicPage(
                 "The home screen widget",
                 listOf(
                     "Put a PocketCoach card on your phone's home screen: \"Home screen widget\" on the title screen or the Career tab has an Add to home screen button. Or touch and hold an empty spot on the home screen, tap Widgets, and drag PocketCoach CFB out.",
-                    "When you place it, pick which career save it follows (or \"Last played\"), up to five lines in the order you tap them, and the look: black and metallic gold, or your school's colors.",
+                    "When you place it, pick which career save it follows (or \"Last played\"), up to five lines in the order you tap them, and the look: black and metallic gold, or your club's colors.",
                     "To change it later, touch and hold the widget and tap the pencil (or Customize). Stretch it taller and it has more room for its lines. Tap it to open the game.",
                 ),
                 Table(listOf(
-                    "Season and career" to "Record and ranking, next game, last result, conference place, career record",
+                    "Season and career" to "Record and ranking, next game, last result, division place, career record",
                     "Program" to "Trophy case, job security, top player, recruiting class",
                     "Historic Moments" to "Today's Daily Moment, your daily streak, moments won, scenarios beaten",
                 )),
@@ -156,9 +156,9 @@ object ClinicLessons {
         ),
         quiz = listOf(
             ClinicQuestion(
-                "Your school's main color is a pale gold. Where does it show up?",
+                "Your club's main color is a pale gold. Where does it show up?",
                 listOf("Behind the white text in the top bar", "On buttons, tabs and charts", "Nowhere, pale colors are dropped"), 1,
-                "White text can't be read on pale gold, so the darker school color takes the top bar and the gold marks buttons, tabs and charts.",
+                "White text can't be read on pale gold, so the darker club color takes the top bar and the gold marks buttons, tabs and charts.",
             ),
             ClinicQuestion(
                 "In colorblind mode, how do you spot a hook zone in the play art?",
@@ -1370,7 +1370,7 @@ object ClinicLessons {
                 "4th downs",
                 listOf(
                     "Computer head coaches weigh what each choice is worth in points: the distance, the field position, their kicker and how their offense matches up with your defense.",
-                    "Like real coaches they are a bit more careful than the math says, most of all deep in their own end. Every school's coach has his own style, so some gamble far more than others.",
+                    "Like real coaches they are a bit more careful than the math says, most of all deep in their own end. Every club's coach has his own style, so some gamble far more than others.",
                     "Late in the game the scoreboard takes over: a team that's behind with little time stops punting, a team that's ahead plays it safe and takes points that make it a two-score game.",
                 ),
             ),
@@ -1894,7 +1894,7 @@ object ClinicLessons {
             ClinicPage(
                 "Motives",
                 listOf(
-                    "Every prospect cares about 2 or 3 things, like playing time, distance from home, NIL money or winning. Your school has a grade on each.",
+                    "Every prospect cares about 2 or 3 things, like playing time, distance from home, NIL money or winning. Your club has a grade on each.",
                     "Effort on a recruit counts for more when your grades match what he cares about.",
                 ),
             ),
@@ -1909,7 +1909,7 @@ object ClinicLessons {
                 "Recommended recruits",
                 listOf(
                     "The Recommended tab on the Recruiting screen lists open recruits you can realistically land, best first, so you don't waste hours on kids who were never coming.",
-                    "It weighs your pipelines and feeder schools in his state, how far he lives from campus, whether his star level fits your program, your grades on what he wants, who else is after him and who leads, whether you can afford his ask, and how many players you'll have at his position next season.",
+                    "It weighs your pipelines and feeder clubs in his state, how far he lives from campus, whether his star level fits your program, your grades on what he wants, who else is after him and who leads, whether you can afford his ask, and how many players you'll have at his position next season.",
                     "Each recruit gets a chance (Strong, Good, Fair or Long shot) that assumes you work him every week, plus his top reasons. Tap + Board to add him to your board.",
                 ),
             ),
@@ -1959,10 +1959,10 @@ object ClinicLessons {
             ClinicPage(
                 "Camps and pipelines",
                 listOf(
-                    "During spring practice you pick next June's summer camp: a mega camp for your region, an elite camp at one position group, or a satellite camp in another state.",
+                    "During training camp you pick next June's summer camp: a mega camp for your region, an elite camp at one position group, or a satellite camp in another state.",
                     "Campers get scouted and warm up to you, and many commit over the summer.",
-                    "Pipelines are the states your school always recruits, starting from where its real roster comes from. Effort there goes further. Every signee makes his state's pipeline stronger.",
-                    "Sign two players from one high school and it becomes a feeder school, which helps even more.",
+                    "Pipelines are the states your club always recruits, starting from where its real roster comes from. Effort there goes further. Every signee makes his state's pipeline stronger.",
+                    "Sign two players from one high school and it becomes a feeder club, which helps even more.",
                 ),
             ),
         ),
@@ -1989,7 +1989,7 @@ object ClinicLessons {
                 listOf(
                     "Every class has about 30 junior college (JUCO) prospects. Use the JUCO filter in Find prospects.",
                     "They are older and more polished than high schoolers with the same stars, so they can fill a hole right away. The catch: less room to grow, and his JUCO seasons count toward the five, so most arrive as juniors with three seasons at most.",
-                    "Every JUCO player wants playing time, and his college film means scouting starts one step in. His NIL deal runs only as long as he can play. If he signs in December, he usually enrolls in January for spring practice.",
+                    "Every JUCO player wants playing time, and his college film means scouting starts one step in. His NIL deal runs only as long as he can play. If he signs in December, he usually enrolls in January for training camp.",
                 ),
             ),
             ClinicPage(
@@ -2036,8 +2036,8 @@ object ClinicLessons {
             ClinicPage(
                 "Why it matters",
                 listOf(
-                    "Early enrollees grow about 2 overall points from winter workouts and spring practice before their first season, plus your spring practice focus if it covers their position group. Summer arrivals start at their recruit rating.",
-                    "Only early enrollees are on campus for the spring game, so a freshman who turns heads there is one of them.",
+                    "Early enrollees grow about 2 overall points from winter workouts and training camp before their first season, plus your training camp focus if it covers their position group. Summer arrivals start at their recruit rating.",
+                    "Only early enrollees are on campus for the preseason scrimmage, so a freshman who turns heads there is one of them.",
                     "Transfers from the January portal window also practice in the spring and get the spring focus growth.",
                 ),
                 Table(listOf(
@@ -2058,7 +2058,7 @@ object ClinicLessons {
         quiz = listOf(
             ClinicQuestion(
                 "A recruit signs on National Signing Day in February. When does he join the team?",
-                listOf("January, for spring practice", "The summer", "Right away"), 1,
+                listOf("January, for training camp", "The summer", "Right away"), 1,
                 "Only December signees can enroll early; February signees arrive in the summer.",
             ),
             ClinicQuestion(
@@ -2076,10 +2076,10 @@ object ClinicLessons {
             ClinicPage(
                 "NIL",
                 listOf(
-                    "Your school has a yearly NIL pool. Deals last several years, so overspending on one class leaves less for the next.",
+                    "Your club has a yearly NIL pool. Deals last several years, so overspending on one class leaves less for the next.",
                     "\"NIL left\" is what you can still promise: open offers count against it until the player commits or goes elsewhere. You can't offer or raise past it, and a recruit who flips away takes his deal with him.",
                     "Scholarships work the same way: open offers count against your 105 roster spots, so a class can't overfill.",
-                    "Rival schools bid too. You see their offers as a range, not exact numbers. Boosters can add money if you pitch them, and their wishes matter (see Keeping boosters happy).",
+                    "Rival clubs bid too. You see their offers as a range, not exact numbers. Boosters can add money if you pitch them, and their wishes matter (see Keeping boosters happy).",
                     "Breakout players may ask for a raise. Saying no makes them more likely to enter the portal.",
                 ),
             ),
@@ -2106,9 +2106,9 @@ object ClinicLessons {
             ClinicPage(
                 "Two signing days",
                 listOf(
-                    "Recruits sign on the real calendar. The early signing period opens the first Wednesday of December, the week of the conference title games. National Signing Day is the first Wednesday of February.",
+                    "Recruits sign on the real calendar. The early signing period opens the first Wednesday of December, the week of the division title games. National Signing Day is the first Wednesday of February.",
                     "Most of a class signs in December. Commits sign that morning. Top recruits with a clear favorite announce live. Anyone still torn waits until February.",
-                    "In February everyone left picks a school. Use the last push on the Signing Day screen (calls and visits) before you start the show.",
+                    "In February everyone left picks a club. Use the last push on the Signing Day screen (calls and visits) before you start the show.",
                 ),
                 Table(listOf(
                     "Signed" to "A commit's paperwork comes in. He's yours.",
@@ -2135,29 +2135,29 @@ object ClinicLessons {
             ClinicQuestion(
                 "When does the early signing period open?",
                 listOf("First Wednesday of December", "The day after the bowl games", "First Wednesday of February"), 0,
-                "It opens the first Wednesday of December, the week of the conference title games. February's day is for everyone left.",
+                "It opens the first Wednesday of December, the week of the division title games. February's day is for everyone left.",
             ),
         ),
     )
 
     private val programsRiseAndFall = ClinicLesson(
         id = "programs_rise_fall", chapter = ClinicChapter.PROGRAM, title = "How other programs rise and fall",
-        summary = "Every school builds its roster from real classes and transfers.",
+        summary = "Every club builds its roster from real classes and transfers.",
         pages = listOf(
             ClinicPage(
                 "Real rosters everywhere",
                 listOf(
-                    "Every other school keeps its actual players from year to year. Seniors graduate, stars leave early for the NFL, and backups transfer out.",
-                    "The recruits you battle for don't vanish when they pick someone else: on Signing Day they join that school, and you'll face them for the next four years.",
+                    "Every other club keeps its actual players from year to year. Seniors graduate, stars leave early for the NFL, and backups transfer out.",
+                    "The recruits you battle for don't vanish when they pick someone else: on Signing Day they join that club, and you'll face them for the next four years.",
                     "Transfers in the portal come off real rosters too. Wherever they sign is where they play next season.",
                 ),
             ),
             ClinicPage(
                 "Dynasties and slides",
                 listOf(
-                    "A school recruits on its prestige, how good the team is now, its brand, how it has finished lately, its head coach and its NIL money.",
+                    "A club recruits on its prestige, how good the team is now, its brand, how it has finished lately, its head coach and its NIL money.",
                     "Winning brings better classes, which bring more winning. That's how dynasties form.",
-                    "Elite programs have blue-chip backups waiting, so when their stars leave early for the NFL the next man up is nearly as good. A small school's backups are a big step down.",
+                    "Elite programs have blue-chip backups waiting, so when their stars leave early for the NFL the next man up is nearly as good. A small club's backups are a big step down.",
                     "Programs fall too: great coaches retire or get hired away, a bad hire gets fired after a few rough years, and a slipping team recruits worse until it turns things around.",
                     "Watch the national top classes after Signing Day to see who is loading up for the years ahead.",
                 ),
@@ -2167,20 +2167,20 @@ object ClinicLessons {
             ClinicQuestion(
                 "A 5-star you recruited signs with your rival. What happens?",
                 listOf("He disappears from the game", "He joins your rival's roster next season", "He enters the NFL draft"), 1,
-                "Every school's signees join its roster, so you'll see him across the field.",
+                "Every club's signees join its roster, so you'll see him across the field.",
             ),
         ),
     )
 
     private val revenueSharing = ClinicLesson(
         id = "revenue_sharing", chapter = ClinicChapter.PROGRAM, title = "Revenue sharing",
-        summary = "Paying your players from the school's own budget.",
+        summary = "Paying your players from the club's own budget.",
         pages = listOf(
             ClinicPage(
-                "The school pays players now",
+                "The club pays players now",
                 listOf(
-                    "Since July 2025 schools can pay their athletes directly. Each school's yearly pool is capped (about \$20.5 million in 2025-26, up 4% a year), and most give about 75% of it to football.",
-                    "Big power-conference programs spend close to the cap. Smaller schools spend what they can afford, sometimes a fifth of it. Service academies don't pay their players at all.",
+                    "Since July 2025 clubs can pay their athletes directly. Each club's yearly pool is capped (about \$20.5 million in 2025-26, up 4% a year), and most give about 75% of it to football.",
+                    "Big power-division programs spend close to the cap. Smaller clubs spend what they can afford, sometimes a fifth of it. Service academies don't pay their players at all.",
                     "Open Recruiting, then Pay, to see your budget and how it's split across your roster.",
                 ),
                 Table(listOf(
@@ -2198,11 +2198,11 @@ object ClinicLessons {
                 ),
             ),
             ClinicPage(
-                "Offers: school pay plus NIL",
+                "Offers: club pay plus NIL",
                 listOf(
-                    "Every offer now has two parts: school pay (revenue share) and booster NIL. Recruits and transfers compare the total with what rivals offer.",
-                    "Booster deals go through the NIL Go clearinghouse, which only clears pay inside a fair range for the player. If your NIL is too high, put the rest in school pay.",
-                    "Rich schools bid more. When you can't match the money, win with playing time, winning and relationships.",
+                    "Every offer now has two parts: club pay (revenue share) and booster NIL. Recruits and transfers compare the total with what rivals offer.",
+                    "Booster deals go through the NIL Go clearinghouse, which only clears pay inside a fair range for the player. If your NIL is too high, put the rest in club pay.",
+                    "Rich clubs bid more. When you can't match the money, win with playing time, winning and relationships.",
                 ),
             ),
         ),
@@ -2214,8 +2214,8 @@ object ClinicLessons {
             ),
             ClinicQuestion(
                 "NIL Go won't clear your booster offer. What can you do?",
-                listOf("Move the extra money into school pay", "Nothing, the recruit is gone", "Offer him more booster NIL"), 0,
-                "School pay isn't checked by NIL Go, as long as it fits under your budget.",
+                listOf("Move the extra money into club pay", "Nothing, the recruit is gone", "Offer him more booster NIL"), 0,
+                "Club pay isn't checked by NIL Go, as long as it fits under your budget.",
             ),
         ),
     )
@@ -2228,12 +2228,12 @@ object ClinicLessons {
                 "Wishes",
                 listOf(
                     "Boosters fund your NIL collective. Pitch one (5 recruiting hours on the NIL screen) and he gives every year after that, as long as he stays happy.",
-                    "Each season every booster names one wish, sized to the job: a rebuilding school's donors want a bowl trip, a blue blood's want a conference title or five-star recruits.",
+                    "Each season every booster names one wish, sized to the job: a rebuilding club's donors want a bowl trip, a blue blood's want a division title or five-star recruits.",
                     "A wish is decided as soon as it can be: a rivalry game on the day it's played, a win total when you reach it or the season ends, a recruiting wish when your class signs.",
                 ),
                 Table(listOf(
                     "Wish met" to "One-time bonus to the NIL pool, a bigger yearly gift, hot seat cools a little",
-                    "Wish missed" to "Smaller gift and a call to the athletic director (hot seat up)",
+                    "Wish missed" to "Smaller gift and a call to the general manager (hot seat up)",
                     "Missed while angry" to "He pulls his money; winning him back takes 10 hours",
                 )),
             ),
@@ -2262,7 +2262,7 @@ object ClinicLessons {
             ClinicPage(
                 "The news section",
                 listOf(
-                    "After every week the game writes stories about what really happened: scores, upsets, poll movers, streaks, hot seats, conference races and big recruiting commitments.",
+                    "After every week the game writes stories about what really happened: scores, upsets, poll movers, streaks, hot seats, division races and big recruiting commitments.",
                     "Open it from \"News around the country\" on the Week screen. Use the filters to see only your team, scores, rankings, coaching or recruiting. Tap a story to read all of it.",
                 ),
             ),
@@ -2311,7 +2311,7 @@ object ClinicLessons {
             ClinicPage(
                 "Streaks and program history",
                 listOf(
-                    "Every school starts on its real win streak and keeps its all-time record, national and conference titles, and bowl and playoff record. Your seasons are added to them.",
+                    "Every club starts on its real win streak and keeps its all-time record, national and division titles, and bowl and playoff record. Your seasons are added to them.",
                     "Long streaks, snapped streaks and trophies changing hands make the news.",
                 ),
             ),
@@ -2340,7 +2340,7 @@ object ClinicLessons {
                 "Hate week",
                 listOf(
                     "The week of the game the news runs a hate-week story, the preview show does a rivalry segment with the recent results, and the press conference after your last game always asks about the rival.",
-                    "The talk is built from the real series and this season: who is on a streak, who holds the trophy, last year's score, rankings and the conference race.",
+                    "The talk is built from the real series and this season: who is on a streak, who holds the trophy, last year's score, rankings and the division race.",
                 ),
             ),
             ClinicPage(
@@ -2384,15 +2384,15 @@ object ClinicLessons {
             ClinicPage(
                 "Blackouts and color-outs",
                 listOf(
-                    "Each school asks its fans to wear one color for one home game a season: a Blackout, a Whiteout, an Orange-out, depending on the school's colors. It's usually the biggest home game on the schedule.",
-                    "As head coach you can move your school's color-out to a different home game once a season, from the week card.",
+                    "Each club asks its fans to wear one color for one home game a season: a Blackout, a Whiteout, an Orange-out, depending on the club's colors. It's usually the biggest home game on the schedule.",
+                    "As head coach you can move your club's color-out to a different home game once a season, from the week card.",
                     "A color-out makes the home crowd louder, so on the road expect more false starts and use the silent count.",
                 ),
             ),
             ClinicPage(
                 "Homecoming",
                 listOf(
-                    "Every school has one homecoming game, usually a mid-season conference game against a team it expects to beat.",
+                    "Every club has one homecoming game, usually a mid-season division game against a team it expects to beat.",
                     "The crowd is a little louder. Win your homecoming game and the alumni give to the facilities fund; lose it and your hot seat warms a little.",
                 ),
             ),
@@ -2412,14 +2412,14 @@ object ClinicLessons {
         ),
         quiz = listOf(
             ClinicQuestion(
-                "You're the head coach. How often can you move your school's blackout to another home game?",
+                "You're the head coach. How often can you move your club's blackout to another home game?",
                 listOf("Every week", "Once a season", "Never"), 1,
                 "The athletic department lets the head coach move the color-out once a season.",
             ),
             ClinicQuestion(
                 "When is the best week to bring a recruit on an official visit?",
                 listOf("A road game", "A home game with the show on campus", "A bye week"), 1,
-                "A packed, loud home stadium sells the school, and the national show on campus helps most.",
+                "A packed, loud home stadium sells the club, and the national show on campus helps most.",
             ),
         ),
     )
@@ -2429,9 +2429,9 @@ object ClinicLessons {
         summary = "Pick your look before every game.",
         pages = listOf(
             ClinicPage(
-                "Your school's real looks",
+                "Your club's real looks",
                 listOf(
-                    "Every school has its real uniform sets: the usual home and road looks plus real alternates like blackouts, throwbacks and tribute uniforms. Some schools, like Oregon, have many. Others, like Penn State and Alabama, wear the same look nearly every week.",
+                    "Every club has its real uniform sets: the usual home and road looks plus real alternates like blackouts, throwbacks and tribute uniforms. Some clubs, like Oregon, have many. Others, like Penn State and Alabama, wear the same look nearly every week.",
                     "Choose your set on the Game day screen before kickoff. The players on the field wear it: each dot is filled with the jersey color, ringed in the helmet color, with the numbers in the jersey's number color.",
                 ),
             ),
@@ -2473,15 +2473,15 @@ object ClinicLessons {
             ClinicPage(
                 "Who plays for the title",
                 listOf(
-                    "The top two teams in conference winning percentage meet in the title game, and the No. 1 seed hosts if the game is on campus. The Sun Belt is the one league with divisions: its East and West champions meet.",
-                    "When teams finish tied, each conference uses its own real 2026 tiebreaker list. The standings on the Rankings tab are always sorted with those rules.",
+                    "The top two teams in division winning percentage meet in the title game, and the No. 1 seed hosts if the game is on campus. The Sun Belt is the one league with divisions: its East and West champions meet.",
+                    "When teams finish tied, each division uses its own real 2026 tiebreaker list. The standings on the Rankings tab are always sorted with those rules.",
                 ),
             ),
             ClinicPage(
                 "How ties are broken",
                 listOf(
                     "Head-to-head comes first almost everywhere. In a three-way tie it only counts if all three played each other, or one team beat (or lost to) all the others.",
-                    "Next come league by league steps: record against common opponents (SEC, Big Ten, Big 12), strength of conference schedule, the SEC's capped scoring margin, the Big 12's total wins, or computer rankings (ACC, MAC, American, Mountain West). The game's own power rating stands in for the computer numbers. A random draw is the last resort.",
+                    "Next come league by league steps: record against common opponents (SEC, Big Ten, Big 12), strength of division schedule, the SEC's capped scoring margin, the Big 12's total wins, or computer rankings (ACC, MAC, American, Mountain West). The game's own power rating stands in for the computer numbers. A random draw is the last resort.",
                     "Once a step separates a team, the rest start over at step one. The ACC also pulls a team with a different number of league games into the tie when its wins or losses match.",
                 ),
             ),
@@ -2501,7 +2501,7 @@ object ClinicLessons {
             ),
             ClinicQuestion(
                 "Which Group of Six team gets the automatic playoff bid in 2026?",
-                listOf("The best-ranked conference champion", "The highest-ranked team from those leagues, champion or not", "None, they need an at-large spot"), 1,
+                listOf("The best-ranked division champion", "The highest-ranked team from those leagues, champion or not", "None, they need an at-large spot"), 1,
                 "From 2026 the bid goes to the highest-ranked team from the American, C-USA, MAC, Mountain West, Pac-12 or Sun Belt, even if it lost its title game.",
             ),
         ),
@@ -2516,7 +2516,7 @@ object ClinicLessons {
                 listOf(
                     "The polls are not what picks the playoff. A selection committee releases its own top 25 every Tuesday for the last five weeks of the regular season (from Nov 3 in 2026), then a final ranking on Selection Sunday that sets the field and the seeds.",
                     "When a new ranking is out, a card on the home screen opens the reveal: No. 25 up to No. 1, one tap at a time, with the committee's reason for every spot. Older releases stay on the Rankings tab under Playoff (CFP).",
-                    "Some conference tiebreakers use the playoff ranking. Once the committee's ranking is out, those steps use it instead of the poll.",
+                    "Some division tiebreakers use the playoff ranking. Once the committee's ranking is out, those steps use it instead of the poll.",
                 ),
             ),
             ClinicPage(
@@ -2525,7 +2525,7 @@ object ClinicLessons {
                     "It starts from a clean slate every week: no preseason ranking, no brand names. Only what you have done this season counts.",
                     "Who you beat counts most: one win over a top-10 team is worth about ten over weak teams, so a long run of easy wins can't match a résumé of real ones. A loss to a strong team, on the road or by a few points, costs much less than a loss to a weak one. Strength of schedule counts too and is shown for every team (No. 1 is the toughest).",
                     "Where you play matters: a one-loss Group of 6 champion with a soft schedule usually lands somewhere around No. 8 to No. 20 and gets in on its automatic bid, while a Power 4 team with three losses against a top-10 schedule can stay in the top 25.",
-                    "Head-to-head matters: if you beat a team with a similar résumé, you stay ahead of it. Conference titles count too, and a Power 4 title more than a Group of 6 one.",
+                    "Head-to-head matters: if you beat a team with a similar résumé, you stay ahead of it. Division titles count too, and a Power 4 title more than a Group of 6 one.",
                     "Running up the score earns nothing. Margin only helps up to about three touchdowns.",
                 ),
             ),
@@ -2533,7 +2533,7 @@ object ClinicLessons {
                 "If the season ended today",
                 listOf(
                     "Each release shows the projected bracket under the real rules: the highest-ranked team in each league stands in as its champion until the title games are played, so you can see where you sit against the playoff line.",
-                    "The first four teams out are listed too. On Selection Sunday the real conference champions take the automatic bids.",
+                    "The first four teams out are listed too. On Selection Sunday the real division champions take the automatic bids.",
                 ),
             ),
         ),
@@ -2558,7 +2558,7 @@ object ClinicLessons {
             ClinicPage(
                 "After the draft, before fall camp",
                 listOf(
-                    "In June and July players lift and run with the strength staff. Every school does it, and normal summer growth is already part of each player's yearly development.",
+                    "In June and July players lift and run with the strength staff. Every club does it, and normal summer growth is already part of each player's yearly development.",
                     "On the Summer conditioning screen you pick a focus for each position group. Each focus moves real ratings, and most of them cost something too.",
                     "As head coach you set every group. As OC you set the offense, as DC the defense; the strength staff pick for the rest.",
                 ),
@@ -2596,7 +2596,7 @@ object ClinicLessons {
             ClinicPage(
                 "Moving a player",
                 listOf(
-                    "In the offseason (from Keep your players through spring practice), open Position changes and tap a player to see where he could move.",
+                    "In the offseason (from Keep your players through training camp), open Position changes and tap a player to see where he could move.",
                     "Moves follow real football: a safety can bulk up into a linebacker, a corner can slide to safety, a big receiver can become a tight end, a tight end can kick inside to the line.",
                     "He keeps his body (speed, strength, size). His new techniques start from his football talent, minus a gap for how different the spot is.",
                 ),
@@ -2609,10 +2609,10 @@ object ClinicLessons {
             ClinicPage(
                 "The learning curve",
                 listOf(
-                    "A moved player starts below what he will become. Spring practice teaches most of the new spot (more if your spring focus covers his new group), and every practice week in the season teaches the rest.",
+                    "A moved player starts below what he will become. training camp teaches most of the new spot (more if your spring focus covers his new group), and every practice week in the season teaches the rest.",
                     "His potential moves with him: a slow quarterback makes a poor receiver, a fast one can become a good one.",
                     "Players care about playing time. A backup who wins a starting job at his new spot is happy and less likely to transfer. A starter moved to a backup role is upset and may enter the portal.",
-                    "You can undo a move until spring practice ends. As OC or DC you can only move players within your side of the ball.",
+                    "You can undo a move until training camp ends. As OC or DC you can only move players within your side of the ball.",
                 ),
             ),
             ClinicPage(
@@ -2626,8 +2626,8 @@ object ClinicLessons {
         quiz = listOf(
             ClinicQuestion(
                 "When can you move a player to a new position?",
-                listOf("Any week of the season", "In the offseason, until spring practice ends", "Only on Signing Day"), 1,
-                "Position changes happen in the offseason so the player has spring practice to learn the new spot.",
+                listOf("Any week of the season", "In the offseason, until training camp ends", "Only on Signing Day"), 1,
+                "Position changes happen in the offseason so the player has training camp to learn the new spot.",
             ),
             ClinicQuestion(
                 "Your best backup safety would start at linebacker. What happens if you move him?",
@@ -2644,7 +2644,7 @@ object ClinicLessons {
             ClinicPage(
                 "What each one does",
                 listOf(
-                    "Your school has five facility areas, each 1 to 5 stars with a condition meter. Open them from the Career tab.",
+                    "Your club has five facility areas, each 1 to 5 stars with a condition meter. Open them from the Career tab.",
                     "Condition wears down every year because rivals keep building. An area under 40% works like one level lower.",
                 ),
                 Table(FacilityArea.entries.map { it.label to it.effect }),
@@ -2654,7 +2654,7 @@ object ClinicLessons {
                 listOf(
                     "Upgrades come out of a facilities fund fed by yearly donations and one donor campaign a year. Winning and a ranking make the campaign bigger.",
                     "Projects open when the next season starts; stadium upgrades take two offseasons. Renovating is a cheap way to restore condition.",
-                    "Only the head coach spends. As a coordinator, the athletic director handles it, and facilities belong to the school, not to you.",
+                    "Only the head coach spends. As a coordinator, the general manager handles it, and facilities belong to the club, not to you.",
                 ),
             ),
         ),
@@ -2684,7 +2684,7 @@ object ClinicLessons {
                 listOf(
                     "A sellout makes your stadium louder, which means more false starts and rattled quarterbacks for the visitors. A half-empty stadium is much quieter.",
                     "Ticket money goes to the athletic department, and ${(com.pocketcoach.engine.season.Tickets.FUND_SHARE * 100).toInt()}% of it goes into your facilities fund after every home game.",
-                    "As head coach you set ticket prices in the Ticket office on the Facilities screen. Fan friendly prices fill the stadium; Premium prices make more money per seat but leave seats empty. As a coordinator the athletic director sets them.",
+                    "As head coach you set ticket prices in the Ticket office on the Facilities screen. Fan friendly prices fill the stadium; Premium prices make more money per seat but leave seats empty. As a coordinator the general manager sets them.",
                 ),
             ),
         ),
@@ -2697,31 +2697,31 @@ object ClinicLessons {
         ),
     )
 
-    private val nonConference = ClinicLesson(
-        id = "non-conference-scheduling", chapter = ClinicChapter.PROGRAM, title = "Scheduling non-conference games",
+    private val nonDivision = ClinicLesson(
+        id = "non-division-scheduling", chapter = ClinicChapter.PROGRAM, title = "Scheduling non-division games",
         summary = "Build your schedule years ahead.", forRole = "HC",
         pages = listOf(
             ClinicPage(
                 "Who sets your schedule",
                 listOf(
-                    "Your conference sets its league games, and a few rivals outside the league meet every year (Florida and Florida State, Army and Navy). The rest of your games are non-conference dates your school signs years ahead.",
+                    "Your division sets its league games, and a few rivals outside the league meet every year (Florida and Florida State, Army and Navy). The rest of your games are non-division dates your club signs years ahead.",
                     "Games already signed in real life are on the calendar with a lock and can't be changed. Open them from the Schedule tab: Future schedules.",
-                    "Any open date left when a season starts is filled by the athletic director, often with a team you'd rather not play.",
+                    "Any open date left when a season starts is filled by the general manager, often with a team you'd rather not play.",
                 ),
             ),
             ClinicPage(
                 "Four kinds of deals",
                 listOf(
-                    "Home-and-home: one game at each school in back-to-back seasons. A school more than ${com.pocketcoach.engine.season.FutureSchedule.HOME_AND_HOME_GAP} prestige points above you won't make the return trip.",
-                    "Buy game: a smaller school or an FCS team visits you once and you pay a guarantee. They must be at least ${com.pocketcoach.engine.season.FutureSchedule.BUY_GAP} points below you.",
-                    "Guarantee game: you visit a much bigger school once and they pay you. Good money for a smaller program.",
-                    "Neutral-site game: a showcase at a big stadium, usually opening weekend. Both schools need to be big names and close in prestige.",
+                    "Home-and-home: one game at each club in back-to-back seasons. A club more than ${com.pocketcoach.engine.season.FutureSchedule.HOME_AND_HOME_GAP} prestige points above you won't make the return trip.",
+                    "Buy game: a smaller club or an FCS team visits you once and you pay a guarantee. They must be at least ${com.pocketcoach.engine.season.FutureSchedule.BUY_GAP} points below you.",
+                    "Guarantee game: you visit a much bigger club once and they pay you. Good money for a smaller program.",
+                    "Neutral-site game: a showcase at a big stadium, usually opening weekend. Both clubs need to be big names and close in prestige.",
                 ),
             ),
             ClinicPage(
                 "Money and strength of schedule",
                 listOf(
-                    "Home games bring gate money into the facilities fund when the season starts; buy games cost the guarantee; neutral-site games pay both schools.",
+                    "Home games bring gate money into the facilities fund when the season starts; buy games cost the guarantee; neutral-site games pay both clubs.",
                     "Tough games help your strength of schedule for the polls and the playoff committee, but every loss counts. Your boss's win goal also looks at who you play.",
                     "You can back out of a game two or more seasons away by paying a buyout from the facilities fund. Next season's games are set.",
                 ),
@@ -2729,7 +2729,7 @@ object ClinicLessons {
         ),
         quiz = listOf(
             ClinicQuestion(
-                "A much bigger school wants you to visit once and won't come back. What kind of game is that?",
+                "A much bigger club wants you to visit once and won't come back. What kind of game is that?",
                 listOf("Home-and-home", "Guarantee game", "Neutral-site game"), 1,
                 "They pay you a guarantee to come to their stadium. It's money for your fund and a big stage, but a tough road game.",
             ),
@@ -2773,13 +2773,13 @@ object ClinicLessons {
     )
 
     private val springGame = ClinicLesson(
-        id = "spring_game", chapter = ClinicChapter.PROGRAM, title = "The spring game",
+        id = "spring_game", chapter = ClinicChapter.PROGRAM, title = "The preseason scrimmage",
         summary = "Two squads from your own roster, and starting jobs on the line.",
         pages = listOf(
             ClinicPage(
                 "Your team against itself",
                 listOf(
-                    "In April your returning players, early enrollees and winter transfers split into two squads named for the school colors, like Crimson and White. Players out of eligibility are gone (fifth-year seniors stay), and the summer signees haven't arrived yet.",
+                    "In April your returning players, early enrollees and winter transfers split into two squads named for the club colors, like Crimson and White. Players out of eligibility are gone (fifth-year seniors stay), and the summer signees haven't arrived yet.",
                     "You can call the plays for one squad (the same side you call in the fall), play key moments, watch the staff call it, or take a quick result. Skip it and the staff run it for you.",
                 ),
             ),
@@ -2798,9 +2798,9 @@ object ClinicLessons {
         ),
         quiz = listOf(
             ClinicQuestion(
-                "Your backup quarterback outplays the starter in the spring game. What happens?",
-                listOf("Nothing, spring games don't count", "He likely wins the job and starts ahead of him", "Both lose playing time"), 1,
-                "The spring game settles close battles. The winner starts ahead of the player he beat.",
+                "Your backup quarterback outplays the starter in the preseason scrimmage. What happens?",
+                listOf("Nothing, preseason scrimmages don't count", "He likely wins the job and starts ahead of him", "Both lose playing time"), 1,
+                "The preseason scrimmage settles close battles. The winner starts ahead of the player he beat.",
             ),
         ),
     )
@@ -2812,7 +2812,7 @@ object ClinicLessons {
             ClinicPage(
                 "The mood meter",
                 listOf(
-                    "Your school's fans have a mood from 0 to 100, shown in Fan pulse on the Week screen. Tap it for the full fan feed.",
+                    "Your club's fans have a mood from 0 to 100, shown in Fan pulse on the Week screen. Tap it for the full fan feed.",
                     "Fans judge results against what they expected: an upset win sends them over the moon, a loss as a big favorite stings, and rivalry games count half again as much. Bigger jobs have tougher fans.",
                     "The poll, your podium quotes, coordinator hires and recruiting commitments move them too. Under the meter you can see exactly what moved it lately. Feelings cool off a little each week.",
                 ),
@@ -2842,42 +2842,42 @@ object ClinicLessons {
     )
 
     private val athleticDirector = ClinicLesson(
-        id = "athletic_director", chapter = ClinicChapter.PROGRAM, title = "Your athletic director",
+        id = "athletic_director", chapter = ClinicChapter.PROGRAM, title = "Your general manager",
         summary = "The boss who sets your budget and decides your future.", forRole = "HC",
         pages = listOf(
             ClinicPage(
                 "Who you work for",
                 listOf(
-                    "Every school has an athletic director (AD) with a personality. Open the AD from the Career tab to see what they care about, how patient they are and how freely they spend.",
-                    "As a coordinator your boss is the head coach, so you only see the AD's profile. As head coach, the AD is your boss.",
+                    "Every club has a general manager (GM) with a personality. Open the GM from the Career tab to see what they care about, how patient they are and how freely they spend.",
+                    "As a coordinator your boss is the head coach, so you only see the GM's profile. As head coach, the GM is your boss.",
                 ),
                 Table(AdStyle.entries.map { it.label to it.cares }),
             ),
             ClinicPage(
                 "Meetings and demands",
                 listOf(
-                    "The AD meets with you before the season, at midseason and after the season. Each answer says what it will do: ask for a bigger staff budget, push back on a demand, ask for facilities money, take the blame.",
-                    "Each season the AD makes one demand on top of your goals, like beating your rival or signing a top-30 class. Agree and deliver for a big boost; agree and miss it and your seat gets hotter. Pushing back costs some trust.",
+                    "The GM meets with you before the season, at midseason and after the season. Each answer says what it will do: ask for a bigger staff budget, push back on a demand, ask for facilities money, take the blame.",
+                    "Each season the GM makes one demand on top of your goals, like beating your rival or signing a top-30 class. Agree and deliver for a big boost; agree and miss it and your seat gets hotter. Pushing back costs some trust.",
                     "Skip a meeting and nothing changes, but a demand you didn't push back on still stands.",
                 ),
             ),
             ClinicPage(
                 "Trust and your job",
                 listOf(
-                    "The AD's trust (0 to 100) rises with met goals, kept promises and the wins this AD cares about. An impatient AD also makes the hot seat move faster.",
+                    "The GM's trust (0 to 100) rises with met goals, kept promises and the wins this GM cares about. An impatient GM also makes the hot seat move faster.",
                     "Very low trust and a hot seat can get you fired even when your goals alone would not. Very high trust can save your job once.",
-                    "ADs retire, leave and get let go. A new AD starts fresh with you, but if your seat is already warm, a new boss may want their own coach. After the season, a big-name coach with a bad AD relationship can go to the university president: win and the AD is replaced, lose and your seat gets much hotter.",
+                    "GMs retire, leave and get let go. A new GM starts fresh with you, but if your seat is already warm, a new boss may want their own coach. After the season, a big-name coach with a bad GM relationship can go to the university owner: win and the GM is replaced, lose and your seat gets much hotter.",
                 ),
             ),
         ),
         quiz = listOf(
             ClinicQuestion(
-                "You agreed to the AD's demand and missed it. What happens?",
+                "You agreed to the GM's demand and missed it. What happens?",
                 listOf("Nothing", "Trust drops and your seat gets hotter", "You're fired on the spot"), 1,
                 "A kept promise earns trust and cools the hot seat. A broken one does the opposite.",
             ),
             ClinicQuestion(
-                "What does a generous AD do for you?",
+                "What does a generous GM do for you?",
                 listOf("Bigger staff budget and more facilities money", "Easier games", "More recruiting hours"), 0,
                 "Generosity sets how big your coordinator budget is and how much money flows into the facilities fund.",
             ),
@@ -2893,7 +2893,7 @@ object ClinicLessons {
                 listOf(
                     "A few times a season a player breaks team rules (missed curfew, skipped meetings, late to practice). Once every couple of seasons someone gets arrested. Decisions show up in the Locker room and on your to-do list.",
                     "As head coach it's your call: handle it in-house, suspend him, or dismiss a repeat offender. Letting an arrested player keep playing heats up your seat. As a coordinator, the head coach decides.",
-                    "Some suspensions aren't yours to give: the conference suspends a player ejected for fighting, and the NCAA suspends players who bet on sports (10 to 30% of a season).",
+                    "Some suspensions aren't yours to give: the division suspends a player ejected for fighting, and the NCAA suspends players who bet on sports (10 to 30% of a season).",
                     "Suspended players still practice but don't dress on game day. Suspensions count games, not weeks, so a bye doesn't shorten one, and they carry into bowls and next season.",
                 ),
                 Table(listOf(
@@ -2908,7 +2908,7 @@ object ClinicLessons {
                 listOf(
                     "Every player has a GPA (on his player page). Missed classes drag it down. Freshmen and anyone under 2.50 go to study hall automatically, and a better football building (academic center) helps everyone.",
                     "Midterm reports come in week 7. If a key player is failing a class you can send him to tutoring: he skips Thursday practice for the rest of the fall, but his grades come up.",
-                    "Fall grades post after the conference title games. Pass fewer than 9 credit hours and he misses the bowl or playoff, and under football's real 9-hour rule he also sits the first 4 games next season unless he catches up in summer school.",
+                    "Fall grades post after the division title games. Pass fewer than 9 credit hours and he misses the bowl or playoff, and under football's real 9-hour rule he also sits the first 4 games next season unless he catches up in summer club.",
                     "Before each season the NCAA's real progress-toward-degree minimums are checked: a 1.8 GPA going into year two, 1.9 into year three and 2.0 after that. Fall short and he's ineligible for the whole season.",
                 ),
             ),
@@ -2938,7 +2938,7 @@ object ClinicLessons {
                     "Coaching carousel" to "Firings and job offers. Stay or move.",
                     "Transfer portal" to "Keep your players, add transfers.",
                     "Signing Day" to "A last push, then the live Signing Day show sets the class.",
-                    "Spring practice" to "Pick a growth focus and settle position battles.",
+                    "training camp" to "Pick a growth focus and settle position battles.",
                     "NFL Draft" to "Watch your players get picked.",
                     "Summer conditioning" to "Pick a strength focus for each position group, then the new season starts.",
                 )),
@@ -2953,9 +2953,9 @@ object ClinicLessons {
             ClinicPage(
                 "Reputation and prestige",
                 listOf(
-                    "Each season gets a grade out of 100: the size of the job, how far you beat what the program should win, and what you won. 7-5 at a small school is a good year; 7-5 at a blue blood is a bad one. Coordinators get a bit less of the credit.",
+                    "Each season gets a grade out of 100: the size of the job, how far you beat what the program should win, and what you won. 7-5 at a small club is a good year; 7-5 at a blue blood is a bad one. Coordinators get a bit less of the credit.",
                     "Reputation moves part of the way toward your last four grades (the newest count most), plus a little for every title. A solid coach settles where the resume says, gains slow down near the top, and only titles keep you in the 90s. A bad year costs more than a good year gains, but rings soften the fall.",
-                    "School prestige drifts toward where the program finished and its long-term brand. Blue bloods survive a down year, and it takes years of winning to turn a middle program into a power.",
+                    "Club prestige drifts toward where the program finished and its long-term brand. Blue bloods survive a down year, and it takes years of winning to turn a middle program into a power.",
                 ),
                 Table(listOf(
                     "40s" to "Unknown coordinator",
@@ -2974,7 +2974,7 @@ object ClinicLessons {
             ClinicQuestion(
                 "What makes job offers better?",
                 listOf("Reputation", "Simming every game", "A bigger NIL budget"), 0,
-                "Schools make offers based on your reputation compared to their prestige.",
+                "Clubs make offers based on your reputation compared to their prestige.",
             ),
         ),
     )
@@ -3001,7 +3001,7 @@ object ClinicLessons {
                 "Planning",
                 listOf(
                     "A fifth-year senior leaves after the season, no matter what. Plan recruiting around those spots and around fourth-year seniors who may not return.",
-                    "Every other school follows the same rule, so experienced fifth-year starters show up all over the country.",
+                    "Every other club follows the same rule, so experienced fifth-year starters show up all over the country.",
                 ),
             ),
         ),
@@ -3063,19 +3063,19 @@ object ClinicLessons {
                 "Your deal",
                 listOf(
                     "Every job comes with a contract: a yearly salary, a number of years and two buyouts. Pay follows the real market: a top head coach makes over \$10 million a year, a typical Power 4 head coach \$4 to 7 million, a Group of 5 head coach about \$1 to 2 million. Coordinators make far less.",
-                    "Your reputation raises what schools will pay. See your deal and career earnings on the Career tab.",
+                    "Your reputation raises what clubs will pay. See your deal and career earnings on the Career tab.",
                 ),
                 Table(listOf(
-                    "If you're fired" to "The school pays the guaranteed share of what's left on your deal.",
-                    "If you leave" to "You owe your school a buyout. It shrinks as the years run down.",
-                    "Contract runs out" to "The school renews it or lets you go. A hot seat means you go.",
+                    "If you're fired" to "The club pays the guaranteed share of what's left on your deal.",
+                    "If you leave" to "You owe your club a buyout. It shrinks as the years run down.",
+                    "Contract runs out" to "The club renews it or lets you go. A hot seat means you go.",
                 )),
             ),
             ClinicPage(
                 "Extensions and leverage",
                 listOf(
-                    "After a strong season, or with a deal about to run out, your school may offer an extension with a raise. You choose on the Coaching carousel whether to sign it when you stay.",
-                    "When a bigger school calls, your school may come close to matching the offer to keep you.",
+                    "After a strong season, or with a deal about to run out, your club may offer an extension with a raise. You choose on the Coaching carousel whether to sign it when you stay.",
+                    "When a bigger club calls, your club may come close to matching the offer to keep you.",
                     "Years of guaranteed money also buy a little patience: firing a coach with a big buyout is expensive, so the boss waits a bit longer.",
                 ),
             ),
@@ -3083,21 +3083,21 @@ object ClinicLessons {
                 "Negotiating a new job",
                 listOf(
                     "You get one try at talks on each job offer: ask for more money, more security (an extra year, more guaranteed) or both.",
-                    "Your leverage is your reputation compared to the job, plus other offers in hand. The school may say yes, meet you halfway or hold firm. Ask for everything with little leverage and it may pull the offer.",
-                    "A school stepping up to hire you pays your old buyout. Take a smaller job and you pay it yourself.",
+                    "Your leverage is your reputation compared to the job, plus other offers in hand. The club may say yes, meet you halfway or hold firm. Ask for everything with little leverage and it may pull the offer.",
+                    "A club stepping up to hire you pays your old buyout. Take a smaller job and you pay it yourself.",
                 ),
             ),
         ),
         quiz = listOf(
             ClinicQuestion(
-                "You leave for a bigger school with three years left on your deal. Who usually pays your buyout?",
-                listOf("You do", "The school hiring you", "Nobody"), 1,
-                "A school stepping up to hire you pays the buyout. Only when you take a smaller job do you pay it yourself.",
+                "You leave for a bigger club with three years left on your deal. Who usually pays your buyout?",
+                listOf("You do", "The club hiring you", "Nobody"), 1,
+                "A club stepping up to hire you pays the buyout. Only when you take a smaller job do you pay it yourself.",
             ),
             ClinicQuestion(
                 "When does asking for everything carry the most risk?",
                 listOf("With several other offers in hand", "When you have little leverage", "Never"), 1,
-                "With little leverage the school may decide you're asking too much and pull the offer.",
+                "With little leverage the club may decide you're asking too much and pull the offer.",
             ),
         ),
     )
@@ -3109,10 +3109,10 @@ object ClinicLessons {
             ClinicPage(
                 "Interview first, offer second",
                 listOf(
-                    "When a school wants you, it brings you in for an interview before it offers. The athletic director runs head coaching interviews; for a coordinator job you sit down with the head coach.",
-                    "Each school has one other finalist. Beat that candidate and the school offers you the job, and contract talks open. Lose and the school hires someone else. There is one interview per school and no retakes.",
-                    "Sometimes a school above your usual range brings you in as a long shot. Only a great interview wins one of those.",
-                    "If you're fired, the smallest school that calls offers outright, so you always have a job to go to.",
+                    "When a club wants you, it brings you in for an interview before it offers. The general manager runs head coaching interviews; for a coordinator job you sit down with the head coach.",
+                    "Each club has one other finalist. Beat that candidate and the club offers you the job, and contract talks open. Lose and the club hires someone else. There is one interview per club and no retakes.",
+                    "Sometimes a club above your usual range brings you in as a long shot. Only a great interview wins one of those.",
+                    "If you're fired, the smallest club that calls offers outright, so you always have a job to go to.",
                 ),
             ),
             ClinicPage(
@@ -3138,14 +3138,14 @@ object ClinicLessons {
         ),
         quiz = listOf(
             ClinicQuestion(
-                "The athletic director is a long-term builder. Which answer helps most?",
-                listOf("\"We win the conference this year.\"", "\"Give me three years and we'll be built to last.\"", "\"Your money goes straight to NIL.\""), 1,
+                "The general manager is a long-term builder. Which answer helps most?",
+                listOf("\"We win the division this year.\"", "\"Give me three years and we'll be built to last.\"", "\"Your money goes straight to NIL.\""), 1,
                 "A builder wants a lasting plan and dislikes promises of instant wins.",
             ),
             ClinicQuestion(
                 "What happens if you lose an interview?",
-                listOf("You can retake it", "The school hires the other finalist", "You get the job anyway"), 1,
-                "One interview per school: lose it and the school goes with the other finalist.",
+                listOf("You can retake it", "The club hires the other finalist", "You get the job anyway"), 1,
+                "One interview per club: lose it and the club goes with the other finalist.",
             ),
         ),
     )
@@ -3244,12 +3244,12 @@ object ClinicLessons {
 
     private val rivalCoaches = ClinicLesson(
         id = "rival_coaches", chapter = ClinicChapter.PROGRAM, title = "Rival coaches and feuds",
-        summary = "Every school's head coach, his style, the carousel and the feud meter.",
+        summary = "Every club's head coach, his style, the carousel and the feud meter.",
         pages = listOf(
             ClinicPage(
                 "Know the man across the field",
                 listOf(
-                    "Every other school has a head coach with a name, an age, a career record and a personality. His personality shapes how he calls a game.",
+                    "Every other club has a head coach with a name, an age, a career record and a personality. His personality shapes how he calls a game.",
                     "Read his scouting line before kickoff (opponent card and the coach's page under Career, Rival coaches): does he go for it on 4th down, does he love trick plays?",
                 ),
                 Table(listOf(
@@ -3272,13 +3272,13 @@ object ClinicLessons {
                 listOf(
                     "Heated or worse: his team plays fired up the next time you meet. If he won the last meeting, your players are fired up too.",
                     "A bitter feud: he goes for it more, runs more trick plays, and a fiery coach keeps his starters in and keeps scoring when he's ahead.",
-                    "Feuds follow the coach, not the school. When he moves jobs, the grudge moves with him.",
+                    "Feuds follow the coach, not the club. When he moves jobs, the grudge moves with him.",
                 ),
             ),
             ClinicPage(
                 "The coaching carousel",
                 listOf(
-                    "After every season, coaches who miss their school's expectations get fired and older coaches retire. Winners at smaller schools get hired away by bigger programs, and their personality and grudges go with them.",
+                    "After every season, coaches who miss their club's expectations get fired and older coaches retire. Winners at smaller clubs get hired away by bigger programs, and their personality and grudges go with them.",
                     "Your own coordinators can leave to become head coaches. If you take a job with a coach still in it, he's pushed out and won't forget it.",
                 ),
             ),
@@ -3290,8 +3290,8 @@ object ClinicLessons {
                 "Calling off the dogs cools the feud meter. Late scores and 4th-down tries up big heat it up.",
             ),
             ClinicQuestion(
-                "You have a bitter feud with a coach who just moved to a new school. What happens?",
-                listOf("The feud is over", "The feud follows him to his new school", "His old school keeps it"), 1,
+                "You have a bitter feud with a coach who just moved to a new club. What happens?",
+                listOf("The feud is over", "The feud follows him to his new club", "His old school keeps it"), 1,
                 "Feuds belong to the coach, so his new team will be fired up to play you too.",
             ),
         ),
@@ -3312,7 +3312,7 @@ object ClinicLessons {
             ClinicPage(
                 "Their careers keep going",
                 listOf(
-                    "Every offseason, your former assistants move on like real coaches: good coordinators get head coaching jobs at smaller schools, winning head coaches move up, and losing ones get fired. Older coaches retire.",
+                    "Every offseason, your former assistants move on like real coaches: good coordinators get head coaching jobs at smaller clubs, winning head coaches move up, and losing ones get fired. Older coaches retire.",
                     "Head coaches in your tree send their own assistants out to run programs, so the tree branches into a second and third generation.",
                     "Follow it all on the Career tab: each coach's current job, head coaching record, titles and full resume.",
                 ),
@@ -3385,16 +3385,16 @@ object ClinicLessons {
             ClinicPage(
                 "Your resume in one place",
                 listOf(
-                    "Open Career > Coach profile to see your record the way athletic directors read it: overall, by role (head coach, OC, DC) and by every school you've worked at, with titles, playoff trips and bowls.",
-                    "The Seasons tab lists every year: school, role, record, how it ended, your final ranking and your season grade.",
+                    "Open Career > Coach profile to see your record the way general managers read it: overall, by role (head coach, OC, DC) and by every club you've worked at, with titles, playoff trips and bowls.",
+                    "The Seasons tab lists every year: club, role, record, how it ended, your final ranking and your season grade.",
                 ),
             ),
             ClinicPage(
                 "Records that matter",
                 listOf(
-                    "Every game you coach is kept, so the profile can show your record at home and away, in conference play, in rivalry games, in one-score games, and against ranked, top 10 and top 5 teams.",
+                    "Every game you coach is kept, so the profile can show your record at home and away, in division play, in rivalry games, in one-score games, and against ranked, top 10 and top 5 teams.",
                     "Rankings are the ones going into each game, so a win over a No. 3 team counts as a top-5 win even if they fall later.",
-                    "Bowls, playoff games, conference title games and national title games each get their own record, along with your signature wins and toughest losses.",
+                    "Bowls, playoff games, division title games and national title games each get their own record, along with your signature wins and toughest losses.",
                 ),
                 Table(listOf(
                     "Opponents" to "Your record, current streak and last result against every team you've faced.",
@@ -3425,7 +3425,7 @@ object ClinicLessons {
             ClinicPage(
                 "How much they matter",
                 listOf(
-                    "The edge is measured against the staff a school like yours usually has. A coach at that level is even; better is a plus, worse is a minus. The staff screen shows each coach's edge.",
+                    "The edge is measured against the staff a club like yours usually has. A coach at that level is even; better is a plus, worse is a minus. The staff screen shows each coach's edge.",
                     "It is a modest edge, like a good practice plan: at most about 15% faster in-season growth for his group, plus 1 extra point in the offseason for a coach well above the usual level, and up to 20% more recruiting interest at his positions.",
                 ),
                 Table(listOf(
@@ -3466,13 +3466,13 @@ object ClinicLessons {
                 listOf(
                     "In January, NFL scouts grade every senior and junior. Your juniors and fourth-year seniors with a draft grade show where they're projected.",
                     "Before the January 15 deadline, ask one to come back (for his senior year, or a fifth season) or let him decide. First-round talents almost always go; mid-round players often stay if your team is close and he's happy.",
-                    "Every other school's roster works the same way: its freshmen grow into seniors, a new class arrives each year, and juniors who turn pro are gone the next season.",
+                    "Every other club's roster works the same way: its freshmen grow into seniors, a new class arrives each year, and juniors who turn pro are gone the next season.",
                 ),
             ),
             ClinicPage(
                 "Draft night",
                 listOf(
-                    "After spring practice comes the 7-round, 257-pick draft. Tap through pick by pick, jump to your next player, or skip to the end.",
+                    "After training camp comes the 7-round, 257-pick draft. Tap through pick by pick, jump to your next player, or skip to the end.",
                     "Award winners and All-Americans rise on draft boards. Seniors who go undrafted may still sign with an NFL team as free agents.",
                     "Starters get drafted more than backups: scouts need game tape. Even a loaded roster rarely sends more than about 15 players in one draft, so a deep backup may be better off playing.",
                 ),
@@ -3480,7 +3480,7 @@ object ClinicLessons {
             ClinicPage(
                 "Why it matters",
                 listOf(
-                    "Recruits who care about the NFL grade your school on its recent draft picks (the NFL pipeline motive). Sending players to the pros helps you recruit.",
+                    "Recruits who care about the NFL grade your club on its recent draft picks (the NFL pipeline motive). Sending players to the pros helps you recruit.",
                     "Your former players get full NFL careers: stats, Pro Bowls, Super Bowls, the Hall of Fame. Retired alumni can come home as coaches in your hiring pool or as NIL donors.",
                 ),
             ),
@@ -3501,7 +3501,7 @@ object ClinicLessons {
             ClinicPage(
                 "Awards night",
                 listOf(
-                    "After the conference title games, the real awards are handed out: the ${Award.HEISMAN.short} (with full voting), position awards like the ${Award.BILETNIKOFF.label} and ${Award.BUTKUS.label}, coaching awards, All-Americans and all-conference teams.",
+                    "After the division title games, the real awards are handed out: the ${Award.HEISMAN.short} (with full voting), position awards like the ${Award.BILETNIKOFF.label} and ${Award.BUTKUS.label}, coaching awards, All-Americans and all-division teams.",
                     "Winners come from stats, talent and team success, so a great player on a winning team has the best shot. As a coordinator you can win the Broyles Award for the best assistant.",
                     "Follow the race all season on the Stats tab of Awards & history (Career tab, or League stats on the Rankings tab).",
                 ),
@@ -3509,7 +3509,7 @@ object ClinicLessons {
             ClinicPage(
                 "League stats",
                 listOf(
-                    "The Stats tab shows the whole country or one conference at a time: pick All FBS or a conference from the chips at the top.",
+                    "The Stats tab shows the whole country or one division at a time: pick All FBS or a division from the chips at the top.",
                     "Player leaders rank the top 25 in passing, rushing, receiving, tackles, sacks and interceptions. Team stats rank every team by record, points and yards for and against, sacks and interception margin.",
                     "Your games count with their real box scores. Every other game's stats are built from its final score and the two rosters, so better players put up bigger numbers.",
                 ),
@@ -3517,18 +3517,18 @@ object ClinicLessons {
             ClinicPage(
                 "Records and legacy",
                 listOf(
-                    "Every school, every conference and all of FBS keep record books: single game, season and career. The national book starts with the real NCAA records; where there is no official record (tackles and sacks were only tracked from 2000), it takes a truly big number to get in.",
-                    "A conference book holds the best marks set by its schools while they were in that league. Pick League, Conference or School at the top of the Records tab.",
-                    "When great careers end, schools add players to their Ring of Honor: ${Award.HEISMAN.short} winners, repeat first-team All-Americans and national award winners. A school career record only helps once it is a career worth celebrating, not just the first mark in a new book.",
+                    "Every club, every division and all of FBS keep record books: single game, season and career. The national book starts with the real NCAA records; where there is no official record (tackles and sacks were only tracked from 2000), it takes a truly big number to get in.",
+                    "A division book holds the best marks set by its clubs while they were in that league. Pick League, Division or Club at the top of the Records tab.",
+                    "When great careers end, clubs add players to their Ring of Honor: ${Award.HEISMAN.short} winners, repeat first-team All-Americans and national award winners. A club career record only helps once it is a career worth celebrating, not just the first mark in a new book.",
                     "First-team All-Americans can make the Hall of Fame three seasons after they leave.",
                 ),
             ),
         ),
         quiz = listOf(
             ClinicQuestion(
-                "Which record books does a 300-yard rushing game at your school go into?",
-                listOf("Only your school's", "Your school's, your conference's and the FBS book, if it beats each one", "Only the FBS book"), 1,
-                "Every great game is checked against three books: your school's, your conference's and all of FBS.",
+                "Which record books does a 300-yard rushing game at your club go into?",
+                listOf("Only your club's", "Your club's, your division's and the FBS book, if it beats each one", "Only the FBS book"), 1,
+                "Every great game is checked against three books: your club's, your division's and all of FBS.",
             ),
             ClinicQuestion(
                 "Who can be voted into the Hall of Fame?",
@@ -3544,7 +3544,7 @@ object ClinicLessons {
             ClinicPage(
                 "A page every season",
                 listOf(
-                    "When a season ends, its yearbook page is written for you: the record, final ranking, every result, your best wins, the team's stars with their awards, rivalry trophies, and any school or national records.",
+                    "When a season ends, its yearbook page is written for you: the record, final ranking, every result, your best wins, the team's stars with their awards, rivalry trophies, and any club or national records.",
                     "The page opens from the season review, and every page is kept in the Career tab under Yearbook & scrapbook.",
                 ),
             ),
@@ -3558,7 +3558,7 @@ object ClinicLessons {
             ClinicPage(
                 "The career scrapbook",
                 listOf(
-                    "The scrapbook's cover adds up your whole career: record, titles, playoff trips, bowl record, trophies and award winners, with every school you coached.",
+                    "The scrapbook's cover adds up your whole career: record, titles, playoff trips, bowl record, trophies and award winners, with every club you coached.",
                     "Career firsts mark the big moments: first win, first ranked and top-5 wins, first bowl win, first 10-win season, first trophy, first titles and your first ${Award.HEISMAN.short} winner.",
                     "Seasons played before the yearbook existed get a shorter page with what your save still knows.",
                     "The scrapbook follows you while you coach. When you retire, your whole career is also written into the retirement yearbook in the title screen's Retired section.",
@@ -3575,31 +3575,31 @@ object ClinicLessons {
     )
 
     private val realignment = ClinicLesson(
-        id = "realignment", chapter = ClinicChapter.PROGRAM, title = "Conference realignment",
-        summary = "Schools change leagues over the years, and you can veto any move.",
+        id = "realignment", chapter = ClinicChapter.PROGRAM, title = "Division realignment",
+        summary = "Clubs change leagues over the years, and you can veto any move.",
         pages = listOf(
             ClinicPage(
-                "Why schools move",
+                "Why clubs move",
                 listOf(
                     "Leagues are not fixed. Moves agreed in real life happen on time: James Madison leaves the Sun Belt for the American in 2027.",
-                    "After that, leagues keep reshaping the way they do in real life. Money drives it: an SEC or Big Ten school gets about $70 million a year from its league, a Sun Belt school about $4 million.",
-                    "A league with room invites the most valuable school it can reach: a big brand, a strong program and recent winning, close to its footprint. The school says yes only when the money is much better. A league that loses a school backfills from the level below.",
+                    "After that, leagues keep reshaping the way they do in real life. Money drives it: an SEC or Big Ten club gets about $70 million a year from its league, a Sun Belt club about $4 million.",
+                    "A league with room invites the most valuable club it can reach: a big brand, a strong program and recent winning, close to its footprint. The club says yes only when the money is much better. A league that loses a club backfills from the level below.",
                 ),
             ),
             ClinicPage(
                 "What changes and your veto",
                 listOf(
-                    "Moves are announced at the end of a season and happen one season later (two when a Power 4 league is involved). The new season's league schedule is redrawn around them, and named rivalries carry on as non-conference games.",
-                    "A school that moves up gets a bigger NIL pool, and recruits who care about playing in a power league notice.",
-                    "Open Career > Conferences to see coming moves, every league's lineup and its payout. Veto any move before it happens, accept or turn down an invite to your own school, or switch realignment to Real moves only or Off.",
+                    "Moves are announced at the end of a season and happen one season later (two when a Power 4 league is involved). The new season's league schedule is redrawn around them, and named rivalries carry on as non-division games.",
+                    "A club that moves up gets a bigger NIL pool, and recruits who care about playing in a power league notice.",
+                    "Open Career > Divisions to see coming moves, every league's lineup and its payout. Veto any move before it happens, accept or turn down an invite to your own club, or switch realignment to Real moves only or Off.",
                 ),
             ),
         ),
         quiz = listOf(
             ClinicQuestion(
-                "What mostly decides whether a school accepts an invite?",
+                "What mostly decides whether a club accepts an invite?",
                 listOf("The weather", "Much more league money", "A coin flip"), 1,
-                "Like real life, schools move for money: they only accept when the new league pays a lot more.",
+                "Like real life, clubs move for money: they only accept when the new league pays a lot more.",
             ),
         ),
     )

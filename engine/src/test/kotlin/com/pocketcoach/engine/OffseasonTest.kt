@@ -50,7 +50,7 @@ class OffseasonTest {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NORMAL, 21)
         val st = Recruiting.state(c)
         assertTrue(st.prospects.size >= 400, "a national prospect pool")
-        assertTrue(st.prospects.none { it.origin == com.pocketcoach.engine.season.RecruitOrigin.HIGH_SCHOOL && it.scouted > 0 && !it.campAttended }, "high school ratings hidden until scouted or seen at your camp (JUCO film and academy tape start partly scouted)")
+        assertTrue(st.prospects.none { it.origin == com.pocketcoach.engine.season.RecruitOrigin.HIGH_CLUB && it.scouted > 0 && !it.campAttended }, "high school ratings hidden until scouted or seen at your camp (JUCO film and academy tape start partly scouted)")
         assertEquals(2, c.staff.size, "head coach has an OC and a DC")
         // The user works a few prospects by hand in week 1.
         val target = st.prospects.first { it.stars == 5 && !it.campAttended }
@@ -77,12 +77,12 @@ class OffseasonTest {
         assertEquals(PortalStage.DONE, st.portalStage)
         assertEquals(OffseasonStep.SIGNING, c.offseasonStep)
         SeasonEngine.advanceOffseason(c)
-        assertEquals(OffseasonStep.SPRING, c.offseasonStep)
+        assertEquals(OffseasonStep.CAMP, c.offseasonStep)
         val incoming = Recruiting.incoming(c)
         assertTrue(incoming.isNotEmpty())
         val names = incoming.map { it.name }.toSet()
         SeasonEngine.advanceOffseason(c, Focus.PASSING)
-        // Draft night comes after spring practice, then the new season.
+        // Draft night comes after training camp, then the new season.
         assertEquals(OffseasonStep.DRAFT, c.offseasonStep)
         assertTrue(c.pros.drafts.isNotEmpty())
         SeasonEngine.advanceOffseason(c)
@@ -102,7 +102,7 @@ class OffseasonTest {
     fun coordinatorNeedsHeadCoachApprovalAndOnlyRecruitsOwnSide() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "tulane", Role.DC, Difficulty.NORMAL, 3)
         val st = Recruiting.state(c)
-        assertEquals(25 + Staff.recruitingHours(c), st.hoursPerWeek)
+        assertEquals(25 + Staff.scoutingTrips(c), st.hoursPerWeek)
         val qb = st.prospects.first { it.position == com.pocketcoach.engine.model.Position.QB }
         assertEquals("Not your side of the ball", Recruiting.canAct(c, qb, RecruitAction.CALL))
         assertTrue(c.staff.any { it.role == Role.HC } && c.staff.any { it.role == Role.OC })
@@ -123,7 +123,7 @@ class OffseasonTest {
     }
 
     @Test
-    fun takingANewJobMidOffseasonGivesTheNewSchoolsRoster() {
+    fun takingANewJobMidOffseasonGivesTheNewClubsRoster() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "tulane", Role.OC, Difficulty.NORMAL, 8)
         simSeason(c)
         val offer = com.pocketcoach.engine.season.JobOffer("lsu", Role.HC, "test")

@@ -109,7 +109,7 @@ class RecruitingTrailTest {
         RecruitingTrail.recordSignees(c, fl)
         assertTrue(RecruitingTrail.pipeline(c, "FL") > flBefore)
         assertTrue(RecruitingTrail.isFeeder(c, fl[0]))
-        assertTrue(RecruitingTrail.ensure(c).feeders.keys.any { it.endsWith("|TX") }, "home-state feeder schools from day one")
+        assertTrue(RecruitingTrail.ensure(c).feeders.keys.any { it.endsWith("|TX") }, "home-state feeder clubs from day one")
     }
 
     @Test
@@ -130,14 +130,14 @@ class RecruitingTrailTest {
     }
 
     @Test
-    fun pipelineStatesStartWarmerAndComputerSchoolsUseTheirOwn() {
+    fun pipelineStatesStartWarmerAndComputerClubsUseTheirOwn() {
         val c = career("texas")
         val st = Recruiting.state(c)
         fun avg(f: (Prospect) -> Boolean) = st.prospects.filter { !it.transfer && it.committedTo == null && !it.campAttended && f(it) }.map { it.interest[c.userTeamId] ?: 0 }.average()
         val tx = avg { it.state == "TX" }
         val far = avg { RecruitingTrail.pipeline(c, it.state) == 0 }
         assertTrue(tx > far + 80, "Texans start warmer toward Texas ($tx vs $far)")
-        // Computer schools lean on their own pipelines too.
+        // Computer clubs lean on their own pipelines too.
         assertTrue(RecruitingTrail.aiPipelineFactor("georgia", "GA") > RecruitingTrail.aiPipelineFactor("georgia", "OR"))
     }
 
@@ -146,7 +146,7 @@ class RecruitingTrailTest {
         val text = javaClass.classLoader!!.getResource("saves/v12-before-roster-ageing.json")!!.readText()
         val c = SaveCodec.decode(text)
         assertEquals(Career.CURRENT_SAVE_VERSION, c.saveVersion)
-        assertEquals("", c.trail.schoolId, "old saves have no trail yet")
+        assertEquals("", c.trail.clubId, "old saves have no trail yet")
         assertTrue(RecruitingTrail.pipeline(c, c.userTeam.state) >= 40)
         val st = assertNotNull(c.recruiting)
         assertTrue(st.prospects.all { it.visitWeek == 0 && !it.inHome })

@@ -13,7 +13,7 @@ import kotlin.random.Random
 class PositionCoach(
     val name: String,
     val group: PositionGroup,
-    /** How well he sells the school to players at his position. */
+    /** How well he sells the club to players at his position. */
     val recruiting: Int,
     /** How fast his players grow. */
     val development: Int,
@@ -33,7 +33,7 @@ class PositionCoach(
 /**
  * Position coaches, one per practice group, working under the coordinators (docs/design/season-and-career.md).
  *
- * Each one only touches his own group, and only a little, measured against the staff a school of your size
+ * Each one only touches his own group, and only a little, measured against the staff a club of your size
  * usually has (so a computer team, which has a typical staff, is the even line):
  * - Development: in-season growth for his players is up to 15% faster (or slower), and a coach well above the
  *   usual level adds 1 point of offseason growth to his players with room to grow.
@@ -43,7 +43,7 @@ class PositionCoach(
  * The head coach hires and fires all of them. The OC runs the offensive position coaches and the DC the
  * defensive ones; the special teams coach answers to the head coach. They have their own budget.
  * Good ones get hired away as coordinators after the season. An open spot is filled by a graduate
- * assistant (weak ratings) until the next season starts, when the school hires someone.
+ * assistant (weak ratings) until the next season starts, when the club hires someone.
  */
 object PositionCoaches {
     /** Ratings an empty spot counts as (a graduate assistant filling in). */
@@ -75,7 +75,7 @@ object PositionCoaches {
     /** Can the user hire and fire this group's coach? Head coach: all. Coordinators: their own side. */
     fun canManage(c: Career, g: PositionGroup) = c.role == Role.HC || boss(g) == c.role
 
-    /** The rating a school of this size usually has on its staff (computer teams' even line). */
+    /** The rating a club of this size usually has on its staff (computer teams' even line). */
     fun usualLevel(c: Career): Int = (40 + c.userSeason.prestige / 2).coerceIn(35, 90)
 
     fun coach(c: Career, g: PositionGroup): PositionCoach? = c.positionCoaches.firstOrNull { it.group == g }
@@ -99,7 +99,7 @@ object PositionCoaches {
     fun budgetK(c: Career): Int {
         val info = c.userTeam
         val brand = if (info.brand > 0) info.brand else c.userSeason.prestige
-        val p4 = info.conference in Postseason.POWER4
+        val p4 = info.division in Postseason.POWER4
         // Never less than every spot at the minimum salary.
         return ((if (p4) 2600 else 800) + brand * (if (p4) 45 else 14)).toInt().coerceAtLeast(PositionGroup.entries.size * MIN_SALARY_K)
     }
@@ -107,7 +107,7 @@ object PositionCoaches {
     fun payrollK(c: Career) = c.positionCoaches.sumOf { it.salaryK }
 
     private fun salaryFor(c: Career, overall: Int, rng: Random): Int {
-        val p4 = c.userTeam.conference in Postseason.POWER4
+        val p4 = c.userTeam.division in Postseason.POWER4
         return if (p4) 150 + (overall - 40).coerceAtLeast(0) * 14 + rng.nextInt(0, 80)
         else 70 + (overall - 40).coerceAtLeast(0) * 4 + rng.nextInt(0, 40)
     }
@@ -125,7 +125,7 @@ object PositionCoaches {
         val level = usualLevel(c)
         val hired = PositionGroup.entries.filter { coach(c, it) == null }.map { make(c, it, level, rng) }
         if (hired.isNotEmpty()) {
-            // The school pays what the budget allows: new hires' salaries are scaled to fit, leaving about a tenth
+            // The club pays what the budget allows: new hires' salaries are scaled to fit, leaving about a tenth
             // of the budget free so there's room to upgrade a spot.
             // Use the reserve too when that's what it takes to pay everyone the minimum within the budget.
             val room = maxOf((budgetK(c) * 0.9).toInt() - payrollK(c), minOf(budgetK(c) - payrollK(c), hired.size * MIN_SALARY_K))
@@ -168,7 +168,7 @@ object PositionCoaches {
             if (rng.nextInt(100) < chance.coerceAtMost(40)) {
                 news += if (co.age >= 62) "Your ${co.title.lowercase()} ${co.name} retired."
                 else {
-                    val dest = c.teams.filter { it.id != c.userTeamId }.randomOrNull(rng)?.let { c.info(it.id).school } ?: "another school"
+                    val dest = c.teams.filter { it.id != c.userTeamId }.randomOrNull(rng)?.let { c.info(it.id).club } ?: "another club"
                     "Your ${co.title.lowercase()} ${co.name} left to become a coordinator at $dest."
                 }
                 null

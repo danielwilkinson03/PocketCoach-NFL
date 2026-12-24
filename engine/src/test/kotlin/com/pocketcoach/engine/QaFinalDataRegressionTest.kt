@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * Final QA data pass: the data pack's real-world facts hold up (signed future games, stadium places and sizes), and
- * real names the game shows (awards, conference short names, the power conferences, the game played after title
+ * real names the game shows (awards, division short names, the power divisions, the game played after title
  * weekend) come from the data folder, not from code.
  */
 class QaFinalDataRegressionTest {
@@ -18,14 +18,14 @@ class QaFinalDataRegressionTest {
 
     /** UConn had 22 games listed for 2027: its table's cells sat behind HTML comments and all landed in one column. */
     @Test
-    fun noSchoolHasMoreSignedFutureGamesThanASeasonHolds() {
-        val independents = pack.teams.filter { it.conference == "Independent" }.map { it.id }.toSet()
+    fun noClubHasMoreSignedFutureGamesThanASeasonHolds() {
+        val independents = pack.teams.filter { it.division == "Independent" }.map { it.id }.toSet()
         val count = mutableMapOf<Pair<String, Int>, Int>()
         for (g in DataPackLoader.future().games) for (t in listOf(g.home, g.away)) if (t != "fcs") {
             count.merge(t to g.season, 1, Int::plus)
         }
         val over = count.filter { (k, n) -> n > (if (k.first in independents) 12 else 5) }
-        assertTrue(over.isEmpty(), "too many signed non-conference games: $over")
+        assertTrue(over.isEmpty(), "too many signed non-division games: $over")
         val uconn2027 = count["uconn" to 2027] ?: 0
         assertTrue(uconn2027 in 6..12, "UConn 2027 has $uconn2027 signed games")
     }
@@ -54,7 +54,7 @@ class QaFinalDataRegressionTest {
     }
 
     @Test
-    fun conferenceNamesComeFromTheDataPack() {
+    fun divisionNamesComeFromTheDataPack() {
         assertEquals(setOf("SEC", "Big Ten", "Big 12", "ACC"), Postseason.POWER4)
         assertEquals("MWC", TieBreakers.shortName("Mountain West"))
         assertEquals("AAC", TieBreakers.shortName("American"))

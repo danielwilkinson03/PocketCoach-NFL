@@ -3,7 +3,7 @@ package com.pocketcoach.engine.season
 import com.pocketcoach.engine.model.Personality
 import com.pocketcoach.engine.model.personality
 
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
 import com.pocketcoach.engine.model.Player
 import kotlin.math.min
@@ -35,9 +35,9 @@ object Mentoring {
 
     data class MentorPair(val mentee: Player, val mentor: Player?, val quality: Double, val chosen: Boolean)
 
-    fun isMentee(p: Player): Boolean = p.year == ClassYear.FR
+    fun isMentee(p: Player): Boolean = p.year == Stage.ROOKIE
 
-    fun canMentor(p: Player): Boolean = p.year == ClassYear.JR || p.year == ClassYear.SR
+    fun canMentor(p: Player): Boolean = p.year == Stage.PRIME || p.year == Stage.VETERAN
 
     /** Veterans who could mentor [mentee]: juniors and seniors at the same position. */
     fun candidates(roster: List<Player>, mentee: Player): List<Player> =
@@ -65,7 +65,7 @@ object Mentoring {
     /** How good a mentor [mentor] is for [mentee], 0..1. */
     fun quality(mentor: Player, mentee: Player): Double {
         val skill = ((mentor.overall - 60) / 30.0).coerceIn(0.0, 1.0)
-        val experience = (if (mentor.year == ClassYear.SR) 1.0 else 0.7) + if (mentor.fifthYear) 0.1 else 0.0
+        val experience = (if (mentor.year == Stage.VETERAN) 1.0 else 0.7) + if (mentor.fifthYear) 0.1 else 0.0
         val smarts = ((mentor.ratings.awareness - 50) / 45.0).coerceIn(0.0, 1.0)
         var q = 0.45 * skill + 0.25 * experience.coerceAtMost(1.0) + 0.30 * smarts
         // A freshman who is already better than the veteran learns little from him.

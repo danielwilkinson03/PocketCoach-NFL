@@ -59,7 +59,7 @@ fun ReportCard(c: Career, report: GameReport, progress: Pair<Int, Int>? = null, 
         Hairline()
         Gap(8.dp)
         val opp = c.info(report.opponentId)
-        Text("${opp.school.uppercase()} SIDELINE", style = FoType.label)
+        Text("${opp.club.uppercase()} SIDELINE", style = FoType.label)
         Gap(4.dp)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             report.coaches.filter { it.teamId == report.opponentId }.forEach { g ->

@@ -31,8 +31,9 @@ enum class PositionGroup(val label: String) {
     QB("QB"), RB("RB"), WR("WR"), TE("TE"), OL("OL"), DL("DL"), LB("LB"), DB("DB"), ST("Special teams")
 }
 
+/** Where a player is in his career: worked out from his age, experience and position (see [Aging]). */
 @Serializable
-enum class ClassYear(val label: String) { FR("FR"), SO("SO"), JR("JR"), SR("SR") }
+enum class Stage(val label: String) { ROOKIE("Rookie"), YOUNG("Young"), PRIME("Prime"), VETERAN("Veteran") }
 
 @Serializable
 enum class DevTrait { NORMAL, FAST, LATE_BLOOMER, ELITE }
@@ -85,136 +86,156 @@ data class Ratings(
 @Serializable
 /**
  * Fields at their usual value (full energy, healthy, no suspension...) are left out of the save file, which keeps
- * the thousands of recruits and prospects in a save small; they read back as the same defaults.
+ * the thousands of players in a save small; they read back as the same defaults.
  */
 data class Player(
     val id: Int,
     val firstName: String,
     val lastName: String,
     val position: Position,
-    val year: ClassYear,
-    /** Unused since the NCAA's 2026 five-in-five rule ended redshirts; kept so old saves load. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val redshirted: Boolean = false,
-    val homeState: String,
     val ratings: Ratings,
     val potential: Int,
     val devTrait: DevTrait,
+    /** Age this season, and seasons already played in the league (0 = rookie). */
+    val age: Int = 24,
+    val exp: Int = 0,
+    val college: String = "",
+    /** Overall pick he was drafted with (0 = undrafted). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val draftPick: Int = 0,
+    /** Exact spot when his position covers several (OT, OG, C, EDGE, DT). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val spot: String = "",
+    /** Yearly cap cost of his deal, in thousands of dollars. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val salaryK: Int = 0,
+    /** Last season of his deal (0 = no contract). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val contractEnd: Int = 0,
+    /** Guaranteed money still owed (thousands): it stays on the cap if he is released. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val guaranteedK: Int = 0,
     /** 0..100, game-day energy. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val energy: Int = 100,
     /** Weeks left injured; 0 = healthy. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val injuryWeeks: Int = 0,
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val morale: Morale = Morale.NEUTRAL,
     /** Hidden until revealed in a season review. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val devTraitRevealed: Boolean = false,
     /** Weeks in a row this player has started (feeds group chemistry). */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val startStreak: Int = 0,
     /** Inches and pounds (0 = unknown) and jersey number. */
     val height: Int = 0,
     val weight: Int = 0,
     val jersey: Int = 0,
-    /** Technique points still to learn after an offseason position change (0 = knows his position). Save v46+. */
+    /** Technique points still to learn after an offseason position change (0 = knows his position). */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val learning: Int = 0,
-    /** The position he played before his latest position change, if any. Save v46+. */
+    /** The position he played before his latest position change, if any. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val movedFrom: Position? = null,
-    /** A rare two-way player also plays this position on the other side of the ball. Save v46+. */
+    /** A rare two-way player also plays this position on the other side of the ball. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val twoWay: Position? = null,
-    /** Games left to sit out for a suspension (team, conference or NCAA). [Discipline.INDEFINITE] = until further notice. Save v25+. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    /** Games left to sit out for a suspension (team or league). [Discipline.INDEFINITE] = until further notice. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
     val suspendedGames: Int = 0,
-    /** Academically ineligible right now (grades). Save v25+. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val academicHold: Boolean = false,
-    /** Cumulative GPA x100 (e.g. 285 = 2.85); 0 = not set yet (filled in on first use). Save v25+. */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val gpa: Int = 0,
-    /** A senior playing his fifth and last season (NCAA five-in-five rule, see [Eligibility]). */
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val fifthYear: Boolean = false,
-    /** What the injury is (null with [injuryWeeks] > 0 = an injury from before injury types existed). */
-    // Left out of the save while at the default: every roster in the country carries these fields.
+    /** What the injury is (null with [injuryWeeks] > 0 = undisclosed). */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val injuryType: InjuryType? = null,
     /** Concussions this season: each one takes longer to clear. Reset every offseason. */
-    // Left out of the save while at the default: every roster in the country carries these fields.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val concussions: Int = 0,
     /** Played through a minor knock last game: listed probable this week. */
-    // Left out of the save while at the default: every roster in the country carries these fields.
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val knock: Boolean = false,
+    /** On injured reserve: off the 53-man roster until he is brought back. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val reserve: Boolean = false,
+    /** Regular-season games he has missed on injured reserve so far (he can come back after four). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val reserveGames: Int = 0,
 ) {
     val name: String get() = "$firstName $lastName"
     val shortName: String get() = "${firstName.first()}. $lastName"
     val overall: Int get() = Overall.of(position, ratings)
+    /** Where he is in his career. */
+    val year: Stage get() = Aging.stage(this)
+    /** "OT", "EDGE"... when known, else his position. */
+    val spotLabel: String get() = spot.ifEmpty { position.label }
     /** How good he is at [pos] (his own position, or a two-way player's second one). */
     fun overallAt(pos: Position): Int = if (pos == position) overall else Overall.of(pos, ratings)
     /** Does he play [pos] (his position, or his second position as a two-way player)? */
     fun plays(pos: Position): Boolean = position == pos || twoWay == pos
     val injured: Boolean get() = injuryWeeks > 0
     val suspended: Boolean get() = suspendedGames > 0
-    /** Can play this week: healthy, not suspended and academically eligible. */
-    val available: Boolean get() = !injured && !suspended && !academicHold
-    /** Why he can't play, or null when he can ("Injured, 2 wk", "Suspended, 1 game", "Academically ineligible"). */
+    /** Can play this week: healthy, active and not suspended. */
+    val available: Boolean get() = !injured && !suspended && !reserve
+    /** Why he can't play, or null when he can ("Injured, 2 wk", "Suspended, 1 game"). */
     val outReason: String?
         get() = when {
+            reserve -> if (injured) "Injured reserve, $injuryWeeks wk" else "Injured reserve"
             injured -> "Injured, $injuryWeeks wk"
             suspendedGames >= 99 -> "Suspended indefinitely"
             suspended -> "Suspended, $suspendedGames game${if (suspendedGames == 1) "" else "s"}"
-            academicHold -> "Academically ineligible"
             else -> null
         }
-    /** "SR", or "5th" for a senior in his fifth season. */
-    val classLabel: String get() = if (fifthYear && year == ClassYear.SR) "5th" else year.label
+    /** "Rookie", or his age. */
+    val classLabel: String get() = if (exp == 0) "Rookie" else "Age $age"
+    /** "Rookie", "2nd season"... */
+    val seasonLabel: String get() = when (exp) { 0 -> "Rookie"; 1 -> "2nd season"; 2 -> "3rd season"; else -> "${exp + 1}th season" }
 }
 
 /**
- * College eligibility under the NCAA's age-based model, adopted June 23, 2026: five seasons to play five. There are
- * no redshirts, no four-game limit and no medical hardship waivers any more; every season on a roster counts, played
- * or not. A player runs FR, SO, JR, SR, then a fifth season as a senior ([Player.fifthYear]).
- *
- * After his fourth season a senior chooses: the NFL Draft, a fifth season, or moving on (graduating). Starters
- * usually come back; deep backups often move on.
+ * How careers rise and fall. Players climb toward their potential into their mid 20s, hold through their prime, then
+ * slip a little more every year. Backs fade first; quarterbacks and kickers last longest.
  */
-object Eligibility {
-    /** Seasons he can still play after this one. */
-    fun seasonsLeftAfter(p: Player): Int = when (p.year) {
-        ClassYear.FR -> 4; ClassYear.SO -> 3; ClassYear.JR -> 2; ClassYear.SR -> if (p.fifthYear) 0 else 1
+object Aging {
+    /** Age at which a position starts to decline. */
+    fun declineAge(pos: Position): Int = when (pos) {
+        Position.RB -> 28
+        Position.WR, Position.CB, Position.LB -> 30
+        Position.DL, Position.S, Position.TE -> 31
+        Position.OL -> 32
+        Position.QB -> 37
+        Position.K, Position.P -> 41
     }
 
-    /** This is his last college season. */
-    fun finalSeason(p: Player) = seasonsLeftAfter(p) == 0
+    /** Age by which most players have finished growing. */
+    fun peakAge(pos: Position): Int = when (pos) { Position.QB -> 28; Position.RB -> 25; Position.OL -> 27; else -> 26 }
 
-    /** A senior in his fourth season, with a fifth still to use. */
-    fun fourthYearSenior(p: Player) = p.year == ClassYear.SR && !p.fifthYear
-
-    /** Old enough for the NFL Draft and still able to come back to school: a junior or a fourth-year senior. */
-    fun draftChoice(p: Player) = p.year == ClassYear.JR || fourthYearSenior(p)
-
-    /**
-     * Chance a fourth-year senior who isn't turning pro comes back for his fifth season, by where he sits on the depth
-     * chart: 0 = a starter, 1 = second string, 2 = deeper.
-     */
-    fun returnChance(depthTier: Int): Double = when (depthTier) { 0 -> 0.85; 1 -> 0.65; else -> 0.4 }
-
-    /** Next season's class: up one year, or a senior's fifth season. */
-    fun nextClass(p: Player): Player = when (p.year) {
-        ClassYear.FR -> p.copy(year = ClassYear.SO)
-        ClassYear.SO -> p.copy(year = ClassYear.JR)
-        ClassYear.JR -> p.copy(year = ClassYear.SR)
-        ClassYear.SR -> p.copy(fifthYear = true)
+    fun stage(p: Player): Stage = when {
+        p.exp == 0 -> Stage.ROOKIE
+        p.age >= declineAge(p.position) -> Stage.VETERAN
+        p.age < peakAge(p.position) -> Stage.YOUNG
+        else -> Stage.PRIME
     }
 
-    /** Fraction of the data pack's listed seniors who are already in their fifth season (the free data doesn't say). */
-    const val PACK_FIFTH_YEAR_SHARE = 0.4
+    /** Overall points a player gains (or loses) over one offseason, before coaching. */
+    fun offseasonChange(p: Player, rng: kotlin.random.Random): Int {
+        val room = (p.potential - p.overall).coerceAtLeast(0)
+        val past = p.age + 1 - declineAge(p.position)
+        if (past >= 0) return -(rng.nextInt(0, 3) + past / 2).coerceAtMost(7)
+        val base = when (p.devTrait) {
+            DevTrait.NORMAL -> 2; DevTrait.FAST -> 3; DevTrait.ELITE -> 4
+            DevTrait.LATE_BLOOMER -> if (p.exp >= 2) 4 else 1
+        }
+        val slow = if (p.age >= peakAge(p.position)) 1 else 0
+        return minOf(room, (base - slow + rng.nextInt(-1, 2)).coerceAtLeast(0))
+    }
+
+    /** Chance he retires after a season, from his age against his position's decline and how good he still is. */
+    fun retireChance(p: Player): Double {
+        val past = p.age + 1 - declineAge(p.position)
+        if (past < 1) return if (p.injuryWeeks > 40 && p.age >= 30) 0.05 else 0.0
+        val fading = if (p.overall < 70) 0.12 else if (p.overall < 78) 0.04 else 0.0
+        return (0.02 + past * 0.05 + fading * past.coerceAtMost(3)).coerceAtMost(0.95)
+    }
 }
 
 object Overall {

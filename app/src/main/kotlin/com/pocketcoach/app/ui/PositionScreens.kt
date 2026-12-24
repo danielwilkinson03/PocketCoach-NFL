@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pocketcoach.app.AppViewModel
 import com.pocketcoach.app.Screen
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.season.Career
@@ -42,10 +42,10 @@ fun PositionChangesScreen(vm: AppViewModel, playerId: Int?) {
     val mine = Position.entries.filter { WeekPlanner.controlsPosition(c.role, it) && PositionChanges.moves[it].orEmpty().keys.any { to -> PositionChanges.controls(c.role, it, to) } }
     var pos by rememberSaveable { mutableStateOf(mine.firstOrNull { it == Position.S } ?: mine.firstOrNull() ?: Position.S) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Position changes", onBack = { vm.go(Screen.Offseason) }, subtitle = "Open until spring practice ends")
+        ScreenHeader("Position changes", onBack = { vm.go(Screen.Offseason) }, subtitle = "Open until training camp ends")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                "Move a player to a spot that fits his body and skills. He starts a bit below his best there and learns it in spring practice and the first weeks of the season." +
+                "Move a player to a spot that fits his body and skills. He starts a bit below his best there and learns it in training camp and the first weeks of the season." +
                     if (c.role == com.pocketcoach.engine.model.Role.HC) " As head coach you can also make one rare athlete a two-way player." else "",
                 style = FoType.small,
             )
@@ -75,7 +75,7 @@ fun PositionChangesScreen(vm: AppViewModel, playerId: Int?) {
             }
             val options = PositionChanges.moves[pos].orEmpty().keys.filter { PositionChanges.controls(c.role, pos, it) }
             Text("${pos.label} can move to: ${options.joinToString { "${it.label} (${PositionChanges.moves[pos]!![it]!!.label.lowercase()})" }}", style = FoType.small.copy(color = Fo.Muted))
-            val list = c.roster.filter { it.position == pos }.sortedWith(compareBy<Player> { it.year == ClassYear.SR }.thenByDescending { it.overall })
+            val list = c.roster.filter { it.position == pos }.sortedWith(compareBy<Player> { it.year == Stage.VETERAN }.thenByDescending { it.overall })
             list.forEach { p ->
                 val block = PositionChanges.blocker(c, p)
                 PlayerRow(p, c, trailing = null, at = pos) { vm.go(Screen.Positions(p.id)) }

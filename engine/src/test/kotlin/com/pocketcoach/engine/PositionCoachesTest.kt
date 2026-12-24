@@ -52,7 +52,7 @@ class PositionCoachesTest {
         assertTrue(PositionCoaches.recruitingFactor(c, Position.QB) <= 1.2)
         c.positionCoaches.clear()
         PositionGroup.entries.forEach { assertTrue(PositionCoaches.developmentFactor(c, it) >= 0.85) }
-        // A coach at the usual level for the school is the even line.
+        // A coach at the usual level for the club is the even line.
         setAll(c, PositionCoaches.usualLevel(c))
         assertEquals(1.0, PositionCoaches.developmentFactor(c, PositionGroup.OL), 1e-9)
         assertEquals(1.0, PositionCoaches.recruitingFactor(c, Position.CB), 1e-9)

@@ -13,13 +13,13 @@ enum class OfferStatus { OFFERED, INTERVIEW, PASSED }
 @Serializable
 enum class Pitch { WIN_NOW, BUILD, RECRUIT, MONEY, CULTURE }
 
-/** What the person hiring you cares about. Athletic directors hire head coaches; head coaches hire coordinators. */
+/** What the person hiring you cares about. General managers hire head coaches; head coaches hire coordinators. */
 enum class BossStyle(val label: String, val blurb: String, val wants: Pitch, val likes: Pitch, val dislikes: Pitch) {
     WIN_NOW("Win-now boss", "The fans are restless and the boss wants results this season. No patience for rebuilding talk.", Pitch.WIN_NOW, Pitch.RECRUIT, Pitch.BUILD),
     BUILDER("Long-term builder", "Wants a coach who'll stay and build something that lasts. Hates promises that can't be kept.", Pitch.BUILD, Pitch.CULTURE, Pitch.WIN_NOW),
     TALENT("Talent first", "Believes games are won in recruiting. Wants to hear how you'll land players.", Pitch.RECRUIT, Pitch.WIN_NOW, Pitch.MONEY),
     BUSINESS("Business-minded", "Runs things like a company: budgets, donors, ticket sales. Dislikes careless spending.", Pitch.MONEY, Pitch.BUILD, Pitch.RECRUIT),
-    OLD_SCHOOL("Old school", "Cares about discipline, character and doing things the right way. Turned off by talk of money.", Pitch.CULTURE, Pitch.BUILD, Pitch.MONEY),
+    OLD_CLUB("Old school", "Cares about discipline, character and doing things the right way. Turned off by talk of money.", Pitch.CULTURE, Pitch.BUILD, Pitch.MONEY),
 }
 
 /** One interview question with the three answers you can give (each selling one [Pitch]). */
@@ -42,10 +42,10 @@ class InterviewResult(
 )
 
 /**
- * Job interviews: schools that want you bring you in before they offer. You answer four questions about your plan,
- * staff and recruiting; the athletic director (or, for coordinator jobs, the head coach) has a style that decides
+ * Job interviews: clubs that want you bring you in before they offer. You answer four questions about your plan,
+ * staff and recruiting; the general manager (or, for coordinator jobs, the head coach) has a style that decides
  * which answers land. Your resume (reputation against the job, last season, a firing) is the starting point, and
- * you need to beat the other finalist to get the offer. One interview per school, no retakes.
+ * you need to beat the other finalist to get the offer. One interview per club, no retakes.
  */
 object Interviews {
     const val QUESTIONS = 4
@@ -55,10 +55,10 @@ object Interviews {
     const val DISLIKES = -6
 
     /** Who interviews you for this job. */
-    fun interviewer(offer: JobOffer): String = if (offer.role == Role.HC) "Athletic director" else "Head coach"
+    fun interviewer(offer: JobOffer): String = if (offer.role == Role.HC) "General manager" else "Head coach"
 
     /**
-     * The style of whoever hires for this job. An athletic director stays for years (it changes about every six
+     * The style of whoever hires for this job. An general manager stays for years (it changes about every six
      * seasons); a head coach hiring coordinators is a new read each year. Big brands lean win-now, smaller programs
      * lean toward builders and budgets.
      */
@@ -72,7 +72,7 @@ object Interviews {
                 BossStyle.BUILDER -> if (prestige < 55) 3 else 2
                 BossStyle.TALENT -> 2
                 BossStyle.BUSINESS -> if (prestige < 55) 3 else 2
-                BossStyle.OLD_SCHOOL -> 2
+                BossStyle.OLD_CLUB -> 2
             }
         }
         var roll = rng.nextInt(weights.values.sum())
@@ -82,7 +82,7 @@ object Interviews {
 
     private val BANK: List<Pair<String, Map<Pitch, String>>> = listOf(
         "What does your first year look like?" to mapOf(
-            Pitch.WIN_NOW to "We compete for the conference right away. This roster is good enough to win now.",
+            Pitch.WIN_NOW to "We compete for the division right away. This roster is good enough to win now.",
             Pitch.BUILD to "Year one lays the foundation. Give me three years and we'll be built to last.",
             Pitch.RECRUIT to "It starts on the recruiting trail. Better players this winter, better results next fall.",
             Pitch.MONEY to "I'll grow the brand: sellouts, new donors, a team people pay to watch.",
@@ -100,10 +100,10 @@ object Interviews {
             Pitch.BUILD to "High school players we can develop for four or five years.",
             Pitch.RECRUIT to "Outwork everyone. I'll be in every living room in the region.",
             Pitch.MONEY to "Spend NIL money carefully. Only pay for players who move the needle.",
-            Pitch.CULTURE to "Lock down our own state first. Local kids who love this school.",
+            Pitch.CULTURE to "Lock down our own state first. Local kids who love this club.",
         ),
         "What would you call a good first season?" to mapOf(
-            Pitch.WIN_NOW to "A conference title. I don't believe in rebuilding years.",
+            Pitch.WIN_NOW to "A division title. I don't believe in rebuilding years.",
             Pitch.BUILD to "Steady progress, better every month, with a bowl game as the floor.",
             Pitch.RECRUIT to "A top recruiting class. That's the sign the wins are coming.",
             Pitch.MONEY to "A fuller stadium and more donors than when I got here.",
@@ -128,7 +128,7 @@ object Interviews {
             Pitch.BUILD to "It's a place where I can build something and stay a long time.",
             Pitch.RECRUIT to "Look at the talent within a few hours' drive. It's a recruiting gold mine.",
             Pitch.MONEY to "The fan base and resources here make this a sleeping giant.",
-            Pitch.CULTURE to "I believe in what this school stands for.",
+            Pitch.CULTURE to "I believe in what this club stands for.",
         ),
         "A star breaks team rules the week of a big game. What happens?" to mapOf(
             Pitch.WIN_NOW to "He plays. We handle it after the game.",
@@ -164,7 +164,7 @@ object Interviews {
         return r.roundToInt().coerceIn(0, 100)
     }
 
-    /** The other finalist's strength (fixed for this school and season, so there's no rerolling). */
+    /** The other finalist's strength (fixed for this club and season, so there's no rerolling). */
     fun rival(c: Career, offer: JobOffer): Int {
         val rng = Random(c.worldSeed + c.season * 409L + offer.teamId.hashCode() * 3L)
         return 50 + rng.nextInt(-6, 9) + (if (offer.reach) 6 else 0)
@@ -199,7 +199,7 @@ object Interviews {
     }
 
     /**
-     * Sit the interview with your chosen answers (one pitch per question). Win and the school makes its offer
+     * Sit the interview with your chosen answers (one pitch per question). Win and the club makes its offer
      * (contract talks open); lose and it hires the other finalist. Returns the result, which is also kept on the offer.
      */
     fun interview(c: Career, offer: JobOffer, answers: List<Pitch>): InterviewResult {
@@ -211,12 +211,12 @@ object Interviews {
         val score = resume(c, offer) + answerPts
         val rival = rival(c, offer)
         val hired = score > rival
-        val school = c.info(offer.teamId).school
+        val club = c.info(offer.teamId).club
         val who = interviewer(offer).lowercase()
         val liked = answers.count { it == s.wants }
         val disliked = answers.count { it == s.dislikes }
         val feedback = buildString {
-            append(if (hired) "$school offered you the job. " else "$school hired the other finalist. ")
+            append(if (hired) "$club offered you the job. " else "$club hired the other finalist. ")
             append(when {
                 liked >= 3 -> "The $who loved your answers."
                 liked >= 2 && disliked == 0 -> "The $who liked what you said."
@@ -229,7 +229,7 @@ object Interviews {
         val r = InterviewResult(answers, score, rival, hired, feedback, promise)
         offer.interview = r
         offer.status = if (hired) OfferStatus.OFFERED else OfferStatus.PASSED
-        c.news.add(0, "Interview at $school: ${if (hired) "you got the job offer" else "they went with someone else"}.")
+        c.news.add(0, "Interview at $club: ${if (hired) "you got the job offer" else "they went with someone else"}.")
         return r
     }
 

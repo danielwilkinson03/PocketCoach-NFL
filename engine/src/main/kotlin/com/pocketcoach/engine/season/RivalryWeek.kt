@@ -98,7 +98,7 @@ object RivalryWeek {
     /** First season of this save (older seasons are in the history list). */
     private fun firstSeason(c: Career): Int = minOf(c.season, c.history.minOfOrNull { it.season } ?: c.season)
 
-    /** Past meetings of two schools, newest first: the real ones before this save (when it started right after them), then the save's own. */
+    /** Past meetings of two clubs, newest first: the real ones before this save (when it started right after them), then the save's own. */
     fun pastMeetings(c: Career, a: String, b: String): List<Meeting> {
         val s = Rivalries.series(c, a, b)
         val own = s?.meetings.orEmpty()
@@ -124,14 +124,14 @@ object RivalryWeek {
         if (s != null) {
             if (s.firstYear > 0) facts += "First meeting" to "${s.firstYear}"
             if (s.meetingsTotal > 0) facts += (if (s.allTime) "Meetings" else "Meetings (this save)") to "${s.meetingsTotal}"
-            if (s.streak >= 1 && s.streakTeam.isNotEmpty()) facts += "Current streak" to "${c.info(s.streakTeam).school}, ${s.streak}"
-            if (s.longest >= 2 && s.longestTeam.isNotEmpty()) facts += "Longest streak" to "${c.info(s.longestTeam).school}, ${s.longest}" + (if (s.longestYears.isNotBlank()) " (${s.longestYears})" else "")
+            if (s.streak >= 1 && s.streakTeam.isNotEmpty()) facts += "Current streak" to "${c.info(s.streakTeam).club}, ${s.streak}"
+            if (s.longest >= 2 && s.longestTeam.isNotEmpty()) facts += "Longest streak" to "${c.info(s.longestTeam).club}, ${s.longest}" + (if (s.longestYears.isNotBlank()) " (${s.longestYears})" else "")
             if (s.bigWinText.isNotBlank()) facts += "Biggest win" to s.bigWinText
         }
         if (meetings.size >= 3) {
             val last10 = meetings.take(10)
             val w = last10.count { it.winnerId == us }
-            facts += "Last ${last10.size} meetings" to "${c.userTeam.school} $w-${last10.size - w}"
+            facts += "Last ${last10.size} meetings" to "${c.userTeam.club} $w-${last10.size - w}"
         }
         Rivalries.coachVs(c, them)?.takeIf { it.wins + it.losses > 0 }?.let { facts += "Your record as a coach" to "${it.wins}-${it.losses}" }
         return RivalryBuildup(
@@ -144,7 +144,7 @@ object RivalryWeek {
 
     /** One result as text, from your side: "W 27-20 at Auburn". */
     fun meetingText(c: Career, m: Meeting, us: String, them: String): String {
-        val opp = c.info(them).school
+        val opp = c.info(them).club
         val where = when (m.homeId) { "" -> "vs $opp (neutral)"; us -> "vs $opp"; else -> "at $opp" }
         return "${if (m.winnerId == us) "W" else "L"} ${m.winnerScore}-${m.loserScore} $where"
     }
@@ -153,8 +153,8 @@ object RivalryWeek {
     fun storylines(c: Career, cd: RivalryCountdown, s: SeriesState?, meetings: List<Meeting>): List<String> {
         val us = c.userTeamId
         val them = cd.opponentId
-        val me = c.userTeam.school
-        val opp = c.info(them).school
+        val me = c.userTeam.club
+        val opp = c.info(them).club
         val rng = Random(c.worldSeed + c.season * 977L + cd.game.week * 13L)
         val out = mutableListOf<String>()
         // The streak.
@@ -192,13 +192,13 @@ object RivalryWeek {
                 tr && !ur -> out += "No. ${tt.rank} $opp comes in as the favorite. Nothing would make your season like ruining theirs."
                 ur && !tr -> out += "$opp is unranked at ${tt.record}, but in a rivalry week, the records go out the window."
             }
-            if (cd.game.conference && ut.confWins + ut.confLosses >= 3 && ut.confLosses <= 1 && tt.confLosses <= 1) out += "Both teams are still in the conference race. The loser is probably out of it."
+            if (cd.game.division && ut.divWins + ut.divLosses >= 3 && ut.divLosses <= 1 && tt.divLosses <= 1) out += "Both teams are still in the division race. The loser is probably out of it."
             if (ut.wins == 5 && c.regularWeeks - c.week <= 2) out += "A win makes $me bowl eligible."
         }
         // Your players who grew up in the rival's state.
         val state = c.info(them).state
         if (state.isNotBlank() && state != c.userTeam.state) {
-            val n = c.roster.count { it.homeState == state }
+            val n = c.roster.count { it.college == state }
             if (n >= 3) out += "$n of your players grew up in $state. More than one says $opp never offered him."
         }
         // The talk around campus.
@@ -206,7 +206,7 @@ object RivalryWeek {
             "An anonymous $opp player told the student paper: \"We don't even think about them.\" Your locker room printed it out.",
             "Fans painted the campus rock overnight. By morning, someone from the other side had painted over it.",
             "Tickets for the game are going for three times face value. Both fan bases have been counting down since the schedule came out.",
-            "Former players from both schools have been trading jabs online all week.",
+            "Former players from both clubs have been trading jabs online all week.",
             "Your players wore the scout team's ${opp} jerseys in practice and the hitting got a little extra.",
             "Local radio has taken nothing but rivalry calls since Sunday.",
         )
@@ -236,7 +236,7 @@ object RivalryWeek {
             HateWeekApproach.EMBRACE, HateWeekApproach.BUSINESS -> Unit
         }
         val g = thisWeek(c)?.game
-        News.yourTeam(c, "Hate week: ${a.label.lowercase()}", "${c.userTeam.school}'s ${c.role.longLabel.lowercase()} on the ${g?.rivalry ?: "rivalry"}: ${quote(a)}")
+        News.yourTeam(c, "Hate week: ${a.label.lowercase()}", "${c.userTeam.club}'s ${c.role.longLabel.lowercase()} on the ${g?.rivalry ?: "rivalry"}: ${quote(a)}")
         return true
     }
 
@@ -265,7 +265,7 @@ object RivalryWeek {
         val key = "rivalryweek:${c.season}:${cd.game.week}:${cd.weeks}"
         if (!c.desk.written.add(key)) return
         val b = buildup(c, cd) ?: return
-        val opp = c.info(cd.opponentId).school
+        val opp = c.info(cd.opponentId).club
         if (cd.thisWeek) {
             val body = buildString {
                 append("${countdownText(cd)} to the ${b.name}. ")
@@ -273,7 +273,7 @@ object RivalryWeek {
                 b.holderLine?.let { append("$it. ") }
                 b.meetings.take(3).takeIf { it.isNotEmpty() }?.let { ms ->
                     append("Recent meetings: ")
-                    append(ms.joinToString("; ") { "${it.season}: ${c.info(it.winnerId).school} ${it.winnerScore}-${it.loserScore}" })
+                    append(ms.joinToString("; ") { "${it.season}: ${c.info(it.winnerId).club} ${it.winnerScore}-${it.loserScore}" })
                     append(". ")
                 }
                 append(b.storylines.joinToString(" "))

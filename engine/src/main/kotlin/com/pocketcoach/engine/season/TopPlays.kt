@@ -26,7 +26,7 @@ object TopPlays {
 
     /** "No. 4 Texas 31, Oklahoma 24": the game line, winner first, with ranks. */
     fun gameLine(c: Career, g: ScheduledGame): String {
-        fun name(id: String) = (c.ts(id)?.rank?.takeIf { it in 1..25 }?.let { "No. $it " } ?: "") + (if (id == "fcs" && g.fcsName.isNotEmpty()) g.fcsName else c.info(id).school)
+        fun name(id: String) = (c.ts(id)?.rank?.takeIf { it in 1..25 }?.let { "No. $it " } ?: "") + (if (id == "fcs" && g.fcsName.isNotEmpty()) g.fcsName else c.info(id).club)
         val hs = g.homeScore ?: 0; val asc = g.awayScore ?: 0
         return if (hs >= asc) "${name(g.homeId)} $hs, ${name(g.awayId)} $asc" else "${name(g.awayId)} $asc, ${name(g.homeId)} $hs"
     }

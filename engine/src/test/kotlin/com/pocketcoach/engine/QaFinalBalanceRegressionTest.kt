@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.CareerMode
@@ -38,15 +38,15 @@ class QaFinalBalanceRegressionTest {
         val avg = room.mapValues { it.value.average() }
         println("growth room by class: $avg")
         assertTrue(avg.getValue("5th") == 0.0, "fifth-year seniors have no growth left: $avg")
-        assertTrue(avg.getValue(ClassYear.FR.name) > avg.getValue(ClassYear.SO.name) + 2, "freshmen have the most room: $avg")
-        assertTrue(avg.getValue(ClassYear.SO.name) > avg.getValue(ClassYear.JR.name) + 1, "then sophomores: $avg")
-        assertTrue(avg.getValue(ClassYear.JR.name) > avg.getValue(ClassYear.SR.name), "then juniors: $avg")
-        assertTrue(avg.getValue(ClassYear.SR.name) < 1.0, "fourth-year seniors are nearly done growing: $avg")
+        assertTrue(avg.getValue(Stage.ROOKIE.name) > avg.getValue(Stage.YOUNG.name) + 2, "freshmen have the most room: $avg")
+        assertTrue(avg.getValue(Stage.YOUNG.name) > avg.getValue(Stage.PRIME.name) + 1, "then sophomores: $avg")
+        assertTrue(avg.getValue(Stage.PRIME.name) > avg.getValue(Stage.VETERAN.name), "then juniors: $avg")
+        assertTrue(avg.getValue(Stage.VETERAN.name) < 1.0, "fourth-year seniors are nearly done growing: $avg")
     }
 
     /**
-     * The first offseason used to lift the whole country about three points (mean 75.7 to 78.7), weak schools most,
-     * shrinking the spread from 7.0 to 6.0. Now the level carries over and small schools don't catch up for free.
+     * The first offseason used to lift the whole country about three points (mean 75.7 to 78.7), weak clubs most,
+     * shrinking the spread from 7.0 to 6.0. Now the level carries over and small clubs don't catch up for free.
      */
     @Test
     fun theFirstOffseasonKeepsTheCountrysLevel() {
@@ -54,7 +54,7 @@ class QaFinalBalanceRegressionTest {
         val (m0, sd0) = r.ratingSpread(0)
         val (m1, sd1) = r.ratingSpread(1)
         val bottom = r.seasons.map { s -> s.rating.values.sorted().take(10).average() }
-        fun power(id: String) = pack.teams.first { it.id == id }.conference in Postseason.POWER4
+        fun power(id: String) = pack.teams.first { it.id == id }.division in Postseason.POWER4
         fun change(p4: Boolean) = r.seasons[0].rating.keys.filter { power(it) == p4 }.map { r.seasons[1].rating[it]!! - r.seasons[0].rating[it]!! }.average()
         println("mean %.2f -> %.2f, sd %.2f -> %.2f, bottom 10 $bottom, Power 4 change %.2f, others %.2f".format(m0, m1, sd0, sd1, change(true), change(false)))
         assertTrue(kotlin.math.abs(m1 - m0) <= 1.0, "national average holds: $m0 -> $m1")
@@ -62,14 +62,14 @@ class QaFinalBalanceRegressionTest {
         // about 6.9; it used to dip to 6.3, then 6.0).
         assertTrue(kotlin.math.abs(sd1 - sd0) <= 0.5, "spread holds: $sd0 -> $sd1")
         assertTrue(bottom[1] <= 65.0, "the bottom ten stay near their start: $bottom")
-        assertTrue(change(false) - change(true) <= 1.5, "smaller schools don't gain much more than the Power 4: ${change(false)} vs ${change(true)}")
+        assertTrue(change(false) - change(true) <= 1.5, "smaller clubs don't gain much more than the Power 4: ${change(false)} vs ${change(true)}")
     }
 
     // ---------- the playoff committee ----------
 
     /**
      * A regular season decided by rating dice (no game sims, so a dozen seasons take seconds): every FBS game is
-     * won by the better team about as often as real ratings say, and each league's best conference record is its
+     * won by the better team about as often as real ratings say, and each league's best division record is its
      * champion.
      */
     private fun dicedSeason(seed: Long): Career {
@@ -82,11 +82,11 @@ class QaFinalBalanceRegressionTest {
             val margin = 3 + rng.nextInt(26)
             if (rng.nextDouble() < 1.0 / (1.0 + Math.exp(-edge / 5.0))) { g.homeScore = base + margin; g.awayScore = base } else { g.homeScore = base; g.awayScore = base + margin }
             val w = g.winnerId()!!
-            c.ts(w)?.let { it.wins++; if (g.conference) it.confWins++ }
-            c.ts(g.opponentOf(w))?.let { it.losses++; if (g.conference) it.confLosses++ }
+            c.ts(w)?.let { it.wins++; if (g.division) it.divWins++ }
+            c.ts(g.opponentOf(w))?.let { it.losses++; if (g.division) it.divLosses++ }
         }
-        c.teams.groupBy { c.info(it.id).conference }.filter { it.key != "Independent" }.values.forEach { league ->
-            league.maxWith(compareBy<TeamSeason> { it.confWins - it.confLosses }.thenBy { it.wins }.thenBy { it.rating }).confChampion = true
+        c.teams.groupBy { c.info(it.id).division }.filter { it.key != "Independent" }.values.forEach { league ->
+            league.maxWith(compareBy<TeamSeason> { it.divWins - it.divLosses }.thenBy { it.wins }.thenBy { it.rating }).divChampion = true
         }
         return c
     }
@@ -103,7 +103,7 @@ class QaFinalBalanceRegressionTest {
 
     @Test
     fun theCommitteeWeighsWhoYouBeatAndWhoYouPlayed() {
-        val nonPower = { c: Career, id: String -> c.info(id).conference !in Postseason.POWER4 && id !in TieBreakers.playoffRules().autoBidIfTop12 }
+        val nonPower = { c: Career, id: String -> c.info(id).division !in Postseason.POWER4 && id !in TieBreakers.playoffRules().autoBidIfTop12 }
         var inTop12 = 0
         var nearTop = 0
         val seasons = 12
@@ -134,9 +134,9 @@ class QaFinalBalanceRegressionTest {
                 val field = Committee.pickField(c, order, size, final = true)
                 val ids = field.map { it.first.id }
                 assertTrue(ids.size == size, "a full field of $size")
-                val p4Champs = c.teams.filter { it.confChampion && c.info(it.id).conference in Postseason.POWER4 }
+                val p4Champs = c.teams.filter { it.divChampion && c.info(it.id).division in Postseason.POWER4 }
                 assertTrue(p4Champs.size == 4 && ids.containsAll(p4Champs.map { it.id }), "every Power 4 champion is in the $size-team field")
-                val g6 = order.first { c.info(it.id).conference !in Postseason.POWER4 && c.info(it.id).conference != "Independent" && c.info(it.id).conference != "FCS" }
+                val g6 = order.first { c.info(it.id).division !in Postseason.POWER4 && c.info(it.id).division != "Independent" && c.info(it.id).division != "FCS" }
                 assertTrue(g6.id in ids, "the best Group of 6 team is in the $size-team field")
                 if (size == 12) order.take(12).filter { it.id in TieBreakers.playoffRules().autoBidIfTop12 }.forEach { assertTrue(it.id in ids, "${it.id} in the top 12 gets in") }
                 if (size == 24) assertTrue(ids.count { nonPower(c, it) } <= 5, "season $seed: ${ids.filter { nonPower(c, it) }} in the 24-team field")

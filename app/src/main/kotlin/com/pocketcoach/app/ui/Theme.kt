@@ -88,8 +88,8 @@ object PcType {
  * graphite panels, hairline dividers, one team-color action per screen. Member names mirror [Pc]
  * so studio screens read the same way; Gold here is the accent for the one thing that needs you.
  *
- * The surfaces follow [AppTheme]: the coached school's colors (a faint tint of its bar color), or the
- * no-school menu look. Text colors stay fixed so contrast never depends on the school.
+ * The surfaces follow [AppTheme]: the coached club's colors (a faint tint of its bar color), or the
+ * no-club menu look. Text colors stay fixed so contrast never depends on the club.
  */
 object Fo {
     private val p get() = AppTheme.palette
@@ -100,7 +100,7 @@ object Fo {
     val Line: Color get() = p.line              // panel borders and dividers
     val LineSoft: Color get() = p.lineSoft      // row dividers inside panels
     val Gold = Color(0xFFE5B04A)                // needs-you amber
-    val Accent: Color get() = p.accent          // links and selected tabs (the school's color that reads on graphite)
+    val Accent: Color get() = p.accent          // links and selected tabs (the club's color that reads on graphite)
     /** Top bar behind white text, the strip under it, and the main button that sits on the bar. */
     val Bar: Color get() = p.bar
     val BarFill: Color get() = p.fill
@@ -118,7 +118,7 @@ object Fo {
     val Them = Color(0xFF6C8FD6)        // the other team in comparison charts
 }
 
-/** One full set of Front Office surface colors, built from a [ThemeColors] (school or menu look). */
+/** One full set of Front Office surface colors, built from a [ThemeColors] (club or menu look). */
 class FoPalette(val colors: ThemeColors) {
     private fun c(rgb: Int) = Color(0xFF000000 or rgb.toLong())
     val bar = c(colors.bar)
@@ -129,7 +129,7 @@ class FoPalette(val colors: ThemeColors) {
     // Diagonal gradient across whatever it paints, so a button or stripe catches light like metal.
     val fillBrush: Brush = sheen?.let { Brush.linearGradient(it, start = Offset.Zero, end = Offset.Infinite) } ?: SolidColor(fill)
     val accentBrush: Brush = sheen?.let { Brush.linearGradient(it, start = Offset.Zero, end = Offset.Infinite) } ?: SolidColor(accent)
-    // Graphite, tinted a little toward the bar color so the whole app reads as the school's.
+    // Graphite, tinted a little toward the bar color so the whole app reads as the club's.
     private fun tint(base: Long, amount: Float) = lerp(Color(base), bar, amount)
     val navy = tint(0xFF111316, 0.07f)
     val navyDark = tint(0xFF0D0F12, 0.07f)
@@ -141,7 +141,7 @@ class FoPalette(val colors: ThemeColors) {
 
 /**
  * Which colors the Front Office screens wear right now. Compose state, so changing it redraws every screen.
- * MainActivity sets it from the screen: the school's colors inside a career, the menu look elsewhere.
+ * MainActivity sets it from the screen: the club's colors inside a career, the menu look elsewhere.
  */
 object AppTheme {
     var palette by mutableStateOf(FoPalette(TeamTheme.DEFAULT_MENU.colors))
@@ -220,5 +220,5 @@ fun onColor(c: Color): Color {
     return if (ink > white) Pc.NavyDark else Color.White
 }
 
-/** The accent of the current theme (the school's color that reads on graphite). Fills the one main action and marks selection. */
+/** The accent of the current theme (the club's color that reads on graphite). Fills the one main action and marks selection. */
 val LocalAccent = staticCompositionLocalOf { Fo.Accent }

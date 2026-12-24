@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Ticket prices the head coach (or the athletic director) sets for the season. */
+/** Ticket prices the head coach (or the general manager) sets for the season. */
 enum class TicketPrice(val label: String, val blurb: String, val priceMult: Double, val demand: Double) {
     LOW("Fan friendly", "Cheaper seats: fuller and louder stadium, less money", 0.8, 0.07),
     NORMAL("Standard", "Market price", 1.0, 0.0),
@@ -33,7 +33,7 @@ data class GateGame(
     val fill get() = if (capacity > 0) attendance.toDouble() / capacity else 0.0
 }
 
-/** Ticket office for the user's school (save version 13+). */
+/** Ticket office for the user's club (save version 13+). */
 @Serializable
 class TicketState(
     var season: Int = 0,
@@ -70,7 +70,7 @@ object Tickets {
 
     private fun brandOf(c: Career, id: String): Int = c.info(id).let { if (it.brand > 0) it.brand else it.prestige }
 
-    /** Real stadium size for a school's home games (biggest crowd seen there), or an estimate from the brand. */
+    /** Real stadium size for a club's home games (biggest crowd seen there), or an estimate from the brand. */
     fun capacityFor(c: Career, teamId: String): Int {
         val info = c.info(teamId)
         val real = com.pocketcoach.engine.data.DataPackLoader.venue(info.stadium, info.city)?.capacity ?: 0
@@ -82,13 +82,13 @@ object Tickets {
         return if (real > 0) real else capacityFor(c, g.homeId)
     }
 
-    /** Average price of a ticket in dollars: bigger brands and Power 4 schools charge more. */
+    /** Average price of a ticket in dollars: bigger brands and Power 4 clubs charge more. */
     fun ticketPrice(c: Career, teamId: String, price: TicketPrice = TicketPrice.NORMAL): Double {
-        val p4 = c.info(teamId).conference in Postseason.POWER4
+        val p4 = c.info(teamId).division in Postseason.POWER4
         return (22 + brandOf(c, teamId) * 0.7) * (if (p4) 1.0 else 0.6) * price.priceMult
     }
 
-    /** Season-ticket share of the stadium for the user's school this year. */
+    /** Season-ticket share of the stadium for the user's club this year. */
     fun seasonTicketShare(c: Career, price: TicketPrice = c.tickets.price): Double {
         val brand = brandOf(c, c.userTeamId)
         val last = c.history.lastOrNull { it.teamId == c.userTeamId }
@@ -108,14 +108,14 @@ object Tickets {
         }
         t.games.clear()
         t.season = c.season
-        // The athletic director prices tickets for coordinators.
+        // The general manager prices tickets for coordinators.
         if (c.role != Role.HC) t.price = TicketPrice.NORMAL
         t.seasonTickets = (capacityFor(c, c.userTeamId) * seasonTicketShare(c, t.price) / 10).roundToInt() * 10
     }
 
     /** Why the price can't change right now, or null. */
     fun canSetPrice(c: Career): String? = when {
-        c.role != Role.HC -> "The athletic director sets ticket prices"
+        c.role != Role.HC -> "The general manager sets ticket prices"
         c.liveGame != null -> "Finish the game in progress first"
         else -> null
     }
@@ -209,21 +209,21 @@ object Tickets {
         return setup.copy(base = base.roundToInt().coerceIn(10, 92), reasons = reasons)
     }
 
-    /** Book a finished home game's gate (only the user's real home games earn the school ticket money). */
+    /** Book a finished home game's gate (only the user's real home games earn the club ticket money). */
     fun recordGame(c: Career, g: ScheduledGame) {
         if (g.homeId != c.userTeamId || g.neutral) return
         val t = state(c)
         if (t.games.any { it.week == g.week }) return
         val gate = forecast(c, g, GameDay.conditions(c, g))
         val revenueK = (gate.attendance * ticketPrice(c, c.userTeamId, t.price) / 1000).roundToInt()
-        // A non-conference home game you signed yourself already paid its gate share into the fund when the season began.
+        // A non-division home game you signed yourself already paid its gate share into the fund when the season began.
         val prepaid = FutureSchedule.state(c).games.any { it.season == c.season && it.kind != FutureKind.REAL && it.homeId == c.userTeamId && it.week == g.week }
         val toFund = if (prepaid) 0 else (revenueK * FUND_SHARE).roundToInt()
         Facilities.state(c).fundK += toFund
-        val opp = c.info(g.awayId).let { if (g.awayId == "fcs" && g.fcsName.isNotBlank()) g.fcsName else it.school }
+        val opp = c.info(g.awayId).let { if (g.awayId == "fcs" && g.fcsName.isNotBlank()) g.fcsName else it.club }
         t.games += GateGame(g.week, g.awayId, opp, gate.attendance, gate.capacity, revenueK, toFund)
         val crowd = "%,d".format(gate.attendance)
-        val fund = if (toFund > 0) " ${Recruiting.money(toFund)} of ticket money went to the facilities fund." else ""
+        val fund = if (toFund > 0) " ${FrontOffice.money(toFund)} of ticket money went to the facilities fund." else ""
         c.news.add(0, if (gate.sellout) "Sellout: $crowd fans packed the stadium vs $opp.$fund"
             else "Crowd of $crowd vs $opp (${(gate.fill * 100).roundToInt()}% full).$fund")
     }

@@ -5,8 +5,8 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * The app's colors, worked out from a school's two colors in the data pack (or one of the
- * no-school menu looks). All colors are 0xRRGGBB.
+ * The app's colors, worked out from a club's two colors in the data pack (or one of the
+ * no-club menu looks). All colors are 0xRRGGBB.
  *
  * - [bar]: the top bar behind white text, so it always carries white text at 4.5:1 or better.
  * - [accent]: links, selected tabs, chart bars and numbers on the dark graphite screens; reads at 4.5:1 on them.
@@ -22,11 +22,11 @@ data class ThemeColors(
     /** Gradient stops for a metallic sheen on the stripe and main buttons (null = flat color). [onFill] reads on every stop. */
     val sheen: List<Int>? = null,
 ) {
-    /** Name of the launcher icon that shows these colors (one per distinct pair, so schools that share colors share an icon). */
+    /** Name of the launcher icon that shows these colors (one per distinct pair, so clubs that share colors share an icon). */
     val iconKey: String get() = "I%06X_%06X".format(bar, fill)
 }
 
-/** Looks for menus where no school is picked yet. Daniel picks one; [DEFAULT_MENU] is used. */
+/** Looks for menus where no club is picked yet. Daniel picks one; [DEFAULT_MENU] is used. */
 enum class MenuLook(val label: String, val colors: ThemeColors) {
     CLASSIC("Black and white", ThemeColors(bar = 0x000000, accent = 0xFFFFFF, fill = 0xFFFFFF, onFill = 0x000000)),
     /** Metallic gold (Daniel, Dec 2026: "more gold, less yellow/mustard, shiny"): deep gold shadow, bright highlight, gold body. */
@@ -50,7 +50,7 @@ object TeamTheme {
     fun of(primaryHex: String, secondaryHex: String): ThemeColors {
         val p = parse(primaryHex) ?: return DEFAULT_MENU.colors
         val s = parse(secondaryHex) ?: p
-        // Bar: the school color that carries white text; if neither does, darken the primary until it does.
+        // Bar: the club color that carries white text; if neither does, darken the primary until it does.
         val barSource: Int? = when {
             contrast(p, WHITE) >= 4.5 -> p
             contrast(s, WHITE) >= 4.5 -> s
@@ -59,7 +59,7 @@ object TeamTheme {
         var bar = barSource ?: p
         while (contrast(bar, WHITE) < 4.5) bar = mix(bar, 0x000000, 0.08)
         val barFrom = barSource ?: p
-        // Accent: prefer the school color that isn't on the bar, as long as it isn't grey/white and reads on graphite.
+        // Accent: prefer the club color that isn't on the bar, as long as it isn't grey/white and reads on graphite.
         val order = listOf(p, s).filter { it != barFrom } + listOf(p, s).filter { it == barFrom }
         val src = order.firstOrNull { !neutral(it) && contrast(it, GRAPHITE) >= 4.5 }
             ?: listOf(p, s).firstOrNull { !neutral(it) } ?: p

@@ -52,7 +52,7 @@ enum class InjuryType(
 }
 
 /**
- * The weekly availability report's labels. Since 2025 every FBS conference and the College Football Playoff
+ * The weekly availability report's labels. Since 2025 every FBS division and the College Football Playoff
  * publish one before each game with these same tags.
  */
 enum class InjuryStatus(val label: String, val short: String) {

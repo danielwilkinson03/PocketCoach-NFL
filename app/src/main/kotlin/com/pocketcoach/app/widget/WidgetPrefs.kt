@@ -8,8 +8,8 @@ data class WidgetSetup(
     /** Save slot 1..5, or 0 for "whichever career I played last". */
     val slot: Int = 0,
     val stats: List<WidgetStat> = WidgetStat.DEFAULTS,
-    /** True = the career's school colors; false = the black and metallic gold look. */
-    val schoolColors: Boolean = false,
+    /** True = the career's club colors; false = the black and metallic gold look. */
+    val clubColors: Boolean = false,
 )
 
 /**
@@ -25,7 +25,7 @@ object WidgetPrefs {
         return WidgetSetup(
             slot = p.getInt("slot_$id", 0),
             stats = WidgetStat.parse(p.getString("stats_$id", null)),
-            schoolColors = p.getBoolean("school_$id", false),
+            clubColors = p.getBoolean("club_$id", false),
         )
     }
 
@@ -33,11 +33,11 @@ object WidgetPrefs {
         prefs(ctx).edit()
             .putInt("slot_$id", s.slot)
             .putString("stats_$id", s.stats.joinToString(",") { it.name })
-            .putBoolean("school_$id", s.schoolColors)
+            .putBoolean("club_$id", s.clubColors)
             .apply()
     }
 
     fun forget(ctx: Context, id: Int) {
-        prefs(ctx).edit().remove("slot_$id").remove("stats_$id").remove("school_$id").apply()
+        prefs(ctx).edit().remove("slot_$id").remove("stats_$id").remove("club_$id").apply()
     }
 }

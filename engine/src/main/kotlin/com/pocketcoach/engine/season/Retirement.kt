@@ -16,7 +16,7 @@ class YbSeason(
     val losses: Int,
     val finish: String,
     val rank: Int = 0,
-    val confChampion: Boolean = false,
+    val divChampion: Boolean = false,
     val grade: Int = -1,
     val reputation: Int = -1,
     /** Your coaching awards that season ("AP Coach of the Year", "SEC Coach of the Year"). */
@@ -28,7 +28,7 @@ class YbSeason(
     val playoff get() = nationalChampion || finish.startsWith("Playoff")
 }
 
-/** One job: the same school and role in a row. */
+/** One job: the same club and role in a row. */
 @Serializable
 class YbStop(
     val teamId: String,
@@ -38,7 +38,7 @@ class YbStop(
     val wins: Int,
     val losses: Int,
     val nationalTitles: Int,
-    val confTitles: Int,
+    val divTitles: Int,
     val playoffs: Int,
 ) {
     val years get() = if (first == last) "$first" else "$first-${last % 100}"
@@ -65,7 +65,7 @@ class YbPlayer(
     val score: Int = 0,
 )
 
-/** Head-to-head as a coach against one school. */
+/** Head-to-head as a coach against one club. */
 @Serializable
 class YbVs(val teamId: String, val wins: Int, val losses: Int)
 
@@ -79,12 +79,12 @@ class YbTotals(
     val hcWins: Int,
     val hcLosses: Int,
     val nationalTitles: Int,
-    val confTitles: Int,
+    val divTitles: Int,
     val playoffs: Int,
     val postseasons: Int,
     val tenWinSeasons: Int,
     val top10Finishes: Int,
-    val schools: Int,
+    val clubs: Int,
     val longestWinStreak: Int,
     val reputationPeak: Int,
     val reputationFinal: Int,
@@ -115,7 +115,7 @@ class Yearbook(
     val finalRole: Role,
     /** You coached a farewell season before retiring (false = retired on the spot). */
     val farewell: Boolean,
-    /** Every school the yearbook mentions, so it reads the same after data updates. */
+    /** Every club the yearbook mentions, so it reads the same after data updates. */
     val teams: List<TeamInfo>,
     val seasons: List<YbSeason>,
     val stops: List<YbStop>,
@@ -137,17 +137,17 @@ class Yearbook(
     fun info(id: String): TeamInfo = teams.firstOrNull { it.id == id } ?: Career.FCS_TEAM
     val years get() = if (firstSeason == lastSeason) "$firstSeason" else "$firstSeason-$lastSeason"
     /** Shown in the Retired list. */
-    val title get() = "${info(finalTeamId).school} · ${finalRole.longLabel}"
+    val title get() = "${info(finalTeamId).club} · ${finalRole.longLabel}"
     val summary get() = buildList {
         add(years)
         add(totals.record)
         if (totals.nationalTitles > 0) add(plural(totals.nationalTitles, "national title"))
-        else if (totals.confTitles > 0) add(plural(totals.confTitles, "conference title"))
+        else if (totals.divTitles > 0) add(plural(totals.divTitles, "division title"))
     }.joinToString(" · ")
 }
 
 /**
- * Retirement: announce a farewell season (one last year at your school), or retire between seasons on the spot.
+ * Retirement: announce a farewell season (one last year at your club), or retire between seasons on the spot.
  * Either way the save is over: [retire] writes the career yearbook into [Career.retired], and the app moves the save
  * out of the five slots into the Retired section. There is no second career.
  *
@@ -157,8 +157,8 @@ class Yearbook(
  * - The locker room rallies ("win one for Coach"): team chemistry +6 at the announcement.
  * - Recruits shy away from a coach on his way out: interest you build counts 30% less as head coach, 15% less as a
  *   coordinator (the head coach stays, so it hurts less).
- * - Job security no longer matters: you can't be fired, schools stop calling, and no extension is offered.
- * - Road crowds and opposing schools salute you on the farewell tour; your last home game gets a send-off.
+ * - Job security no longer matters: you can't be fired, clubs stop calling, and no extension is offered.
+ * - Road crowds and opposing clubs salute you on the farewell tour; your last home game gets a send-off.
  */
 object Retirement {
     const val ANNOUNCE_CHEMISTRY = 6
@@ -196,10 +196,10 @@ object Retirement {
         if (target == 0) return false
         c.farewellSeason = target
         c.chemistry = (c.chemistry + ANNOUNCE_CHEMISTRY).coerceAtMost(100)
-        val school = c.userTeam.school
+        val club = c.userTeam.club
         val line = if (target == c.season && c.phase == SeasonPhase.REGULAR)
             "You announce that this season, your ${ordinalSeason(c)} as a coach, will be your last. The ${c.userTeam.nickname} vow to send you out a winner."
-        else "You announce that the $target season will be your last. $school will give you one more year on the sideline."
+        else "You announce that the $target season will be your last. $club will give you one more year on the sideline."
         c.news.add(0, line)
         c.farewellNotes += "$line"
         // Staying one more year: offers and an extension don't matter now.
@@ -234,7 +234,7 @@ object Retirement {
     fun afterGame(c: Career, g: ScheduledGame) {
         if (!inFarewellSeason(c) || !g.involves(c.userTeamId) || !g.played) return
         val opp = g.opponentOf(c.userTeamId)
-        val oppName = if (g.fcsName.isNotEmpty()) g.fcsName else c.info(opp).school
+        val oppName = if (g.fcsName.isNotEmpty()) g.fcsName else c.info(opp).club
         val won = g.winnerId() == c.userTeamId
         val home = g.homeId == c.userTeamId && !g.neutral
         val score = "${maxOf(g.homeScore!!, g.awayScore!!)}-${minOf(g.homeScore!!, g.awayScore!!)}"
@@ -284,11 +284,11 @@ object Retirement {
         // Your own coaching awards, by season.
         val awardsBySeason = honors.seasons.associate { sh ->
             sh.season to (sh.awards.filter { it.winner.you }.map { it.award.label } +
-                sh.conferences.filter { it.coach?.you == true }.map { "${it.conference} Coach of the Year" })
+                sh.divisions.filter { it.coach?.you == true }.map { "${it.division} Coach of the Year" })
         }
         val seasons = hist.map { h ->
             YbSeason(h.season, h.teamId, h.role, h.wins, h.losses, h.finish, h.rank,
-                h.confChampion || h.finish == "Conference champion", h.grade, h.reputationAfter,
+                h.divChampion || h.finish == "Division champion", h.grade, h.reputationAfter,
                 awardsBySeason[h.season].orEmpty(), farewell = c.farewellSeason == h.season)
         }
         val stops = mutableListOf<YbStop>()
@@ -296,9 +296,9 @@ object Retirement {
             val last = stops.lastOrNull()
             if (last != null && last.teamId == s.teamId && last.role == s.role && last.last == s.season - 1) {
                 stops[stops.lastIndex] = YbStop(last.teamId, last.role, last.first, s.season, last.wins + s.wins, last.losses + s.losses,
-                    last.nationalTitles + (if (s.nationalChampion) 1 else 0), last.confTitles + (if (s.confChampion) 1 else 0), last.playoffs + (if (s.playoff) 1 else 0))
+                    last.nationalTitles + (if (s.nationalChampion) 1 else 0), last.divTitles + (if (s.divChampion) 1 else 0), last.playoffs + (if (s.playoff) 1 else 0))
             } else stops += YbStop(s.teamId, s.role, s.season, s.season, s.wins, s.losses,
-                if (s.nationalChampion) 1 else 0, if (s.confChampion) 1 else 0, if (s.playoff) 1 else 0)
+                if (s.nationalChampion) 1 else 0, if (s.divChampion) 1 else 0, if (s.playoff) 1 else 0)
         }
         fun coachedThere(teamId: String, first: Int, last: Int) = hist.any { it.teamId == teamId && it.season in first..last }
 
@@ -309,7 +309,7 @@ object Retirement {
         for (l in honors.legacies) {
             if (!coachedThere(l.teamId, l.firstSeason, l.lastSeason)) continue
             if (l.heismans == 0 && l.allAmerica == 0 && l.nationalAwards == 0 && !l.hallOfFame && !l.ringOfHonor) continue
-            val pro = pros.firstOrNull { it.school == l.teamId && it.name == l.name && it.id !in proUsed }
+            val pro = pros.firstOrNull { it.club == l.teamId && it.name == l.name && it.id !in proUsed }
             pro?.let { proUsed += it.id }
             val h = buildList {
                 if (l.heismans > 0) add(if (l.heismans > 1) "${l.heismans}x ${Award.HEISMAN.label}" else Award.HEISMAN.label)
@@ -325,7 +325,7 @@ object Retirement {
         }
         for (p in pros) {
             if (p.id in proUsed) continue
-            players += YbPlayer(p.name, p.position.label, p.school, "Draft ${p.draftYear}", "", proLine(p), false, proScore(p))
+            players += YbPlayer(p.name, p.position.label, p.club, "Draft ${p.draftYear}", "", proLine(p), false, proScore(p))
         }
         players.sortByDescending { it.score }
 
@@ -348,9 +348,9 @@ object Retirement {
 
         // Your own honors.
         val accolades = mutableListOf<YbLine>()
-        for (s in seasons) for (a in s.awards) accolades += YbLine(a, "${s.season} · ${c.info(s.teamId).school}, ${s.record}", s.teamId, s.season)
-        for (r in honors.ring.filter { it.pos == "HC" && it.name.startsWith("You") }) accolades += YbLine("${c.info(r.teamId).school} Ring of Honor", "Inducted ${r.inducted}: ${r.reason}", r.teamId, r.inducted)
-        for (s in seasons.filter { it.nationalChampion }) accolades += YbLine("National champion", "${s.season} · ${c.info(s.teamId).school}, ${s.record}", s.teamId, s.season)
+        for (s in seasons) for (a in s.awards) accolades += YbLine(a, "${s.season} · ${c.info(s.teamId).club}, ${s.record}", s.teamId, s.season)
+        for (r in honors.ring.filter { it.pos == "HC" && it.name.startsWith("You") }) accolades += YbLine("${c.info(r.teamId).club} Ring of Honor", "Inducted ${r.inducted}: ${r.reason}", r.teamId, r.inducted)
+        for (s in seasons.filter { it.nationalChampion }) accolades += YbLine("National champion", "${s.season} · ${c.info(s.teamId).club}, ${s.record}", s.teamId, s.season)
         val resume = Honors.coachResume(c)
         val retiredAfter = hist.lastOrNull()?.season ?: c.season
         val hof = when {
@@ -371,12 +371,12 @@ object Retirement {
             hcSeasons = seasons.count { it.role == Role.HC },
             hcWins = seasons.filter { it.role == Role.HC }.sumOf { it.wins }, hcLosses = seasons.filter { it.role == Role.HC }.sumOf { it.losses },
             nationalTitles = seasons.count { it.nationalChampion },
-            confTitles = seasons.count { it.confChampion },
+            divTitles = seasons.count { it.divChampion },
             playoffs = seasons.count { it.playoff },
             postseasons = seasons.count { it.finish != "No postseason" },
             tenWinSeasons = seasons.count { it.wins >= 10 },
             top10Finishes = seasons.count { it.rank in 1..10 },
-            schools = seasons.map { it.teamId }.distinct().size,
+            clubs = seasons.map { it.teamId }.distinct().size,
             longestWinStreak = c.legacy.coachLongest,
             reputationPeak = maxOf(c.reputation, hist.maxOfOrNull { it.reputationAfter } ?: 0),
             reputationFinal = c.reputation,
@@ -434,12 +434,12 @@ object Retirement {
         val firstStop = stops.first()
         val lastStop = stops.last()
         val out = mutableListOf<String>()
-        out += "It started in ${firstStop.first} as ${article(firstStop.role.longLabel)} ${firstStop.role.longLabel.lowercase()} at ${c.info(firstStop.teamId).school}." +
-            if (stops.size > 1) " ${plural(t.seasons, "season")} and ${plural(t.schools, "school")} later, it ended at ${c.info(lastStop.teamId).school}." else " It ended there ${plural(t.seasons, "season")} later."
+        out += "It started in ${firstStop.first} as ${article(firstStop.role.longLabel)} ${firstStop.role.longLabel.lowercase()} at ${c.info(firstStop.teamId).club}." +
+            if (stops.size > 1) " ${plural(t.seasons, "season")} and ${plural(t.clubs, "club")} later, it ended at ${c.info(lastStop.teamId).club}." else " It ended there ${plural(t.seasons, "season")} later."
         val best = seasons.maxWith(compareBy<YbSeason>({ it.nationalChampion }, { it.playoff }, { it.wins }))
         out += "Your teams went ${t.record} (${pctText(t.pct)})" +
-            (if (t.nationalTitles > 0) " and won ${plural(t.nationalTitles, "national title")}" else if (t.confTitles > 0) " and won ${plural(t.confTitles, "conference title")}" else "") +
-            ". The best of them: ${best.season} ${c.info(best.teamId).school}, ${best.record}, ${best.finish.lowercase()}."
+            (if (t.nationalTitles > 0) " and won ${plural(t.nationalTitles, "national title")}" else if (t.divTitles > 0) " and won ${plural(t.divTitles, "division title")}" else "") +
+            ". The best of them: ${best.season} ${c.info(best.teamId).club}, ${best.record}, ${best.finish.lowercase()}."
         if (t.draftPicks > 0 || t.allAmericans > 0) out += "You sent ${plural(t.draftPicks, "player")} to the NFL Draft" +
             (if (t.firstRounders > 0) " (${t.firstRounders} in the first round)" else "") + " and coached ${plural(t.allAmericans, "All-American")}."
         val last = seasons.last()
@@ -479,20 +479,20 @@ object Retirement {
         sb.append("<div class=\"big\">")
         listOf(
             "Record" to y.totals.record, "Win pct" to pctText(y.totals.pct), "Seasons" to "${y.totals.seasons}",
-            "National titles" to "${y.totals.nationalTitles}", "Conference titles" to "${y.totals.confTitles}", "Playoffs" to "${y.totals.playoffs}",
+            "National titles" to "${y.totals.nationalTitles}", "Division titles" to "${y.totals.divTitles}", "Playoffs" to "${y.totals.playoffs}",
             "Head coach" to if (y.totals.hcSeasons > 0) y.totals.hcRecord else "-", "Draft picks" to "${y.totals.draftPicks}",
             "All-Americans" to "${y.totals.allAmericans}", "Trophies" to "${y.totals.trophies}",
         ).forEach { (k, v) -> sb.append("<div><b>").append(esc(v)).append("</b>").append(esc(k)).append("</div>") }
         sb.append("</div>\n")
         h2("Season by season")
         sb.append("<table>")
-        y.seasons.forEach { s -> row("${s.season}", y.info(s.teamId).school, s.role.label, s.record, if (s.rank in 1..25) "No. ${s.rank}" else "", s.finish + (if (s.awards.isNotEmpty()) " · " + s.awards.joinToString(", ") else "")) }
+        y.seasons.forEach { s -> row("${s.season}", y.info(s.teamId).club, s.role.label, s.record, if (s.rank in 1..25) "No. ${s.rank}" else "", s.finish + (if (s.awards.isNotEmpty()) " · " + s.awards.joinToString(", ") else "")) }
         sb.append("</table>\n")
         h2("Coaching stops")
         sb.append("<table>")
-        y.stops.forEach { s -> row(s.years, y.info(s.teamId).school, s.role.longLabel, s.record, listOfNotNull(
+        y.stops.forEach { s -> row(s.years, y.info(s.teamId).club, s.role.longLabel, s.record, listOfNotNull(
             if (s.nationalTitles > 0) plural(s.nationalTitles, "national title") else null,
-            if (s.confTitles > 0) plural(s.confTitles, "conference title") else null).joinToString(", ")) }
+            if (s.divTitles > 0) plural(s.divTitles, "division title") else null).joinToString(", ")) }
         sb.append("</table>\n")
         if (y.accolades.isNotEmpty()) { h2("Accolades"); sb.append("<table>"); y.accolades.forEach { row(it.title, it.detail) }; sb.append("</table>\n") }
         if (y.players.isNotEmpty()) {
@@ -500,8 +500,8 @@ object Retirement {
             y.players.forEach { p -> row(p.name, "${p.pos} · ${y.info(p.teamId).abbr}", p.years, listOf(p.honors, p.nfl).filter { it.isNotEmpty() }.joinToString(" · ")) }
             sb.append("</table>\n")
         }
-        if (y.trophies.isNotEmpty()) { h2("Trophy case"); sb.append("<table>"); y.trophies.forEach { row(it.title, y.info(it.teamId).school, it.detail) }; sb.append("</table>\n") }
-        if (y.rivals.isNotEmpty()) { h2("Head to head"); sb.append("<table>"); y.rivals.forEach { row("vs ${y.info(it.teamId).school}", "${it.wins}-${it.losses}") }; sb.append("</table>\n") }
+        if (y.trophies.isNotEmpty()) { h2("Trophy case"); sb.append("<table>"); y.trophies.forEach { row(it.title, y.info(it.teamId).club, it.detail) }; sb.append("</table>\n") }
+        if (y.rivals.isNotEmpty()) { h2("Head to head"); sb.append("<table>"); y.rivals.forEach { row("vs ${y.info(it.teamId).club}", "${it.wins}-${it.losses}") }; sb.append("</table>\n") }
         if (y.records.isNotEmpty()) { h2("Records set"); sb.append("<table>"); y.records.forEach { row(it.title, it.detail) }; sb.append("</table>\n") }
         if (y.farewellTour.isNotEmpty()) { h2("The farewell tour"); y.farewellTour.forEach { sb.append("<p>").append(esc(it)).append("</p>\n") } }
         sb.append("<p style=\"margin-top:30px;font-size:12px;color:#777\">PocketCoach CFB · ${esc(y.mode.label)} · ${esc(y.difficulty.label)}</p>\n")

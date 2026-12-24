@@ -125,7 +125,7 @@ class RetirementTest {
         assertEquals(yb.id, Retirement.decode(Retirement.encode(yb)).id)
         val html = Retirement.html(yb)
         assertTrue(html.startsWith("<!DOCTYPE html>"))
-        assertTrue(c.userTeam.school.replace("&", "&amp;") in html)
+        assertTrue(c.userTeam.club.replace("&", "&amp;") in html)
         assertFalse("<script" in html)
     }
 

@@ -253,7 +253,7 @@ class ScreenshotTest {
         paparazzi.snapshot {
             PocketCoachTheme {
                 Column(Modifier.fillMaxSize().background(Pc.Navy).padding(8.dp)) {
-                    pack.teams.filter { it.conference == "SEC" }.chunked(4).forEach { row ->
+                    pack.teams.filter { it.division == "SEC" }.chunked(4).forEach { row ->
                         Row { row.forEach { t -> Box(Modifier.weight(1f).padding(4.dp)) { TeamBadge(t, 56.dp) } } }
                     }
                     Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).clip(RoundedCornerShape(10.dp))) {
@@ -385,13 +385,13 @@ class ScreenshotTest {
         paparazzi.snapshot {
             PocketCoachTheme {
                 Box(Modifier.fillMaxSize().background(Pc.Navy)) {
-                    com.pocketcoach.app.ui.AthleticDirectorContent(c, onBack = {}, update = {})
+                    com.pocketcoach.app.ui.GeneralManagerContent(c, onBack = {}, update = {})
                 }
             }
         }
     }
 
-    /** Future non-conference schedules: a season with real locked games, a signed home-and-home and the deal list. */
+    /** Future non-division schedules: a season with real locked games, a signed home-and-home and the deal list. */
     @Test
     fun futureScheduleScreen() {
         val pack = DataPackLoader.load()

@@ -18,7 +18,7 @@ enum class NewsCategory(val label: String) {
     UPSET("Upset"),
     RANKINGS("Rankings"),
     PLAYOFF("Playoff race"),
-    CONFERENCE("Conference race"),
+    DIVISION("Division race"),
     STREAK("Streaks"),
     RIVALRY("Rivalries"),
     COACHING("Coaching"),
@@ -109,7 +109,7 @@ object News {
     // ---------- names ----------
 
     fun teamName(c: Career, id: String, g: ScheduledGame? = null): String =
-        if (id == "fcs" && g != null && g.fcsName.isNotBlank()) g.fcsName else c.info(id).school
+        if (id == "fcs" && g != null && g.fcsName.isNotBlank()) g.fcsName else c.info(id).club
 
     private fun ranked(c: Career, id: String, ranks: Map<String, Int>, g: ScheduledGame? = null): String {
         val r = ranks[id] ?: 0
@@ -120,7 +120,7 @@ object News {
 
     fun weekLabel(c: Career, week: Int): String = when {
         week <= c.regularWeeks -> "Week $week"
-        week == c.confChampWeek -> "Championship week"
+        week == c.divChampWeek -> "Championship week"
         else -> c.schedule.filter { it.week == week }.map { it.label }.firstOrNull { it.startsWith("Playoff") || it == "National Championship" } ?: "Bowl season"
     }
 
@@ -266,7 +266,7 @@ object News {
         while (d.stories.size > MAX_STORIES) d.stories.removeAt(d.stories.lastIndex)
     }
 
-    /** A conference realignment story (invites, moves becoming official). */
+    /** A division realignment story (invites, moves becoming official). */
     fun realignment(c: Career, headline: String, body: String, teams: List<String>, big: Boolean = false) {
         val d = c.desk
         val label = if (c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON) "Offseason" else weekLabel(c, c.week)
@@ -331,15 +331,15 @@ object News {
         d.written.removeAll { !it.contains(":${c.season}:") && !it.contains(":${c.season - 1}:") }
         val top = SeasonEngine.top25(c).take(5)
         if (top.isNotEmpty()) {
-            post(c, 1, NewsCategory.RANKINGS, "${c.info(top[0].id).school} opens ${c.season} at No. 1 in the preseason poll",
-                "The preseason top five: " + top.joinToString(", ") { "${it.rank}. ${c.info(it.id).school}" } + ". " +
-                    "${c.userTeam.school} starts the year ${SeasonEngine.rankText(c, c.userTeamId)}.", top.map { it.id }, big = true)
+            post(c, 1, NewsCategory.RANKINGS, "${c.info(top[0].id).club} opens ${c.season} at No. 1 in the preseason poll",
+                "The preseason top five: " + top.joinToString(", ") { "${it.rank}. ${c.info(it.id).club}" } + ". " +
+                    "${c.userTeam.club} starts the year ${SeasonEngine.rankText(c, c.userTeamId)}.", top.map { it.id }, big = true)
         }
     }
 
     /**
      * After a week's games are final and before the new poll: recaps, upsets, streaks, hot seats,
-     * conference races, recruiting commitments, and grading the show's picks.
+     * division races, recruiting commitments, and grading the show's picks.
      */
     fun weekResults(c: Career) {
         val w = c.week
@@ -356,7 +356,7 @@ object News {
         if (c.phase == SeasonPhase.REGULAR || c.phase == SeasonPhase.CONF_CHAMP) streakStories(c, w, games)
         if (c.phase == SeasonPhase.REGULAR) {
             hotSeats(c, w)
-            if (w >= c.regularWeeks - 4) conferenceRaces(c, w)
+            if (w >= c.regularWeeks - 4) divisionRaces(c, w)
             if (w >= 6) unbeatenWatch(c, w)
         }
         recruitingStories(c, w)
@@ -425,19 +425,19 @@ object News {
         for (id in ids) {
             val s = streak(c, id)
             val ts = c.ts(id) ?: continue
-            val school = c.info(id).school
+            val club = c.info(id).club
             if (s in listOf(6, 9, 12, 15) && once(c, "streak:${c.season}:$id:$s")) {
                 val unbeaten = ts.losses == 0
                 post(c, w, NewsCategory.STREAK,
-                    if (unbeaten) "$school is ${ts.wins}-0 and rolling" else "$school has won $s straight",
-                    "${if (unbeaten) "Still perfect" else "Red hot"}: $school has won $s in a row and sits ${SeasonEngine.rankText(c, id)}. " +
+                    if (unbeaten) "$club is ${ts.wins}-0 and rolling" else "$club has won $s straight",
+                    "${if (unbeaten) "Still perfect" else "Red hot"}: $club has won $s in a row and sits ${SeasonEngine.rankText(c, id)}. " +
                         (statStar(c, id, Position.QB)?.let { "Quarterback ${it.name} has been steady all year (${Honors.statLine(it)}). " } ?: "") +
                         "Opponents are averaging ${ts.pointsAgainst / max(1, ts.wins + ts.losses)} points a game against them.",
                     listOf(id), big = unbeaten && s >= 9)
             }
             if (s <= -4 && ts.prestige >= 55 && id != c.userTeamId && once(c, "skid:${c.season}:$id:${-s}")) {
-                post(c, w, NewsCategory.COACHING, "$school has lost ${-s} in a row",
-                    "The skid drops $school to ${ts.record}. Fans of a program with these expectations are getting restless, and the staff is running out of answers.",
+                post(c, w, NewsCategory.COACHING, "$club has lost ${-s} in a row",
+                    "The skid drops $club to ${ts.record}. Fans of a program with these expectations are getting restless, and the staff is running out of answers.",
                     listOf(id))
             }
         }
@@ -448,28 +448,28 @@ object News {
             .sortedByDescending { it.prestige }.take(2)
         for (t in hot) {
             if (!once(c, "hotseat:${c.season}:${t.id}")) continue
-            val school = c.info(t.id).school
-            post(c, w, NewsCategory.COACHING, "Hot seat: pressure mounts at $school",
-                "At ${t.record}, $school is well short of what its boosters expect. Sources around the program say the athletic director's patience is wearing thin, and a coaching change after the season is on the table.",
+            val club = c.info(t.id).club
+            post(c, w, NewsCategory.COACHING, "Hot seat: pressure mounts at $club",
+                "At ${t.record}, $club is well short of what its boosters expect. Sources around the program say the general manager's patience is wearing thin, and a coaching change after the season is on the table.",
                 listOf(t.id))
         }
     }
 
-    private fun conferenceRaces(c: Career, w: Int) {
-        for (conf in Postseason.POWER4) {
-            val table = SeasonEngine.standings(c, conf)
+    private fun divisionRaces(c: Career, w: Int) {
+        for (div in Postseason.POWER4) {
+            val table = SeasonEngine.standings(c, div)
             if (table.size < 2) continue
             val lead = table[0]; val second = table[1]
-            if (lead.confWins < 4) continue
-            val lName = c.info(lead.id).school
-            val tied = lead.confWins == second.confWins && lead.confLosses == second.confLosses
+            if (lead.divWins < 4) continue
+            val lName = c.info(lead.id).club
+            val tied = lead.divWins == second.divWins && lead.divLosses == second.divLosses
             if (tied) {
-                post(c, w, NewsCategory.CONFERENCE, "$conf race: $lName and ${c.info(second.id).school} tied at the top",
-                    "Both sit at ${lead.confWins}-${lead.confLosses} in league play with ${c.regularWeeks - w} week${if (c.regularWeeks - w == 1) "" else "s"} left. Tiebreakers could decide who plays for the $conf title.",
+                post(c, w, NewsCategory.DIVISION, "$div race: $lName and ${c.info(second.id).club} tied at the top",
+                    "Both sit at ${lead.divWins}-${lead.divLosses} in league play with ${c.regularWeeks - w} week${if (c.regularWeeks - w == 1) "" else "s"} left. Tiebreakers could decide who plays for the $div title.",
                     listOf(lead.id, second.id))
-            } else if (lead.confLosses == 0) {
-                post(c, w, NewsCategory.CONFERENCE, "$lName still perfect in the $conf",
-                    "$lName is ${lead.confWins}-0 in conference play, a game clear of ${c.info(second.id).school} (${second.confWins}-${second.confLosses}). One more slip by the chasers and the title-game spot is all but locked.",
+            } else if (lead.divLosses == 0) {
+                post(c, w, NewsCategory.DIVISION, "$lName still perfect in the $div",
+                    "$lName is ${lead.divWins}-0 in division play, a game clear of ${c.info(second.id).club} (${second.divWins}-${second.divLosses}). One more slip by the chasers and the title-game spot is all but locked.",
                     listOf(lead.id))
             }
         }
@@ -479,7 +479,7 @@ object News {
         val perfect = c.teams.filter { it.losses == 0 && it.wins >= 5 }.sortedBy { if (it.rank == 0) 99 else it.rank }
         if (perfect.isEmpty() || perfect.size > 10) return
         post(c, w, NewsCategory.STREAK, "Unbeaten watch: ${perfect.size} perfect team${if (perfect.size == 1) "" else "s"} left",
-            perfect.joinToString(", ") { "${c.info(it.id).school} (${it.record})" } + ".", perfect.map { it.id })
+            perfect.joinToString(", ") { "${c.info(it.id).club} (${it.record})" } + ".", perfect.map { it.id })
     }
 
     private fun recruitingStories(c: Career, w: Int) {
@@ -488,12 +488,12 @@ object News {
             .filter { once(c, "commit:${c.season}:${st.season}:${it.id}") }
             .sortedBy { it.nationalRank }.take(4)
         for (p in big) {
-            val school = c.info(p.committedTo!!).school
+            val club = c.info(p.committedTo!!).club
             val mine = p.committedTo == c.userTeamId
             post(c, w, if (mine) NewsCategory.YOUR_TEAM else NewsCategory.RECRUITING,
-                "${p.stars}-star ${p.position.label} ${p.name} commits to $school",
-                "The No. ${p.nationalRank} prospect in the country, from ${p.player.homeState}, picked $school" +
-                    (p.offers.filter { it != p.committedTo }.take(2).takeIf { it.isNotEmpty() }?.let { o -> " over ${o.joinToString(" and ") { c.info(it).school }}" } ?: "") + ".",
+                "${p.stars}-star ${p.position.label} ${p.name} commits to $club",
+                "The No. ${p.nationalRank} prospect in the country, from ${p.player.college}, picked $club" +
+                    (p.offers.filter { it != p.committedTo }.take(2).takeIf { it.isNotEmpty() }?.let { o -> " over ${o.joinToString(" and ") { c.info(it).club }}" } ?: "") + ".",
                 listOf(p.committedTo!!), big = p.nationalRank <= 5)
         }
     }
@@ -503,15 +503,15 @@ object News {
     fun committeeOut(c: Career, r: CommitteeRelease) {
         val e = r.entries
         if (e.isEmpty()) return
-        val top4 = e.take(4).joinToString(", ") { "${c.info(it.teamId).school} (${it.record})" }
+        val top4 = e.take(4).joinToString(", ") { "${c.info(it.teamId).club} (${it.record})" }
         val mine = e.firstOrNull { it.teamId == c.userTeamId }
         val body = (if (r.final) "The committee's final ranking sets the playoff. " else "If the season ended today, the field would be led by ") +
             (if (r.final) "The top four: " else "") + top4 + ". " +
-            (if (r.out.isNotEmpty()) "${if (r.final) "Left out" else "First teams out"}: " + r.out.joinToString(", ") { c.info(it).school } + ". " else "") +
-            (mine?.let { "${c.userTeam.school} is No. ${it.rank}: ${it.reason}" } ?: "")
-        val head = if (r.final) "Selection Sunday: ${c.info(e[0].teamId).school} is the No. 1 seed"
-        else if (r.number == 1) "First playoff rankings: ${c.info(e[0].teamId).school} is No. 1"
-        else "Playoff rankings: ${c.info(e[0].teamId).school} ${if (e[0].prev == 1) "stays" else "moves up to"} No. 1"
+            (if (r.out.isNotEmpty()) "${if (r.final) "Left out" else "First teams out"}: " + r.out.joinToString(", ") { c.info(it).club } + ". " else "") +
+            (mine?.let { "${c.userTeam.club} is No. ${it.rank}: ${it.reason}" } ?: "")
+        val head = if (r.final) "Selection Sunday: ${c.info(e[0].teamId).club} is the No. 1 seed"
+        else if (r.number == 1) "First playoff rankings: ${c.info(e[0].teamId).club} is No. 1"
+        else "Playoff rankings: ${c.info(e[0].teamId).club} ${if (e[0].prev == 1) "stays" else "moves up to"} No. 1"
         post(c, r.week, NewsCategory.PLAYOFF, head, body.trim(), e.take(4).map { it.teamId }, big = r.number == 1 || r.final)
     }
 
@@ -524,8 +524,8 @@ object News {
             val oldOne = old.entries.firstOrNull { it.value == 1 }?.key
             val newOne = now.entries.first { it.value == 1 }.key
             if (oldOne != null && oldOne != newOne) {
-                post(c, w, NewsCategory.RANKINGS, "${c.info(newOne).school} takes over No. 1",
-                    "${c.info(newOne).school} (${c.ts(newOne)?.record}) climbs to the top of the poll, replacing ${c.info(oldOne).school}" +
+                post(c, w, NewsCategory.RANKINGS, "${c.info(newOne).club} takes over No. 1",
+                    "${c.info(newOne).club} (${c.ts(newOne)?.record}) climbs to the top of the poll, replacing ${c.info(oldOne).club}" +
                         ((now[oldOne] ?: 0).let { if (it in 1..25) ", which drops to No. $it." else ", which falls out of the top 25." }),
                     listOf(newOne, oldOne), big = true)
             }
@@ -535,11 +535,11 @@ object News {
             val newIn = now.keys.filter { it !in old }.take(4)
             if (up.isNotEmpty() || down.isNotEmpty()) {
                 val parts = mutableListOf<String>()
-                if (up.isNotEmpty()) parts += "Climbing: " + up.joinToString(", ") { (id, n) -> "${c.info(id).school} (up $n to No. ${now[id]})" } + "."
-                if (down.isNotEmpty()) parts += "Sliding: " + down.joinToString(", ") { (id, _) -> "${c.info(id).school} (" + ((now[id] ?: 0).let { if (it > 0) "to No. $it" else "out of the poll" }) + ")" } + "."
-                if (newIn.isNotEmpty()) parts += "New to the top 25: " + newIn.joinToString(", ") { c.info(it).school } + "."
+                if (up.isNotEmpty()) parts += "Climbing: " + up.joinToString(", ") { (id, n) -> "${c.info(id).club} (up $n to No. ${now[id]})" } + "."
+                if (down.isNotEmpty()) parts += "Sliding: " + down.joinToString(", ") { (id, _) -> "${c.info(id).club} (" + ((now[id] ?: 0).let { if (it > 0) "to No. $it" else "out of the poll" }) + ")" } + "."
+                if (newIn.isNotEmpty()) parts += "New to the top 25: " + newIn.joinToString(", ") { c.info(it).club } + "."
                 val top = up.firstOrNull() ?: down.first()
-                post(c, w, NewsCategory.RANKINGS, "Poll movers: ${c.info(top.first).school} ${if (top.second > 0) "jumps" else "tumbles"} ${abs(top.second)} spots",
+                post(c, w, NewsCategory.RANKINGS, "Poll movers: ${c.info(top.first).club} ${if (top.second > 0) "jumps" else "tumbles"} ${abs(top.second)} spots",
                     parts.joinToString(" "), (up + down).map { it.first })
             }
             // The playoff picture comes from the committee's own ranking from early November (committeeOut).
@@ -595,7 +595,7 @@ object News {
         segs += ShowSegment("Welcome to Saturday Countdown", label.uppercase(), buildList {
             add(ShowLine(Analyst.HOST, "Good morning and welcome to Saturday Countdown, ${label.lowercase().let { if (it.startsWith("week")) it.replaceFirstChar { ch -> ch.uppercase() } else it }} of the ${c.season} college football season. I'm ${Analyst.HOST.display}, and with me as always: ${Analyst.TRE.display}, ${Analyst.RACHEL.display} and Coach ${Analyst.LOU.display}."))
             if (gotw != null) add(ShowLine(Analyst.HOST, "Our game of the week: ${ranked(c, gotw.awayId, ranks, gotw)} ${if (gotw.neutral) "vs." else "at"} ${ranked(c, gotw.homeId, ranks, gotw)}${if (gotw.label.isNotBlank()) " in the ${gotw.label}" else if (gotw.rivalry.isNotBlank()) " in the ${gotw.rivalry}" else ""}."))
-            one?.let { add(ShowLine(Analyst.TRE, "${c.info(it.id).school} is No. 1 at ${it.record}, and everybody's chasing them. ${if (it.losses == 0 && it.wins >= 4) "Nobody has figured them out yet." else "But I don't think they're unbeatable."}")) }
+            one?.let { add(ShowLine(Analyst.TRE, "${c.info(it.id).club} is No. 1 at ${it.record}, and everybody's chasing them. ${if (it.losses == 0 && it.wins >= 4) "Nobody has figured them out yet." else "But I don't think they're unbeatable."}")) }
             if (userGame != null) add(ShowLine(Analyst.HOST, "And we'll break down ${ranked(c, c.userTeamId, ranks)} against ${ranked(c, userGame.opponentOf(c.userTeamId), ranks, userGame)}."))
         })
 
@@ -621,11 +621,11 @@ object News {
             val old = c.desk.prevRanks
             segs += ShowSegment("The top 10", "RANKINGS", listOf(
                 ShowLine(Analyst.HOST, "Here's how the top of the poll looks this week."),
-                ShowLine(Analyst.RACHEL, top.getOrNull(1)?.let { "The gap between No. 1 and ${c.info(it.id).school} at No. 2 is closer than people think. By my numbers ${c.info(top.maxByOrNull { it.strength }!!.id).school} is the best team on paper." } ?: "One team stands alone."),
+                ShowLine(Analyst.RACHEL, top.getOrNull(1)?.let { "The gap between No. 1 and ${c.info(it.id).club} at No. 2 is closer than people think. By my numbers ${c.info(top.maxByOrNull { it.strength }!!.id).club} is the best team on paper." } ?: "One team stands alone."),
             ), table = top.map { t ->
                 val was = old[t.id]
                 val move = when { old.isEmpty() -> "–"; was == null -> "NEW"; was > t.rank -> "▲${was - t.rank}"; was < t.rank -> "▼${t.rank - was}"; else -> "–" }
-                listOf("${t.rank}", c.info(t.id).school, t.record, move)
+                listOf("${t.rank}", c.info(t.id).club, t.record, move)
             })
         }
 
@@ -633,7 +633,7 @@ object News {
         if (gotw != null) segs += gameSegment(c, gotw, ranks, "Game of the week", "FEATURE", rng)
 
         // 5. Your game.
-        if (userGame != null && userGame !== gotw) segs += gameSegment(c, userGame, ranks, "Spotlight: ${c.userTeam.school}", "YOUR GAME", rng, user = true)
+        if (userGame != null && userGame !== gotw) segs += gameSegment(c, userGame, ranks, "Spotlight: ${c.userTeam.club}", "YOUR GAME", rng, user = true)
 
         // 5b. Hate week: your rivalry game's history, past meetings and the week's talk.
         RivalryWeek.thisWeek(c)?.let { cd -> RivalryWeek.buildup(c, cd) }?.let { b ->
@@ -644,7 +644,7 @@ object News {
                 b.storylines.take(2).forEachIndexed { i, line -> add(ShowLine(if (i == 0) Analyst.TRE else Analyst.LOU, line)) }
                 add(ShowLine(Analyst.LOU, "Throw out the records. I've coached in games like this. The team that keeps its head wins it."))
             }, table = b.meetings.take(5).map { m ->
-                listOf("${m.season}", c.info(m.winnerId).school, "${m.winnerScore}-${m.loserScore}")
+                listOf("${m.season}", c.info(m.winnerId).club, "${m.winnerScore}-${m.loserScore}")
             }.let { if (it.isEmpty()) it else listOf(listOf("Year", "Winner", "Score")) + it })
         }
 
@@ -685,16 +685,16 @@ object News {
             val w = heisman.winner
             segs += ShowSegment("The ${Award.HEISMAN.short} winner", "PLAYERS", listOf(
                 ShowLine(Analyst.HOST, "Congratulations to this year's ${Award.HEISMAN.label} winner."),
-                ShowLine(Analyst.TRE, endSentence("${w.name}, ${w.pos} at ${c.info(w.teamId).school}") + (if (w.line.isNotBlank()) " ${w.line}. " else " ") + "He earned every vote."),
-            ), table = heisman.finalists.mapIndexed { i, h -> listOf(if (i == 0) "Winner" else "Finalist", "${h.name}, ${h.pos}", c.info(h.teamId).school, h.line) })
+                ShowLine(Analyst.TRE, endSentence("${w.name}, ${w.pos} at ${c.info(w.teamId).club}") + (if (w.line.isNotBlank()) " ${w.line}. " else " ") + "He earned every vote."),
+            ), table = heisman.finalists.mapIndexed { i, h -> listOf(if (i == 0) "Winner" else "Finalist", "${h.name}, ${h.pos}", c.info(h.teamId).club, h.line) })
         } else {
             val heis = if (c.week >= 3) Honors.heismanWatch(c, 5) else emptyList()
             if (heis.isNotEmpty()) {
                 val lead = heis[0]
                 segs += ShowSegment("${Award.HEISMAN.short} watch", "PLAYERS", listOf(
                     ShowLine(Analyst.HOST, "The race for the ${Award.HEISMAN.label}. Tre, who's leading?"),
-                    ShowLine(Analyst.TRE, endSentence("Right now it's ${lead.name}") + " ${lead.pos} at ${c.info(lead.teamId).school}, ${lead.line}. ${if (lead.pos == Position.QB.label) "He makes the throws nobody else can make." else "You can't take your eyes off him."}"),
-                ), table = heis.mapIndexed { i, h -> listOf("${i + 1}", "${h.name}, ${h.pos}", c.info(h.teamId).school, h.line) })
+                    ShowLine(Analyst.TRE, endSentence("Right now it's ${lead.name}") + " ${lead.pos} at ${c.info(lead.teamId).club}, ${lead.line}. ${if (lead.pos == Position.QB.label) "He makes the throws nobody else can make." else "You can't take your eyes off him."}"),
+                ), table = heis.mapIndexed { i, h -> listOf("${i + 1}", "${h.name}, ${h.pos}", c.info(h.teamId).club, h.line) })
             }
         }
 
@@ -705,8 +705,8 @@ object News {
         if (hot.isNotEmpty() || userHot) {
             segs += ShowSegment("The hot seat", "COACHING", buildList {
                 add(ShowLine(Analyst.HOST, "Not every coach is enjoying the season."))
-                hot.forEach { t -> add(ShowLine(Analyst.LOU, "${c.info(t.id).school} at ${t.record}? With that budget and that recruiting? I've been in that seat. When the boosters stop calling you, that's when you worry.")) }
-                if (userHot) add(ShowLine(Analyst.RACHEL, "And I'd put the staff at ${c.userTeam.school} on this list too. At ${c.userSeason.record}, they need wins soon."))
+                hot.forEach { t -> add(ShowLine(Analyst.LOU, "${c.info(t.id).club} at ${t.record}? With that budget and that recruiting? I've been in that seat. When the boosters stop calling you, that's when you worry.")) }
+                if (userHot) add(ShowLine(Analyst.RACHEL, "And I'd put the staff at ${c.userTeam.club} on this list too. At ${c.userSeason.record}, they need wins soon."))
             })
         }
 
@@ -718,7 +718,7 @@ object News {
                 ShowLine(Analyst.RACHEL, "If the season ended today, this is the field. The highest-ranked team in each league stands in as its champion, so a title-game upset can still bump someone."),
             ), table = committee.field.mapIndexed { i, id ->
                 val e = committee.entries.firstOrNull { it.teamId == id }
-                listOf("${i + 1}", c.info(id).school, c.ts(id)?.record ?: "", committee.bids[i].ifBlank { e?.let { "CFP No. ${it.rank}" } ?: "At-large" })
+                listOf("${i + 1}", c.info(id).club, c.ts(id)?.record ?: "", committee.bids[i].ifBlank { e?.let { "CFP No. ${it.rank}" } ?: "At-large" })
             })
         } else if (c.phase == SeasonPhase.REGULAR && c.week >= c.regularWeeks / 2) {
             val size = Postseason.playoffSize(c)
@@ -726,7 +726,7 @@ object News {
             if (field.isNotEmpty()) segs += ShowSegment("Playoff picture", "IF THE SEASON ENDED TODAY", listOf(
                 ShowLine(Analyst.HOST, "Rachel, the committee hasn't spoken yet. Project the $size-team field for us."),
                 ShowLine(Analyst.RACHEL, "Going off the poll for now. The committee's first ranking comes out in early November, and it starts from a clean slate."),
-            ), table = field.mapIndexed { i, t -> listOf("${i + 1}", c.info(t.id).school, t.record, c.info(t.id).conference) })
+            ), table = field.mapIndexed { i, t -> listOf("${i + 1}", c.info(t.id).club, t.record, c.info(t.id).division) })
         }
 
         // 11. Panel picks.
@@ -762,13 +762,13 @@ object News {
     private fun campusSegment(c: Career, g: ScheduledGame, ranks: Map<String, Int>, rng: Random): ShowSegment {
         val big = Atmosphere.forGame(c, g)
         val home = c.info(g.homeId)
-        val place = if (g.neutral) venueName(g.venue).ifBlank { g.city.ifBlank { "the ${g.label}" } } else home.city.ifBlank { home.school }
+        val place = if (g.neutral) venueName(g.venue).ifBlank { g.city.ifBlank { "the ${g.label}" } } else home.city.ifBlank { home.club }
         val m = matchup(c, g)
         val guestHost = if (g.neutral) null else g.homeId
         val heis = guestHost?.let { id -> Honors.history.heisman.filter { it.teamId == id && it.year >= 1985 } }.orEmpty()
         val guest = heis.takeIf { it.isNotEmpty() }?.let { it[rng.nextInt(it.size)] }
-        val fans = if (g.neutral) "both fan bases" else "${home.school} fans"
-        val abbrH = home.abbr.ifBlank { home.school }
+        val fans = if (g.neutral) "both fan bases" else "${home.club} fans"
+        val abbrH = home.abbr.ifBlank { home.club }
         val abbrA = c.info(g.awayId).abbr.ifBlank { teamName(c, g.awayId, g) }
         val signs = listOf(
             "\"$abbrH > YOUR GPA\"",
@@ -790,7 +790,7 @@ object News {
                 add(ShowLine(Analyst.HOST, "Our guest picker this week is ${guest.year} ${Award.HEISMAN.label} winner ${guest.name}. Welcome home."))
                 add(ShowLine(null, "${guest.name} picks ${teamName(c, pick, g)}. The crowd goes wild."))
             } else if (!g.neutral) {
-                add(ShowLine(Analyst.HOST, "Our guest picker is the ${home.school} student body president, who has been told the whole country is watching."))
+                add(ShowLine(Analyst.HOST, "Our guest picker is the ${home.club} student body owner, who has been told the whole country is watching."))
                 add(ShowLine(null, "Guest picker takes ${teamName(c, g.homeId, g)}. Of course."))
             }
         }
@@ -840,7 +840,7 @@ object News {
                     oppTs.offense > us.defense + 4 -> "shorten the game. Long drives keep their offense on the sideline"
                     else -> "win the turnover battle. On paper it's close"
                 }
-                lines += ShowLine(Analyst.LOU, "If I'm coaching ${c.userTeam.school} this week, my message is simple: $key.")
+                lines += ShowLine(Analyst.LOU, "If I'm coaching ${c.userTeam.club} this week, my message is simple: $key.")
             }
             RivalCoaches.coachAt(c, opp)?.let { h ->
                 val feud = when {

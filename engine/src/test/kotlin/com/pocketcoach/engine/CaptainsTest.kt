@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.model.Side
@@ -30,7 +30,7 @@ class CaptainsTest {
         assertEquals(2, caps.count { it.position.side == Side.OFFENSE })
         assertEquals(2, caps.count { it.position.side == Side.DEFENSE })
         // Teammates vote for experienced players.
-        assertTrue(caps.count { it.year == ClassYear.JR || it.year == ClassYear.SR } >= 3, caps.map { it.year }.toString())
+        assertTrue(caps.count { it.year == Stage.PRIME || it.year == Stage.VETERAN } >= 3, caps.map { it.year }.toString())
         assertTrue(c.news.any { it.startsWith("Team vote:") })
         assertTrue(c.captains.votes.size >= 4)
         // The vote never changes on its own during the season.
@@ -70,7 +70,7 @@ class CaptainsTest {
         val c = career()
         // Make the captains respected so the effect is on.
         val ids = Captains.captainIds(c).toSet()
-        c.roster = c.roster.map { if (it.id in ids) it.copy(year = ClassYear.SR, startStreak = 10) else it }.toMutableList()
+        c.roster = c.roster.map { if (it.id in ids) it.copy(year = Stage.VETERAN, startStreak = 10) else it }.toMutableList()
         if (Captains.steadiness(c) < 0.4) return // a very young roster; covered by the soften test
         val two = c.roster.filter { it.id !in ids }.take(2).map { it.id }.toSet()
         c.roster = c.roster.map { if (it.id in two) it.copy(morale = Morale.UPSET) else it }.toMutableList()

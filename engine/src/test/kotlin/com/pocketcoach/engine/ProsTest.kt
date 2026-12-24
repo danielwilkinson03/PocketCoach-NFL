@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
@@ -44,7 +44,7 @@ class ProsTest {
     @Test
     fun draftNightIsRealistic() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NO_FIRING, 77)
-        assertTrue(Pros.alumni(c).isNotEmpty(), "the school starts with NFL history")
+        assertTrue(Pros.alumni(c).isNotEmpty(), "the club starts with NFL history")
         assertTrue(Pros.alumni(c).any { it.active }, "and active pros")
         simSeason(c)
         SeasonEngine.beginOffseason(c, null)
@@ -59,16 +59,16 @@ class ProsTest {
         val full = draft.picks
         assertEquals(Pros.TOTAL_PICKS, full.size, "257 picks")
         assertEquals(32, full.count { it.round == 1 })
-        val bySchool = full.groupingBy { it.school }.eachCount().entries.sortedByDescending { it.value }
+        val byClub = full.groupingBy { it.club }.eachCount().entries.sortedByDescending { it.value }
         val byPos = full.groupingBy { it.position }.eachCount()
         if (verbose) {
-            println("Top schools: " + bySchool.take(15).joinToString { "${c.info(it.key).abbr} ${it.value}" })
+            println("Top clubs: " + byClub.take(15).joinToString { "${c.info(it.key).abbr} ${it.value}" })
             println("Positions: $byPos")
-            println("Round 1: " + full.filter { it.round == 1 }.joinToString { "${it.pick}. ${it.team} ${it.position.label} ${it.name} (${c.info(it.school).abbr})" })
-            println("OSU picks: " + full.filter { it.school == "ohio-state" }.joinToString { "R${it.round} ${it.position.label} ${it.name}" })
+            println("Round 1: " + full.filter { it.round == 1 }.joinToString { "${it.pick}. ${it.team} ${it.position.label} ${it.name} (${c.info(it.club).abbr})" })
+            println("OSU picks: " + full.filter { it.club == "ohio-state" }.joinToString { "R${it.round} ${it.position.label} ${it.name}" })
             println("Pipeline OSU ${Pros.pipelineGrade(c, "ohio-state")}, top G6 ${Pros.pipelineGrade(c, "boise-state")}")
         }
-        assertTrue(bySchool.first().value in 6..20, "top school sends a realistic number (${bySchool.first().value})")
+        assertTrue(byClub.first().value in 6..20, "top club sends a realistic number (${byClub.first().value})")
         assertTrue(byPos[Position.QB]!! in 5..25)
         assertTrue((byPos[Position.K] ?: 0) + (byPos[Position.P] ?: 0) <= 8)
         assertTrue(full.any { it.round == 1 && it.position == Position.QB }, "a quarterback goes in round 1")
@@ -81,7 +81,7 @@ class ProsTest {
         assertTrue(st.board.isEmpty())
         // Drafted juniors are gone; nobody on the roster is in the pros list.
         val proNames = Pros.alumni(c).filter { it.coached }.map { it.name }.toSet()
-        assertTrue(c.roster.none { it.name in proNames && it.year == ClassYear.SR })
+        assertTrue(c.roster.none { it.name in proNames && it.year == Stage.VETERAN })
         // Recruiting cares about it.
         assertTrue(Pros.pipelineGrade(c, "ohio-state") > Pros.pipelineGrade(c, "kent-state"))
         val back = SaveCodec.decode(SaveCodec.encode(c))
@@ -116,7 +116,7 @@ class ProsTest {
         }
         // Retired legends are offered as coaches or donors at some point.
         val returning = c.coachPool.count { it.proId > 0 } + Recruiting.state(c).boosters.count { it.proId > 0 }
-        assertTrue(returning > 0 || alumni.none { !it.active && it.school == c.userTeamId && it.age <= 64 }, "alumni come home")
+        assertTrue(returning > 0 || alumni.none { !it.active && it.club == c.userTeamId && it.age <= 64 }, "alumni come home")
     }
 
     /** A save from before the NFL update (version 2) loads, plays on, and gets a full draft night. */
@@ -129,7 +129,7 @@ class ProsTest {
         assertTrue(c.pros.players.isEmpty())
         simSeason(c)
         SeasonEngine.beginOffseason(c, null)
-        assertTrue(Pros.alumni(c).isNotEmpty(), "school history filled in at the first offseason")
+        assertTrue(Pros.alumni(c).isNotEmpty(), "club history filled in at the first offseason")
         while (c.offseasonStep != OffseasonStep.DRAFT) SeasonEngine.advanceOffseason(c)
         assertEquals(Pros.TOTAL_PICKS, c.pros.drafts.last().picks.size)
         SeasonEngine.advanceOffseason(c) // summer conditioning

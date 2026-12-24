@@ -17,7 +17,7 @@ import com.pocketcoach.engine.season.ScheduledGame
 
 /**
  * Big-game banner for your game this week: the pregame show on campus, prime time, a blackout (or other color-out)
- * and homecoming, with what each one does. A head coach can move the school's color-out to a home game once a season.
+ * and homecoming, with what each one does. A head coach can move the club's color-out to a home game once a season.
  * [update] is null where nothing may change (screenshots).
  */
 @Composable

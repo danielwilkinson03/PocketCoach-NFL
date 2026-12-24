@@ -67,9 +67,9 @@ fun HandshakeCard(c: Career) {
     }
 }
 
-private enum class CoachTab(val label: String) { FEUDS("Your rivals"), CONFERENCE("Conference"), CAROUSEL("Carousel") }
+private enum class CoachTab(val label: String) { FEUDS("Your rivals"), DIVISION("Division"), CAROUSEL("Carousel") }
 
-/** Every computer head coach: your feuds, your conference's coaches and the latest coaching carousel. */
+/** Every computer head coach: your feuds, your division's coaches and the latest coaching carousel. */
 @Composable
 fun RivalCoachesScreen(vm: AppViewModel) {
     val c = vm.career ?: return
@@ -92,11 +92,11 @@ fun RivalCoachesScreen(vm: AppViewModel) {
                     }
                     list.forEach { h -> CoachRow(c, h) { open(h) } }
                 }
-                CoachTab.CONFERENCE -> {
-                    val conf = c.userTeam.conference
-                    val list = RivalCoaches.state(c).coaches.filter { it.active && it.teamId != c.userTeamId && c.info(it.teamId).conference == conf }
+                CoachTab.DIVISION -> {
+                    val div = c.userTeam.division
+                    val list = RivalCoaches.state(c).coaches.filter { it.active && it.teamId != c.userTeamId && c.info(it.teamId).division == div }
                         .sortedByDescending { c.ts(it.teamId)?.prestige ?: 0 }
-                    SectionLabel("$conf head coaches")
+                    SectionLabel("$div head coaches")
                     list.forEach { h -> CoachRow(c, h) { open(h) } }
                 }
                 CoachTab.CAROUSEL -> {
@@ -120,7 +120,7 @@ private fun CoachRow(c: Career, h: HeadCoach, onClick: () -> Unit) {
             if (h.teamId.isNotEmpty()) { TeamBadge(c.info(h.teamId), 28.dp); HGap(8.dp) }
             Column(Modifier.weight(1f)) {
                 Text(h.name, style = FoType.bodyStrong)
-                Text("${if (h.teamId.isEmpty()) "Out of coaching" else c.info(h.teamId).school} · ${h.personality.label} · ${h.record}", style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${if (h.teamId.isEmpty()) "Out of coaching" else c.info(h.teamId).club} · ${h.personality.label} · ${h.record}", style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(RivalCoaches.heatLabel(h.heat), style = FoType.small.copy(color = heatColor(h.heat)))
@@ -137,7 +137,7 @@ fun RivalCoachScreen(vm: AppViewModel, id: Int, back: Screen) {
     @Suppress("UNUSED_VARIABLE") val v = vm.version
     val h = RivalCoaches.byId(c, id) ?: return
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(h.name, onBack = { vm.go(back) }, subtitle = if (h.retired) "Retired" else if (h.teamId.isEmpty()) "Out of coaching" else "Head coach, ${c.info(h.teamId).school}")
+        ScreenHeader(h.name, onBack = { vm.go(back) }, subtitle = if (h.retired) "Retired" else if (h.teamId.isEmpty()) "Out of coaching" else "Head coach, ${c.info(h.teamId).club}")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
             SectionLabel("Personality")
             PcCard(Modifier.fillMaxWidth()) {
@@ -166,14 +166,14 @@ fun RivalCoachScreen(vm: AppViewModel, id: Int, back: Screen) {
             PcCard(Modifier.fillMaxWidth()) {
                 KeyValue("Age", "${h.age}")
                 KeyValue("Head coaching record", h.record)
-                if (h.confTitles > 0) KeyValue("Conference titles", "${h.confTitles}")
+                if (h.divTitles > 0) KeyValue("Division titles", "${h.divTitles}")
                 if (h.playoffTrips > 0) KeyValue("Playoff trips", "${h.playoffTrips}")
                 if (h.natTitles > 0) KeyValue("National titles", "${h.natTitles}")
                 if (h.active && h.teamId != c.userTeamId) KeyValue("Job security", RivalCoaches.seatLabel(h))
                 Gap(4.dp)
                 h.stops.reversed().forEach { s ->
                     val years = if (s.to == 0) "${s.from}-now" else if (s.from == s.to) "${s.from}" else "${s.from}-${s.to % 100}"
-                    KeyValue("${c.info(s.teamId).school} ($years)", "${s.wins}-${s.losses}" + if (s.exit.isNotEmpty()) " · ${s.exit}" else "")
+                    KeyValue("${c.info(s.teamId).club} ($years)", "${s.wins}-${s.losses}" + if (s.exit.isNotEmpty()) " · ${s.exit}" else "")
                 }
             }
             Gap(20.dp)

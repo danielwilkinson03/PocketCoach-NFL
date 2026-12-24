@@ -1,0 +1,18 @@
+{
+  "note": "Super Bowl sites the league has announced, by the season they end, then a rotation of recent hosts for the years after.",
+  "sites": [
+    {"season": 2026, "venue": "SoFi Stadium", "city": "Inglewood, CA"},
+    {"season": 2027, "venue": "Mercedes-Benz Stadium", "city": "Atlanta, GA"},
+    {"season": 2028, "venue": "Allegiant Stadium", "city": "Las Vegas, NV"}
+  ],
+  "rotation": [
+    {"venue": "Caesars Superdome", "city": "New Orleans, LA"},
+    {"venue": "Hard Rock Stadium", "city": "Miami Gardens, FL"},
+    {"venue": "State Farm Stadium", "city": "Glendale, AZ"},
+    {"venue": "SoFi Stadium", "city": "Inglewood, CA"},
+    {"venue": "Raymond James Stadium", "city": "Tampa, FL"},
+    {"venue": "NRG Stadium", "city": "Houston, TX"},
+    {"venue": "Mercedes-Benz Stadium", "city": "Atlanta, GA"},
+    {"venue": "Allegiant Stadium", "city": "Las Vegas, NV"}
+  ]
+}

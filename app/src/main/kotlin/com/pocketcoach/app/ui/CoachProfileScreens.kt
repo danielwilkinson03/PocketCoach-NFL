@@ -43,7 +43,7 @@ fun CoachProfileScreen(vm: AppViewModel) {
 fun CoachProfileContent(c: Career, start: ProfileTab = ProfileTab.OVERVIEW, onTree: () -> Unit = {}, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(start) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Coach profile", onBack = onBack, subtitle = "${c.role.longLabel}, ${c.userTeam.school}")
+        ScreenHeader("Coach profile", onBack = onBack, subtitle = "${c.role.longLabel}, ${c.userTeam.club}")
         SubTabs(ProfileTab.entries.map { it to it.label }, tab) { tab = it }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
             Gap(10.dp)
@@ -95,7 +95,7 @@ private fun gameLine(c: Career, g: CoachGame): String {
 @Composable
 private fun ProfileOverview(c: Career) {
     val total = CoachProfile.overall(c)
-    val (natl, conf, playoffs) = CoachProfile.titles(c)
+    val (natl, div, playoffs) = CoachProfile.titles(c)
     val seasons = CoachProfile.seasons(c)
     Panel("Career record") {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
@@ -107,7 +107,7 @@ private fun ProfileOverview(c: Career) {
         }
         Hairline(Fo.LineSoft)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("National titles" to natl, "Conf. titles" to conf, "Playoffs" to playoffs, "Reputation" to c.reputation).forEach { (k, n) ->
+            listOf("National titles" to natl, "Conf. titles" to div, "Playoffs" to playoffs, "Reputation" to c.reputation).forEach { (k, n) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$n", style = FoType.data)
                     Text(k.uppercase(), style = FoType.label)
@@ -119,16 +119,16 @@ private fun ProfileOverview(c: Career) {
     SplitTable("By role", CoachProfile.byRole(c))
     val stints = CoachProfile.stints(c)
     if (stints.isNotEmpty()) {
-        Panel("By school") {
+        Panel("By club") {
             stints.forEachIndexed { i, s ->
                 val extras = listOfNotNull(
                     s.nationalTitles.takeIf { it > 0 }?.let { "$it national title${if (it > 1) "s" else ""}" },
-                    s.confTitles.takeIf { it > 0 }?.let { "$it conf. title${if (it > 1) "s" else ""}" },
+                    s.divTitles.takeIf { it > 0 }?.let { "$it div. title${if (it > 1) "s" else ""}" },
                     s.playoffs.takeIf { it > 0 }?.let { "$it playoff${if (it > 1) "s" else ""}" },
                     s.bowls.takeIf { it > 0 }?.let { "$it bowl${if (it > 1) "s" else ""}" },
                 )
                 PanelRow(
-                    c.info(s.teamId).school,
+                    c.info(s.teamId).club,
                     "${s.years} · ${s.roles.joinToString("/") { it.label }}" + if (extras.isNotEmpty()) " · ${extras.joinToString(", ")}" else "",
                     status = "${s.wins}-${s.losses}", statusColor = Fo.Text, first = i == 0,
                 )
@@ -173,11 +173,11 @@ private fun ProfileSeasons(c: Career) {
         seasons.forEachIndexed { i, s ->
             val finish = buildString {
                 append(s.finish)
-                if (s.confChamp && s.finish != "Conference champion") append(", conf. champ")
+                if (s.divChamp && s.finish != "Division champion") append(", div. champ")
                 if (s.rank in 1..25) append(" · No. ${s.rank}")
                 if (s.grade >= 0) append(" · grade ${s.grade}")
             }
-            PanelRow("${s.season}  ${c.info(s.teamId).school} · ${s.role.label}", finish, status = "${s.wins}-${s.losses}", statusColor = Fo.Text, first = i == 0)
+            PanelRow("${s.season}  ${c.info(s.teamId).club} · ${s.role.label}", finish, status = "${s.wins}-${s.losses}", statusColor = Fo.Text, first = i == 0)
         }
     }
     Gap(12.dp)
@@ -209,7 +209,7 @@ private fun ProfileProduced(c: Career, onTree: () -> Unit) {
         Cells("Became head coaches" to 2f, "${tree.headCoaches}" to 1f, end = setOf(1))
         Cells("Head coaches right now" to 2f, "${tree.activeHeadCoaches}" to 1f, end = setOf(1))
         Cells("Their record as head coaches" to 2f, "${tree.hcWins}-${tree.hcLosses}" to 1f, end = setOf(1))
-        Cells("Their conference / national titles" to 2f, "${tree.confTitles} / ${tree.natTitles}" to 1f, end = setOf(1))
+        Cells("Their division / national titles" to 2f, "${tree.divTitles} / ${tree.natTitles}" to 1f, end = setOf(1))
     }
     Gap(12.dp)
     Panel("College honors") {
@@ -234,5 +234,5 @@ private fun ProfileProduced(c: Career, onTree: () -> Unit) {
         Panel("Highest draft picks") { p.topPicks.forEachIndexed { i, s -> Cells(s to 1f, first = i == 0) } }
     }
     Gap(8.dp)
-    Text("Counts players who played for you. Honors count the school you coached that season.", style = FoType.small.copy(color = Fo.Muted))
+    Text("Counts players who played for you. Honors count the club you coached that season.", style = FoType.small.copy(color = Fo.Muted))
 }

@@ -55,8 +55,8 @@ class QaFinalSaveGrowthRegressionTest {
         val c = SaveCodec.decode(text)
         assertEquals((rawHonors["seasons"] as JsonArray).size, Honors.state(c).seasons.size, "season awards")
         assertEquals((rawHonors["legacies"] as JsonArray).size, Honors.state(c).legacies.size, "followed players")
-        // Conference books are filled from the school books on load (they came later), so only the original books are counted.
-        assertEquals((rawHonors["records"] as JsonArray).size, Honors.state(c).records.count { !RecordMark.isConference(it.book) }, "record books")
+        // Division books are filled from the club books on load (they came later), so only the original books are counted.
+        assertEquals((rawHonors["records"] as JsonArray).size, Honors.state(c).records.count { !RecordMark.isDivision(it.book) }, "record books")
         assertEquals((raw["pros"]!!.jsonObject["players"] as JsonArray).size, c.pros.players.size, "pro careers")
         assertEquals((raw["legacy"]!!.jsonObject["series"] as JsonArray).size, c.legacy.series.size, "rivalry series")
         assertTrue(Honors.state(c).seasons.isNotEmpty() && Honors.state(c).records.isNotEmpty() && c.pros.players.isNotEmpty() && c.legacy.series.isNotEmpty())

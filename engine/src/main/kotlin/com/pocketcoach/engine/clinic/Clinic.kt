@@ -138,7 +138,7 @@ object ClinicMatchups {
 /** Kinds of practice reps in the clinic's film room. */
 enum class DrillKind(val title: String, val blurb: String) {
     READ_DEFENSE("Read the defense", "Real pre-snap looks at game rates. Name the coverage before the snap."),
-    DISGUISE("Disguise school", "Half of these looks are fakes. Find the late tell, or learn when there isn't one."),
+    DISGUISE("Disguise club", "Half of these looks are fakes. Find the late tell, or learn when there isn't one."),
     READ_OFFENSE("Read the offense", "For defensive coordinators: see the formation, call run or pass."),
 }
 
@@ -189,7 +189,7 @@ object ClinicDrills {
         val team = defenseWith(coach)
         var look = AiCoach.disguise(real, team, rng)
         if (kind == DrillKind.DISGUISE && look.shownCall == real && rng.nextBoolean()) {
-            // Disguise school: keep drawing from the real disguise rules until a fake shows up.
+            // Disguise club: keep drawing from the real disguise rules until a fake shows up.
             repeat(60) { if (look.shownCall == real) look = AiCoach.disguise(real, defenseWith(99), rng) }
         }
         val disguised = look.shownCall != real

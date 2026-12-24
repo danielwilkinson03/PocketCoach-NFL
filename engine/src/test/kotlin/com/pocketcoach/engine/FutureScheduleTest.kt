@@ -25,7 +25,7 @@ class FutureScheduleTest {
 
     private fun career(team: String, role: Role = Role.HC) = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, team, role, Difficulty.NO_FIRING, 11)
 
-    /** Every school plays at most once a week and keeps the number of regular-season games it had without signed games. */
+    /** Every club plays at most once a week and keeps the number of regular-season games it had without signed games. */
     private fun assertSane(c: Career, games: List<ScheduledGame>, base: List<ScheduledGame>) {
         val weeks = FutureSchedule.regularWeeks()
         for (t in c.teams.map { it.id }) {
@@ -38,7 +38,7 @@ class FutureScheduleTest {
     }
 
     @Test
-    fun everySchoolHasNonConferenceSlots() {
+    fun everyClubHasNonDivisionSlots() {
         val c = career("mississippi-state")
         for (t in c.teams) assertTrue(FutureSchedule.slotCount(t.id) in 1..12, "${t.id} slots ${FutureSchedule.slotCount(t.id)}")
         assertTrue(FutureSchedule.neutralSites.isNotEmpty())
@@ -111,11 +111,11 @@ class FutureScheduleTest {
         assertNotNull(FutureSchedule.check(small, Proposal(FutureKind.NEUTRAL, "ohio-state", s)))
         val big = career("ohio-state")
         assertNull(FutureSchedule.check(big, Proposal(FutureKind.BUY_GAME, "kent-state", s)))
-        assertNotNull(FutureSchedule.check(big, Proposal(FutureKind.BUY_GAME, "michigan", s)), "conference opponent")
+        assertNotNull(FutureSchedule.check(big, Proposal(FutureKind.BUY_GAME, "michigan", s)), "division opponent")
         assertNull(FutureSchedule.check(big, Proposal(FutureKind.BUY_GAME, "fcs", s, fcsName = FutureSchedule.fcsNames.first())))
         val coord = career("ohio-state", Role.OC)
         assertNotNull(FutureSchedule.check(coord, Proposal(FutureKind.BUY_GAME, "kent-state", s)), "coordinators can't sign")
-        // Buy games cost the home school; the visitor gets paid.
+        // Buy games cost the home club; the visitor gets paid.
         val buy = FutureSchedule.gamesFor(big, Proposal(FutureKind.BUY_GAME, "kent-state", s))[0]
         assertTrue(buy.guaranteeK in 500..2500, "guarantee ${buy.guaranteeK}")
         val road = FutureSchedule.gamesFor(small, Proposal(FutureKind.ROAD_GUARANTEE, "ohio-state", s))[0]
@@ -173,12 +173,12 @@ class FutureScheduleTest {
     }
 
     /**
-     * Every school keeps its 2026 number of regular-season games (12, or 13 for a trip to Hawaii) in every later season,
+     * Every club keeps its 2026 number of regular-season games (12, or 13 for a trip to Hawaii) in every later season,
      * with no game after the last regular week except Army-Navy. (A James Madison career once gave Notre Dame and
      * San Jose State 14 games in 2027.)
      */
     @Test
-    fun everySchoolKeepsItsRegularSeasonGameCountInLaterSeasons() {
+    fun everyClubKeepsItsRegularSeasonGameCountInLaterSeasons() {
         val weeks = FutureSchedule.regularWeeks()
         for (team in listOf("james-madison", "notre-dame")) {
             val c = career(team)

@@ -2,7 +2,7 @@ package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
 import com.pocketcoach.engine.data.Names
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.season.Award
@@ -68,7 +68,7 @@ class QaCareerRegressionTest {
                 val players = gt.players
                 assertTrue(players.size in 75..105, "$id ${pack.season + yr}: full roster (${players.size})")
                 val classes = players.groupingBy { it.year }.eachCount()
-                ClassYear.entries.forEach { y -> assertTrue((classes[y] ?: 0) >= 9, "$id ${pack.season + yr}: a real $y class ($classes)") }
+                Stage.entries.forEach { y -> assertTrue((classes[y] ?: 0) >= 9, "$id ${pack.season + yr}: a real $y class ($classes)") }
                 assertTrue(players.count { it.position == Position.K } >= 2 && players.count { it.position == Position.P } >= 2, "two kickers and two punters")
                 assertTrue(kotlin.math.abs(gt.offenseRating - baseOff) <= 3, "$id strength tracks its rating (${gt.offenseRating} vs $baseOff)")
                 assertTrue(players.none { it.firstName == it.lastName }, "no 'Carter Carter'")
@@ -78,11 +78,11 @@ class QaCareerRegressionTest {
                     assertTrue(back.size >= players.size / 2, "$id ${pack.season + yr}: most of last year's players are back (${back.size})")
                     for ((k, p) in back) {
                         val was = pv[k]!!
-                        if (was.year == ClassYear.SR) {
-                            assertTrue(!was.fifthYear && p.year == ClassYear.SR && p.fifthYear, "$k: only a fourth-year senior comes back, for his fifth season")
+                        if (was.year == Stage.VETERAN) {
+                            assertTrue(!was.fifthYear && p.year == Stage.VETERAN && p.fifthYear, "$k: only a fourth-year senior comes back, for his fifth season")
                         } else assertEquals(was.year.ordinal + 1, p.year.ordinal, "$k moves up a class")
                         // A walk-on-level freshman (low 30s) can jump a little more: his growth plus the yearly shift
-                        // that keeps the side at the school's strength, on ratings that were floored at 15.
+                        // that keeps the side at the club's strength, on ratings that were floored at 15.
                         assertTrue(p.overall - was.overall in -5..(if (was.overall < 40) 17 else 15), "$k develops plausibly (${was.overall} -> ${p.overall})")
                     }
                 }
@@ -95,7 +95,7 @@ class QaCareerRegressionTest {
     fun aRealRosterIsTheSameInItsFirstSeasonAndListedDbsKeepTheirPosition() {
         val info = pack.teams.first { it.id == "utah" }
         val a = TeamFactory.aiTeam(info, 9L, pack.season).players.map { it.name + it.position }
-        val b = TeamFactory.aiTeam(info, 9L, pack.season + 1).players.filter { it.year != ClassYear.FR }.map { it.name + it.position }
+        val b = TeamFactory.aiTeam(info, 9L, pack.season + 1).players.filter { it.year != Stage.ROOKIE }.map { it.name + it.position }
         assertTrue(b.all { it in a }, "every returning player keeps his name and position")
         // The data pack lists each player once.
         for ((team, list) in DataPackLoader.rosters()) {
@@ -106,7 +106,7 @@ class QaCareerRegressionTest {
     }
 
     /**
-     * Ten seasons as head coach: the draft stays full, drafted and early-entry players leave their schools, your
+     * Ten seasons as head coach: the draft stays full, drafted and early-entry players leave their clubs, your
      * juniors don't all declare, Heisman winners aren't all freshmen, NIL stays in the black, two kickers.
      */
     @Test
@@ -120,32 +120,32 @@ class QaCareerRegressionTest {
             if (si >= 4) {
                 for (id in listOf("georgia", "kent-state")) {
                     val t = League.roster(c, id).players
-                    assertTrue(t.size >= 75 && t.count { it.year == ClassYear.SR } >= 4, "$id still has a full roster with seniors in ${c.season}: ${t.size}, ${t.groupingBy { it.year }.eachCount()}")
+                    assertTrue(t.size >= 75 && t.count { it.year == Stage.VETERAN } >= 4, "$id still has a full roster with seniors in ${c.season}: ${t.size}, ${t.groupingBy { it.year }.eachCount()}")
                 }
             }
             playSeason(c)
             assertTrue(c.schedule.filter { it.date.length >= 4 && it.week >= c.firstPostseasonWeek && it.label.isNotEmpty() }.all { it.date.take(4).toInt() in c.season..c.season + 1 },
                 "bowl dates move with the season")
             SeasonEngine.beginOffseason(c, null)
-            userJuniors += c.roster.count { it.year == ClassYear.JR }
+            userJuniors += c.roster.count { it.year == Stage.PRIME }
             while (c.offseasonStep != OffseasonStep.DRAFT) SeasonEngine.advanceOffseason(c)
-            userDeclared += c.pros.board.count { it.school == c.userTeamId && it.year == ClassYear.JR && it.declared == true }
-            val gone = c.pros.board.filter { it.school != c.userTeamId && it.declared == true }.map { it.school to (it.first + " " + it.last + "|" + it.position) }.toSet()
+            userDeclared += c.pros.board.count { it.club == c.userTeamId && it.year == Stage.PRIME && it.declared == true }
+            val gone = c.pros.board.filter { it.club != c.userTeamId && it.declared == true }.map { it.club to (it.first + " " + it.last + "|" + it.position) }.toSet()
             // A declared player is at least this class; a younger player with the same generated name is someone else.
-            val goneYear = c.pros.board.filter { it.school != c.userTeamId && it.declared == true }.associate { (it.school to (it.first + " " + it.last + "|" + it.position)) to it.year }
+            val goneYear = c.pros.board.filter { it.club != c.userTeamId && it.declared == true }.associate { (it.club to (it.first + " " + it.last + "|" + it.position)) to it.year }
             val draft = c.pros.drafts.last()
             assertEquals(Pros.TOTAL_PICKS, draft.picks.size, "a full draft in ${draft.year}")
-            assertTrue(draft.picks.map { it.school }.toSet().size >= 40, "players drafted from many schools")
+            assertTrue(draft.picks.map { it.club }.toSet().size >= 40, "players drafted from many clubs")
             // Names can repeat: a portal transfer or junior college signee who shares a departing player's name isn't him.
             val transfersIn = c.recruiting?.takeIf { it.season == c.season }?.prospects.orEmpty().filter { it.transfer && it.committedTo != null }
                 .map { it.committedTo to (it.player.name + "|" + it.player.position) }.toSet()
             val jucoSignees = Recruiting.state(c).prospects.filter { it.juco && it.committedTo != null }.map { it.committedTo to (it.name + "|" + it.position) }.toSet()
             SeasonEngine.advanceOffseason(c) // summer conditioning
             SeasonEngine.advanceOffseason(c) // next season
-            for (school in gone.map { it.first }.toSet()) {
-                val roster = League.roster(c, school).players.filter { it.year != ClassYear.FR && (school to (it.name + "|" + it.position)) !in jucoSignees }
-                val back = gone.filter { g -> g.first == school && g !in transfersIn && roster.any { it.name + "|" + it.position == g.second && it.year >= goneYear[g]!! } }
-                assertTrue(back.isEmpty(), "drafted / declared players are gone from $school in ${c.season}: $back")
+            for (club in gone.map { it.first }.toSet()) {
+                val roster = League.roster(c, club).players.filter { it.year != Stage.ROOKIE && (club to (it.name + "|" + it.position)) !in jucoSignees }
+                val back = gone.filter { g -> g.first == club && g !in transfersIn && roster.any { it.name + "|" + it.position == g.second && it.year >= goneYear[g]!! } }
+                assertTrue(back.isEmpty(), "drafted / declared players are gone from $club in ${c.season}: $back")
             }
             assertTrue(c.roster.size <= Recruiting.ROSTER_LIMIT)
         }
@@ -165,17 +165,17 @@ class QaCareerRegressionTest {
         SeasonEngine.beginOffseason(c, com.pocketcoach.engine.season.JobOffer("michigan", Role.HC, "test"))
         assertEquals("michigan", c.userTeamId)
         assertTrue(c.roster.size >= 75, "a full roster (${c.roster.size})")
-        assertTrue(c.roster.count { it.year == ClassYear.FR } < c.roster.size / 2, "not a team of freshmen")
+        assertTrue(c.roster.count { it.year == Stage.ROOKIE } < c.roster.size / 2, "not a team of freshmen")
         assertEquals(seen.map { it.name to it.overall }, c.roster.map { it.name to it.overall }, "the roster you saw on the field")
-        // The school's legacy pros played the NFL season that just ended: someone has more games than they could have
+        // The club's legacy pros played the NFL season that just ended: someone has more games than they could have
         // played without it (17 a season). Any recent class works, since one class can be a single pick who never played.
-        assertTrue(c.pros.players.any { it.legacy && it.school == "michigan" && it.games > 17 * (c.season - it.draftYear) }, "new school's history is up to date: " +
-            c.pros.players.filter { it.legacy && it.school == "michigan" }.groupBy { it.draftYear }.mapValues { (_, v) -> v.map { it.games } } + " season ${c.season}")
+        assertTrue(c.pros.players.any { it.legacy && it.club == "michigan" && it.games > 17 * (c.season - it.draftYear) }, "new club's history is up to date: " +
+            c.pros.players.filter { it.legacy && it.club == "michigan" }.groupBy { it.draftYear }.mapValues { (_, v) -> v.map { it.games } } + " season ${c.season}")
         while (c.offseasonStep != OffseasonStep.DRAFT) SeasonEngine.advanceOffseason(c)
         val proIds = Pros.declaredJuniorIds(c)
         assertTrue(c.roster.none { it.id in proIds }, "declared juniors left after spring")
-        val drafted = c.pros.drafts.last().picks.filter { it.school == "michigan" }.map { it.name }.toSet()
-        assertTrue(c.roster.none { it.name in drafted && it.year != ClassYear.FR }, "drafted players are gone")
+        val drafted = c.pros.drafts.last().picks.filter { it.club == "michigan" }.map { it.name }.toSet()
+        assertTrue(c.roster.none { it.name in drafted && it.year != Stage.ROOKIE }, "drafted players are gone")
     }
 
     // ---------- 2, 10, 11. NIL, roster spots, your own transfers ----------
@@ -332,9 +332,9 @@ class QaCareerRegressionTest {
             c.ts("army")!!.offense = 92; c.ts("army")!!.defense = 92; c.ts("navy")!!.offense = 90; c.ts("navy")!!.defense = 90
             var guard = 0
             while (c.phase == SeasonPhase.REGULAR && guard++ < 30) playWeek(c)
-            val conf = c.info("army").conference
-            val title = c.schedule.firstOrNull { it.label == "$conf Championship" }
-            val leaders = SeasonEngine.standings(c, conf).take(2).map { it.id }
+            val div = c.info("army").division
+            val title = c.schedule.firstOrNull { it.label == "$div Championship" }
+            val leaders = SeasonEngine.standings(c, div).take(2).map { it.id }
             if ("army" in leaders || "navy" in leaders) { top2++; if (title != null && (title.involves("army") || title.involves("navy"))) inTitle++ }
             while (c.phase != SeasonPhase.REVIEW && guard++ < 60) playWeek(c)
             val armyNavy = c.schedule.filter { it.involves("army") && it.involves("navy") && it.label.isEmpty() }
@@ -356,7 +356,7 @@ class QaCareerRegressionTest {
         val oc = Staff.coach(c, Role.OC)!!
         val cheaper = c.coachPool.filter { it.role == Role.OC && it.salaryK <= oc.salaryK }.minByOrNull { it.salaryK }
         if (cheaper != null) assertNull(Staff.hire(c, cheaper), "a cheaper replacement can be hired")
-        // Fired at a small school: still three offers, and you leave.
+        // Fired at a small club: still three offers, and you leave.
         val f = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, pack.teams.minByOrNull { it.prestige }!!.id, Role.HC, Difficulty.RUTHLESS, 7)
         playSeason(f)
         f.fired = true

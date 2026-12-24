@@ -12,9 +12,9 @@ import kotlin.math.roundToInt
 class AtmosphereState(
     /** Season these picks belong to; a new season starts over. */
     var season: Int = 0,
-    /** Each school's color-out game this season: team id to week. */
+    /** Each club's color-out game this season: team id to week. */
     val colorOut: MutableMap<String, Int> = mutableMapOf(),
-    /** Each school's homecoming game this season: team id to week. */
+    /** Each club's homecoming game this season: team id to week. */
     val homecoming: MutableMap<String, Int> = mutableMapOf(),
     /** Where the Saturday Countdown show goes live each week: week to "homeId@awayId". */
     val showSites: MutableMap<Int, String> = mutableMapOf(),
@@ -97,7 +97,7 @@ object Atmosphere {
 
     // ---------- color-outs ----------
 
-    /** What the home crowd wears for its color-out, from the school's two colors. */
+    /** What the home crowd wears for its color-out, from the club's two colors. */
     fun colorOutName(c: Career, teamId: String): String {
         val info = c.info(teamId)
         val p = rgb(info.primaryColor); val s = rgb(info.secondaryColor)
@@ -115,15 +115,15 @@ object Atmosphere {
         }
     }
 
-    /** The home game a school's fans black out (or white out) this season. */
+    /** The home game a club's fans black out (or white out) this season. */
     fun colorOutWeek(c: Career, teamId: String): Int? {
         val s = state(c)
         s.colorOut[teamId]?.let { return it }
         val games = regularHomeGames(c, teamId).filter { !it.played && it.awayId != "fcs" }
-        // Before the season (or early on) the school circles its biggest home game: a rival, a big-name visitor.
+        // Before the season (or early on) the club circles its biggest home game: a rival, a big-name visitor.
         val pick = games.maxWithOrNull(compareBy<ScheduledGame> {
             (if (it.rivalry.isNotBlank()) 30 else 0) + c.info(it.awayId).brand / 3 + (c.ts(it.awayId)?.rank?.let { r -> if (r in 1..25) 30 - r else 0 } ?: 0) +
-                (if (it.conference) 5 else 0)
+                (if (it.division) 5 else 0)
         }.thenBy { -it.week }) ?: return null
         s.colorOut[teamId] = pick.week
         return pick.week
@@ -140,34 +140,34 @@ object Atmosphere {
         else -> null
     }
 
-    /** Move your school's color-out to this home game (head coach, once a season). */
+    /** Move your club's color-out to this home game (head coach, once a season). */
     fun moveColorOut(c: Career, g: ScheduledGame): String {
         canMoveColorOut(c, g)?.let { return it }
         val s = state(c)
         s.colorOut[c.userTeamId] = g.week
         s.userMovedColorOut = true
         val name = colorOutName(c, c.userTeamId)
-        News.yourTeam(c, "${c.userTeam.school} calls for a $name against ${News.teamName(c, g.awayId, g)}",
+        News.yourTeam(c, "${c.userTeam.club} calls for a $name against ${News.teamName(c, g.awayId, g)}",
             "The athletic department asked every fan to wear one color for the Week ${g.week} game. Expect a louder crowd.")
         return "$name set for Week ${g.week}."
     }
 
     // ---------- homecoming ----------
 
-    /** A school's homecoming game: a mid-season home conference game, usually against a beatable visitor. */
+    /** A club's homecoming game: a mid-season home division game, usually against a beatable visitor. */
     fun homecomingWeek(c: Career, teamId: String): Int? {
         val s = state(c)
         s.homecoming[teamId]?.let { return it }
         val home = regularHomeGames(c, teamId)
         val mid = home.filter { it.week in 5..(c.regularWeeks - 2) && it.rivalry.isBlank() }
-        val pool = mid.filter { it.conference }.ifEmpty { mid }.ifEmpty { home.filter { it.week >= 4 } }.ifEmpty { home }
+        val pool = mid.filter { it.division }.ifEmpty { mid }.ifEmpty { home.filter { it.week >= 4 } }.ifEmpty { home }
         val pick = pool.minWithOrNull(compareBy<ScheduledGame> { c.info(it.awayId).prestige }.thenBy { it.week }) ?: return null
         s.homecoming[teamId] = pick.week
         return pick.week
     }
 
     /**
-     * Start of a week (and of the season): every school announces its homecoming and color-out once, and the show
+     * Start of a week (and of the season): every club announces its homecoming and color-out once, and the show
      * picks this week's campus. Writing them down now keeps them from drifting as the poll changes.
      */
     fun announce(c: Career) {
@@ -200,18 +200,18 @@ object Atmosphere {
         g.neutral && showGame(c, g.week)?.let { key(it) == key(g) } == true
 
     /** Crowd points and the reasons to show for them. */
-    fun crowdBoost(b: BigGame, homeSchool: String): Pair<Int, List<String>> {
+    fun crowdBoost(b: BigGame, homeClub: String): Pair<Int, List<String>> {
         var pts = 0
         val why = mutableListOf<String>()
         if (b.showOnCampus) { pts += SHOW_CROWD; why += "Saturday Countdown live on campus" }
-        if (b.colorOut.isNotBlank()) { pts += COLOR_OUT_CROWD; why += "$homeSchool ${b.colorOut.lowercase()}" }
+        if (b.colorOut.isNotBlank()) { pts += COLOR_OUT_CROWD; why += "$homeClub ${b.colorOut.lowercase()}" }
         if (b.homecoming) { pts += HOMECOMING_CROWD; why += "Homecoming" }
         if (b.primeTime) why += "Flexed to prime time"
         return pts to why
     }
 
     /**
-     * Official visits during a home game: a packed, loud stadium sells the school. 1.0 for a normal week,
+     * Official visits during a home game: a packed, loud stadium sells the club. 1.0 for a normal week,
      * up to about 1.2 with the show on campus, a color-out and prime time all at once.
      */
     fun visitLift(c: Career): Double {
@@ -268,7 +268,7 @@ object Atmosphere {
 
     private fun luma(c: Triple<Double, Double, Double>) = 0.2126 * c.first + 0.7152 * c.second + 0.0722 * c.third
 
-    /** A plain color word for a school color: Red, Crimson, Orange, Gold, Green, Blue, Purple, Maroon, Gray, White. */
+    /** A plain color word for a club color: Red, Crimson, Orange, Gold, Green, Blue, Purple, Maroon, Gray, White. */
     internal fun colorWord(c: Triple<Double, Double, Double>): String {
         val (r, g, b) = c
         val max = maxOf(r, g, b); val min = minOf(r, g, b)

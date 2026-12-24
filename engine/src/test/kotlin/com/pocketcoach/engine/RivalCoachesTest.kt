@@ -43,7 +43,7 @@ class RivalCoachesTest {
         SeasonEngine.reviewSeason(c)
     }
 
-    /** Sim ahead to the first week with a game against an FBS school. */
+    /** Sim ahead to the first week with a game against an FBS club. */
     private fun toFbsGame(c: Career) {
         var guard = 0
         while (guard++ < 20) {
@@ -56,19 +56,19 @@ class RivalCoachesTest {
         }
     }
 
-    private fun assertOneCoachPerSchool(c: Career) {
+    private fun assertOneCoachPerClub(c: Career) {
         for (t in c.teams) {
             val here = c.coaches.coaches.filter { it.active && it.teamId == t.id }
-            if (t.id == c.userTeamId && c.role == Role.HC) assertTrue(here.isEmpty(), "no computer coach at your own school")
+            if (t.id == c.userTeamId && c.role == Role.HC) assertTrue(here.isEmpty(), "no computer coach at your own club")
             else assertEquals(1, here.size, "${t.id} should have exactly one head coach, has ${here.map { it.name }}")
         }
     }
 
     @Test
-    fun everySchoolHasANamedCoachWithAPersonality() {
+    fun everyClubHasANamedCoachWithAPersonality() {
         val c = career("ohio-state", Role.HC)
         RivalCoaches.ensure(c)
-        assertOneCoachPerSchool(c)
+        assertOneCoachPerClub(c)
         val mich = RivalCoaches.coachAt(c, "michigan")!!
         // The same coach the computer program has, and the one awards name.
         assertEquals(c.league.programs["michigan"]!!.coachName, mich.name)
@@ -79,12 +79,12 @@ class RivalCoachesTest {
     }
 
     @Test
-    fun asACoordinatorYourBossIsTheSchoolsCoach() {
+    fun asACoordinatorYourBossIsTheClubsCoach() {
         val c = career("ohio-state", Role.OC)
         RivalCoaches.ensure(c)
         val boss = RivalCoaches.coachAt(c, "ohio-state")!!
         assertEquals(boss.name, Staff.coach(c, Role.HC)!!.name)
-        assertOneCoachPerSchool(c)
+        assertOneCoachPerClub(c)
     }
 
     @Test
@@ -92,7 +92,7 @@ class RivalCoachesTest {
         val c = career("ohio-state", Role.HC)
         RivalCoaches.ensure(c)
         val prof = c.coaches.coaches.filter { it.personality == CoachPersonality.PROFESSOR }
-        val old = c.coaches.coaches.filter { it.personality == CoachPersonality.OLD_SCHOOL }
+        val old = c.coaches.coaches.filter { it.personality == CoachPersonality.OLD_CLUB }
         assertTrue(prof.isNotEmpty() && old.isNotEmpty())
         assertTrue(prof.map { it.boldness }.average() > old.map { it.boldness }.average() + 0.15, "professors go for it more than old-school coaches")
         val showman = c.coaches.coaches.first { it.personality == CoachPersonality.SHOWMAN && it.teamId.isNotEmpty() }
@@ -147,8 +147,8 @@ class RivalCoachesTest {
         repeat(3) {
             playSeason(c)
             SeasonEngine.runOffseason(c, null)
-            assertOneCoachPerSchool(c)
-            // Every school's coach is the computer program's coach, or a head coach from your coaching tree there.
+            assertOneCoachPerClub(c)
+            // Every club's coach is the computer program's coach, or a head coach from your coaching tree there.
             for (t in c.teams) if (t.id != c.userTeamId) {
                 val expected = CoachingTree.coachAt(c, t.id, Role.HC)?.name ?: c.league.programs[t.id]!!.coachName
                 assertEquals(expected, RivalCoaches.coachAt(c, t.id)!!.name, t.id)
@@ -173,7 +173,7 @@ class RivalCoachesTest {
         val pushed = c.coaches.coaches.first { it.stops.any { s -> s.teamId == target.id && s.exit == "Replaced by you" } }
         assertTrue(pushed.heat >= 20, "heat ${pushed.heat}")
         assertTrue(pushed.notes.any { it.contains("took his job") })
-        assertOneCoachPerSchool(c)
+        assertOneCoachPerClub(c)
     }
 
     @Test
@@ -182,7 +182,7 @@ class RivalCoachesTest {
         val c = SaveCodec.decode(text)
         assertTrue(Career.CURRENT_SAVE_VERSION >= 32)
         assertTrue(c.coaches.coaches.isEmpty())
-        assertOneCoachPerSchool(c.also { RivalCoaches.ensure(it) })
+        assertOneCoachPerClub(c.also { RivalCoaches.ensure(it) })
         val again = SaveCodec.decode(SaveCodec.encode(c))
         assertEquals(c.coaches.coaches.size, again.coaches.coaches.size)
     }

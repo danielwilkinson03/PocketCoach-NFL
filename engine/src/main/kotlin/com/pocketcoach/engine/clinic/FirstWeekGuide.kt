@@ -38,7 +38,7 @@ object FirstWeekGuide {
         GuideTip(
             "pick_job", GuideSpot.NEW_CAREER, "Pick your job",
             listOf(
-                "Career mode starts you as a coordinator at a smaller school, the way real coaches climb. Pick any job lets you start anywhere.",
+                "Career mode starts you as a coordinator at a smaller club, the way real coaches climb. Pick any job lets you start anywhere.",
                 "OC calls the offense, DC calls the defense, and the head coach (HC) runs it all, including 4th downs and recruiting.",
                 "Job security sets how quickly you can be fired. Normal is a good first choice.",
             ),

@@ -82,20 +82,20 @@ class FrontOfficeScreenshotTest {
         }
     }
 
-    /** Spring position battles before and after the spring game (Alabama, staff-run game). */
+    /** Spring position battles before and after the preseason scrimmage (Alabama, staff-run game). */
     @Test
     fun springBattles() {
         val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "alabama", Role.HC, Difficulty.NORMAL, 1)
         c.phase = com.pocketcoach.engine.season.SeasonPhase.OFFSEASON
-        c.offseasonStep = com.pocketcoach.engine.season.OffseasonStep.SPRING
-        val s = com.pocketcoach.engine.season.SpringGame.state(c)
+        c.offseasonStep = com.pocketcoach.engine.season.OffseasonStep.CAMP
+        val s = com.pocketcoach.engine.season.CampGame.state(c)
         val before = s.battles.map { it.copy() }
-        com.pocketcoach.engine.season.SpringGame.simByStaff(c)
+        com.pocketcoach.engine.season.CampGame.simByStaff(c)
         paparazzi.snapshot {
             Studio(c) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    com.pocketcoach.app.ui.SpringBattlesCard(c, before, decided = false)
-                    com.pocketcoach.app.ui.SpringBattlesCard(c, s.battles, decided = true)
+                    com.pocketcoach.app.ui.CampBattlesCard(c, before, decided = false)
+                    com.pocketcoach.app.ui.CampBattlesCard(c, s.battles, decided = true)
                 }
             }
         }
@@ -114,7 +114,7 @@ class FrontOfficeScreenshotTest {
                 Column(Modifier.padding(16.dp)) {
                     com.pocketcoach.app.ui.SectionLabel("Uniforms")
                     com.pocketcoach.app.ui.UniformPicker(opts, sel) {}
-                    com.pocketcoach.app.ui.UniformLine(c.userTeam.school, mine)
+                    com.pocketcoach.app.ui.UniformLine(c.userTeam.club, mine)
                 }
             }
         }
@@ -130,7 +130,7 @@ class FrontOfficeScreenshotTest {
     @Test
     fun bowlPrep() {
         val c = career()
-        val prospects = c.roster.filter { it.year == com.pocketcoach.engine.model.ClassYear.SR || it.year == com.pocketcoach.engine.model.ClassYear.JR }
+        val prospects = c.roster.filter { it.year == com.pocketcoach.engine.model.Stage.VETERAN || it.year == com.pocketcoach.engine.model.Stage.PRIME }
             .sortedByDescending { it.overall }.take(3)
         val st = com.pocketcoach.engine.season.BowlState(c.season, "Citrus Bowl", false)
         prospects.forEachIndexed { i, p ->
@@ -172,11 +172,11 @@ class FrontOfficeScreenshotTest {
         paparazzi.snapshot { Studio(c) { DepthChartContent(c, act, Position.OL) } }
     }
 
-    /** Conferences: James Madison's real move to the American waiting, with Accept / Veto. */
+    /** Divisions: James Madison's real move to the American waiting, with Accept / Veto. */
     @Test
-    fun conferences() {
+    fun divisions() {
         val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "james-madison", Role.HC, Difficulty.NORMAL, 42)
-        paparazzi.snapshot { Studio(c) { com.pocketcoach.app.ui.ConferencesContent(c, onBack = {}, update = {}) } }
+        paparazzi.snapshot { Studio(c) { com.pocketcoach.app.ui.DivisionsContent(c, onBack = {}, update = {}) } }
     }
 
     /** A coaching tree after twelve seasons: former coordinators, the head coaches they became and their own branches. */
@@ -246,7 +246,7 @@ class FrontOfficeScreenshotTest {
         }
     }
 
-    /** The school theme on a navy-and-maize, a crimson-and-white and a pale-gold school. */
+    /** The club theme on a navy-and-maize, a crimson-and-white and a pale-gold school. */
     @Test
     fun themedWeekHubs() {
         listOf("michigan", "alabama", "purdue").forEach { id ->
@@ -294,7 +294,7 @@ class FrontOfficeScreenshotTest {
                 CompositionLocalProvider(LocalStudio provides true, LocalAccent provides Fo.Accent) {
                     Column(Modifier.fillMaxSize().background(Fo.Navy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         com.pocketcoach.app.ui.WidgetPreview(w, daily, com.pocketcoach.app.widget.WidgetSetup())
-                        com.pocketcoach.app.ui.WidgetPreview(w, daily, com.pocketcoach.app.widget.WidgetSetup(stats = all.take(5), schoolColors = true))
+                        com.pocketcoach.app.ui.WidgetPreview(w, daily, com.pocketcoach.app.widget.WidgetSetup(stats = all.take(5), clubColors = true))
                         com.pocketcoach.app.ui.WidgetPreview(w, daily, com.pocketcoach.app.widget.WidgetSetup(stats = all.drop(5).take(5)))
                     }
                 }
@@ -304,7 +304,7 @@ class FrontOfficeScreenshotTest {
         paparazzi.snapshot(view, "layout")
     }
 
-    /** The coach-headset launcher icon in a spread of school colors. */
+    /** The coach-headset launcher icon in a spread of club colors. */
     @OptIn(ExperimentalLayoutApi::class)
     @Test
     fun appIcons() {
@@ -319,7 +319,7 @@ class FrontOfficeScreenshotTest {
         }
     }
 
-    /** The no-school menu look (metallic black and gold): top bar with its main button, the stripe, a main button and the default icon. */
+    /** The no-club menu look (metallic black and gold): top bar with its main button, the stripe, a main button and the default icon. */
     @Test
     fun menuLook() {
         paparazzi.snapshot {

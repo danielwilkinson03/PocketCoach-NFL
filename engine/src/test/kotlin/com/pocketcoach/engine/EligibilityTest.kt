@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Eligibility
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
@@ -25,7 +25,7 @@ class EligibilityTest {
 
     @Test
     fun classesRunFiveSeasons() {
-        val p = TeamFactory.aiTeam(pack.teams.first { it.id == "iowa" }, 1L, pack.season).players.first { it.year == ClassYear.FR }
+        val p = TeamFactory.aiTeam(pack.teams.first { it.id == "iowa" }, 1L, pack.season).players.first { it.year == Stage.ROOKIE }
         var q = p
         val seen = mutableListOf<Int>()
         while (true) {
@@ -79,7 +79,7 @@ class EligibilityTest {
         for (p in before) {
             val now = after[p.firstName + p.lastName + p.position]
             if (p.fifthYear) assertTrue(now == null, "${p.name} used his fifth season and is gone")
-            if (Eligibility.fourthYearSenior(p) && now != null) assertTrue(now.fifthYear && now.year == ClassYear.SR, "${p.name} is back as a fifth-year")
+            if (Eligibility.fourthYearSenior(p) && now != null) assertTrue(now.fifthYear && now.year == Stage.VETERAN, "${p.name} is back as a fifth-year")
         }
         val fourth = before.filter { Eligibility.fourthYearSenior(it) }
         val returned = fourth.count { after.containsKey(it.firstName + it.lastName + it.position) }

@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
@@ -33,7 +33,7 @@ class RevenueShareTest {
     }
 
     @Test
-    fun bigSchoolsSpendNearTheCapSmallSchoolsFarLessAcademiesNothing() {
+    fun bigClubsSpendNearTheCapSmallClubsFarLessAcademiesNothing() {
         val bama = RevenueShare.budgetK(career("alabama"))
         val kansas = RevenueShare.budgetK(career("kansas"))
         val akron = RevenueShare.budgetK(career("akron"))
@@ -65,7 +65,7 @@ class RevenueShareTest {
     @Test
     fun underpaidStarsAreMoreLikelyToTransfer() {
         val c = career("iowa")
-        val star = c.roster.filter { it.year != ClassYear.SR }.maxBy { it.overall }
+        val star = c.roster.filter { it.year != Stage.VETERAN }.maxBy { it.overall }
         val fair = RevenueShare.transferRisk(c, star)
         RevenueShare.setPay(c, star.id, 0)
         val unpaid = RevenueShare.transferRisk(c, c.roster.first { it.id == star.id })
@@ -73,7 +73,7 @@ class RevenueShareTest {
     }
 
     @Test
-    fun offersSplitIntoSchoolPayAndNilGoCapsBoosterMoney() {
+    fun offersSplitIntoClubPayAndNilGoCapsBoosterMoney() {
         val c = career("ohio-state")
         val st = Recruiting.state(c)
         st.staffHandlesRecruiting = false
@@ -83,7 +83,7 @@ class RevenueShareTest {
         // Too much booster money: NIL Go refuses.
         val msg = Recruiting.act(c, p, RecruitAction.OFFER, limit + 50, revOfferK = 0)
         assertTrue(msg.startsWith("NIL Go") || msg.startsWith("Not enough NIL"), msg)
-        // School pay over next season's room is refused too.
+        // Club pay over next season's room is refused too.
         val room = RevenueShare.nextRoomK(c)
         assertTrue(Recruiting.act(c, p, RecruitAction.OFFER, 0, revOfferK = room + 1).startsWith("Not enough revenue-share room"))
         // A legal split counts against next season's room.
@@ -107,14 +107,14 @@ class RevenueShareTest {
         p.committedTo = c.userTeamId
         p.signed = true
         // A raise for a returning player is paid from next season's revenue share.
-        val vet = c.roster.first { it.year == ClassYear.JR }
+        val vet = c.roster.first { it.year == Stage.PRIME }
         val before = RevenueShare.payOf(c, vet.id)
         val r = RaiseRequest(vet.id, 100)
         st.raises += r
         assertEquals(null, Recruiting.answerRaise(c, r, true))
         assertEquals(before + 100, RevenueShare.state(c).nextPay[vet.id])
         SeasonEngine.advanceRoster(c, kotlin.random.Random(1))
-        val joined = c.roster.first { it.name == p.name && it.position == p.position && it.year == ClassYear.FR }
+        val joined = c.roster.first { it.name == p.name && it.position == p.position && it.year == Stage.ROOKIE }
         assertEquals(400, RevenueShare.payOf(c, joined.id))
         assertEquals(before + 100, RevenueShare.payOf(c, vet.id))
         assertTrue(RevenueShare.state(c).pay.keys.all { id -> c.roster.any { it.id == id } }, "no pay for players who left")

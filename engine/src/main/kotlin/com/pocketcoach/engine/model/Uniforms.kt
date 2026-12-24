@@ -11,7 +11,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.random.Random
 
 /**
- * One real uniform combination a school wears (from datapack/uniforms.json): colors only, as 0xRRGGBB.
+ * One real uniform combination a club wears (from datapack/uniforms.json): colors only, as 0xRRGGBB.
  * [index] 0 is the usual home set, 1 the usual road set, 2+ are alternates.
  */
 @Serializable
@@ -38,7 +38,7 @@ data class Uniform(
 data class UniformMatchup(val home: Uniform, val away: Uniform)
 
 /**
- * The real uniform sets of every school and the rules for choosing them before a game. Real college rule (NCAA
+ * The real uniform sets of every club and the rules for choosing them before a game. Real college rule (NCAA
  * Rule 1-4-3): the visitors wear white unless the home team agrees otherwise, so the home team picks first and the
  * visitors must wear jerseys that clearly contrast with the home team's.
  */
@@ -71,7 +71,7 @@ object Uniforms {
     private fun colors(o: JsonObject?): Map<String, Int> =
         o?.mapValues { (_, v) -> TeamTheme.parse(v.jsonPrimitive.content) ?: 0 } ?: emptyMap()
 
-    /** Every set a school wears; schools missing from the pack (FCS opponents) get a plain home and road set from their colors. */
+    /** Every set a club wears; clubs missing from the pack (FCS opponents) get a plain home and road set from their colors. */
     fun forTeam(info: TeamInfo): List<Uniform> = pack[info.id] ?: generated(info)
 
     fun hasRealSets(teamId: String): Boolean = teamId in pack
@@ -101,14 +101,14 @@ object Uniforms {
     data class Occasion(val night: Boolean = false, val rivalry: Boolean = false, val bigGame: Boolean = false, val postseason: Boolean = false, val blackout: Boolean = false)
 
     /**
-     * The home team's choice. Most weeks it is the usual home set; schools with real alternates break one out now and
+     * The home team's choice. Most weeks it is the usual home set; clubs with real alternates break one out now and
      * then, more often for night games, rivalries and big games. Seeded, so the same game always gets the same look.
      */
     fun homePick(info: TeamInfo, seed: Long, occasion: Occasion = Occasion()): Uniform {
         val sets = forTeam(info)
         val rng = Random(seed xor info.id.hashCode().toLong())
         val alts = sets.filter { it.alternate }
-        // Schools with many alternates (Oregon, Oklahoma State) wear them far more than traditional ones.
+        // Clubs with many alternates (Oregon, Oklahoma State) wear them far more than traditional ones.
         var chance = 0.06 * alts.size
         if (occasion.night) chance += 0.10
         if (occasion.rivalry || occasion.bigGame) chance += 0.12
@@ -151,7 +151,7 @@ object Uniforms {
         }
     }
 
-    /** The visiting school's best reply to whatever the home team wears. */
+    /** The visiting club's best reply to whatever the home team wears. */
     fun replyToHome(away: TeamInfo, home: Uniform, wanted: Uniform?): Uniform =
         wanted?.takeIf { !clash(it, home) } ?: awayPick(away, home)
 

@@ -29,7 +29,7 @@ class Coach(
     /** Yearly salary in $K. */
     val salaryK: Int,
     val age: Int,
-    /** A former player of the school coming home (his pro career id), and a line about him. */
+    /** A former player of the club coming home (his pro career id), and a line about him. */
     val proId: Int = 0,
     val alumNote: String = "",
     /** First season he coaches on your staff (0 = saves from before the coaching tree). */
@@ -50,10 +50,10 @@ object Staff {
     fun budgetK(c: Career): Int {
         val info = c.userTeam
         val brand = if (info.brand > 0) info.brand else c.userSeason.prestige
-        val p4 = info.conference in Postseason.POWER4
+        val p4 = info.division in Postseason.POWER4
         val base = (if (p4) 1800 else 500) + brand * (if (p4) 38 else 9)
-        // The athletic director's generosity and this season's budget meeting.
-        return (base * AthleticDirectors.staffBudgetFactor(c)).roundToInt()
+        // The general manager's generosity and this season's budget meeting.
+        return (base * GeneralManagers.staffBudgetFactor(c)).roundToInt()
     }
 
     fun payrollK(c: Career) = c.staff.filter { it.role != Role.HC }.sumOf { it.salaryK }
@@ -71,7 +71,7 @@ object Staff {
     }
 
     /** Extra weekly recruiting hours from the staff (0..12). */
-    fun recruitingHours(c: Career): Int = c.staff.sumOf { ((it.recruiting - 50) / 8).coerceIn(0, 6) }
+    fun scoutingTrips(c: Career): Int = c.staff.sumOf { ((it.recruiting - 50) / 8).coerceIn(0, 6) }
 
     /** Extra offseason growth (0..2 overall points) from the staff's development skill. */
     fun developmentBonus(c: Career): Int = ((c.staff.map { it.development }.average().takeIf { !it.isNaN() } ?: 50.0) - 55).let { (it / 15).roundToInt().coerceIn(0, 2) }
@@ -88,7 +88,7 @@ object Staff {
             hired += makeCoach(role, level, rng, c, start)
         }
         c.staff.removeAll { it.role == c.role }
-        // The school pays what its staff budget allows: new coordinators' salaries are scaled to fit.
+        // The club pays what its staff budget allows: new coordinators' salaries are scaled to fit.
         val others = payrollK(c)
         val asked = hired.filter { it.role != Role.HC }.sumOf { it.salaryK }
         val room = budgetK(c) - others
@@ -105,7 +105,7 @@ object Staff {
         val schemes = Scheme.entries.filter { it.offense == offense }
         val salary = when (role) {
             Role.HC -> 0
-            else -> ((calling - 40) * (if (c.userTeam.conference in Postseason.POWER4) 45 else 12) + rng.nextInt(50, 250)).coerceAtLeast(150)
+            else -> ((calling - 40) * (if (c.userTeam.division in Postseason.POWER4) 45 else 12) + rng.nextInt(50, 250)).coerceAtLeast(150)
         }
         return Coach(
             "${Names.first[rng.nextInt(Names.first.size)]} ${Names.last[rng.nextInt(Names.last.size)]}", role, calling,
@@ -128,10 +128,10 @@ object Staff {
             for (co in c.staff.filter { it.role != Role.HC }.toList()) {
                 val chance = (co.calling - 60).coerceAtLeast(0) + (if (good) 12 else 0)
                 if (rng.nextInt(100) < chance) {
-                    val dest = c.teams.filter { it.id != c.userTeamId && it.id !in picked && !CoachingTree.taken(c, it.id, Role.HC) && c.info(it.id).conference !in Postseason.POWER4 }.randomOrNull(rng)
+                    val dest = c.teams.filter { it.id != c.userTeamId && it.id !in picked && !CoachingTree.taken(c, it.id, Role.HC) && c.info(it.id).division !in Postseason.POWER4 }.randomOrNull(rng)
                     dest?.let { picked += it.id }
                     c.staff.remove(co)
-                    news += "Your ${co.role.label} ${co.name} left to become head coach at ${dest?.let { c.info(it.id).school } ?: "another school"}."
+                    news += "Your ${co.role.label} ${co.name} left to become head coach at ${dest?.let { c.info(it.id).club } ?: "another club"}."
                     if (dest != null) CoachingTree.leftStaff(c, co, dest.id, Role.HC)?.let { news += "${co.name} joins your coaching tree." }
                     // He replaces the head coach there and becomes a rival you may face.
                     RivalCoaches.hireAssistant(c, co, dest?.id)
@@ -148,10 +148,10 @@ object Staff {
                 c.coachPool += co
                 news += "${co.name} from your coaching tree would come back as your ${co.role.label}."
             }
-            // Retired NFL alumni of the school who want to coach at home.
+            // Retired NFL alumni of the club who want to coach at home.
             Pros.alumniCoaches(c, role, rng).forEach { co ->
                 c.coachPool += co
-                news += "${co.name} (${co.alumNote}) wants to coach at ${c.userTeam.school}. He's in your hiring pool as ${co.role.label}."
+                news += "${co.name} (${co.alumNote}) wants to coach at ${c.userTeam.club}. He's in your hiring pool as ${co.role.label}."
             }
         }
         return news + PositionCoaches.carousel(c)

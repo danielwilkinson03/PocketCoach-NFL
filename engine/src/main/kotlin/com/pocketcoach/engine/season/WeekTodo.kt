@@ -14,7 +14,7 @@ enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, RECRUITIN
 data class TodoItem(val text: String, val target: TodoTarget, val needsYou: Boolean, val done: Boolean = false)
 
 object WeekTodo {
-    /** Interest the leading school needs before a recruit is "close to deciding". */
+    /** Interest the leading club needs before a recruit is "close to deciding". */
     private const val DECIDING_MARGIN = 120
 
     /** Ids of the current starters (healthy or not), by the depth chart. */
@@ -34,7 +34,7 @@ object WeekTodo {
         return c.roster.filter { it.id in ids && !it.injured && !it.available }
     }
 
-    /** Board recruits who are uncommitted and whose leading school is close to the commitment line. */
+    /** Board recruits who are uncommitted and whose leading club is close to the commitment line. */
     fun decidingSoon(c: Career, minStars: Int = 1): List<Prospect> {
         val st = c.recruiting ?: return emptyList()
         if (c.phase != SeasonPhase.REGULAR && c.phase != SeasonPhase.CONF_CHAMP) return emptyList()
@@ -75,7 +75,7 @@ object WeekTodo {
             }
         }
         storyDecisions(c).take(2).forEach { out += TodoItem("${it.headline}: decision needed.", TodoTarget.STORYLINES, needsYou = true) }
-        c.ad?.meeting?.takeIf { c.ad?.teamId == c.userTeamId }?.let { out += TodoItem("Athletic director: ${it.kind.label.lowercase()}", TodoTarget.ATHLETIC_DIRECTOR, needsYou = false) }
+        c.gm?.meeting?.takeIf { c.gm?.teamId == c.userTeamId }?.let { out += TodoItem("General manager: ${it.kind.label.lowercase()}", TodoTarget.ATHLETIC_DIRECTOR, needsYou = false) }
         c.media.press?.let { out += TodoItem("Press conference: ${it.title}", TodoTarget.PRESS, needsYou = false) }
 
         val tired = PositionGroup.entries.filter { WeekPlanner.controlsGroup(c.role, it) && WeekPlanner.projectedEnergy(c, it) < 60 }
@@ -86,7 +86,7 @@ object WeekTodo {
 
         decidingSoon(c).take(2).forEach { pr ->
             val leader = pr.interest.filterKeys { it in pr.offers }.maxByOrNull { it.value }?.key
-            val lead = if (leader == c.userTeamId) "you lead" else "${c.info(leader ?: "").school} leads"
+            val lead = if (leader == c.userTeamId) "you lead" else "${c.info(leader ?: "").club} leads"
             out += TodoItem("${pr.stars}★ ${pr.position.label} ${pr.name} is close to deciding ($lead).", TodoTarget.RECRUITING, needsYou = true)
         }
         val st = c.recruiting

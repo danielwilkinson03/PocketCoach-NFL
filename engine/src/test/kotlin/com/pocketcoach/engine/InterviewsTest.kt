@@ -142,7 +142,7 @@ class InterviewsTest {
         c.fired = false
         c.reputation = 55
         val offers = Jobs.offers(c)
-        assertTrue(offers.all { it.status == OfferStatus.INTERVIEW }, "schools interview before offering")
+        assertTrue(offers.all { it.status == OfferStatus.INTERVIEW }, "clubs interview before offering")
         offers.filter { it.reach }.forEach { o ->
             assertTrue(Interviews.outlook(c, o) in listOf("Underdog", "Long shot"), "${o.teamId} ${Interviews.outlook(c, o)}")
             assertTrue(Interviews.interview(c, o.also { c.offers.add(it) }, worst(c, o)).hired.not(), "a long shot needs a great interview")
@@ -150,7 +150,7 @@ class InterviewsTest {
         c.fired = true
         val fired = Jobs.offers(c)
         assertTrue(fired.size >= 3)
-        assertEquals(1, fired.count { it.status == OfferStatus.OFFERED }, "one school offers outright")
+        assertEquals(1, fired.count { it.status == OfferStatus.OFFERED }, "one club offers outright")
         // Losing every interview still leaves a job.
         c.offers = fired.toMutableList()
         c.offers.filter { it.status == OfferStatus.INTERVIEW }.forEach { Interviews.interview(c, it, worst(c, it)) }
@@ -164,7 +164,7 @@ class InterviewsTest {
         val c = career("kansas", Role.OC)
         val o = interviewFor(c, "oregon", Role.OC)
         assertEquals("Head coach", Interviews.interviewer(o))
-        assertEquals("Athletic director", Interviews.interviewer(interviewFor(c, "oregon", Role.HC)))
+        assertEquals("General manager", Interviews.interviewer(interviewFor(c, "oregon", Role.HC)))
     }
 
     /** A save written by version 14 (before interviews) at the carousel keeps its offers as firm offers. */

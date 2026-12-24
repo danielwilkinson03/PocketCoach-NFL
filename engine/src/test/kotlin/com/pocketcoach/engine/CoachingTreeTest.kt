@@ -110,13 +110,13 @@ class CoachingTreeTest {
         assertTrue(tree.any { t -> t.stops.any { it.role == Role.HC } }, "someone became a head coach")
         assertTrue(tree.any { it.retired }, "careers end")
         assertTrue(tree.size <= CoachingTree.MAX_COACHES)
-        // Never two tree coaches in the same job at the same school, and never in your job.
+        // Never two tree coaches in the same job at the same club, and never in your job.
         val jobs = tree.filter { it.active && it.current != null }.map { it.teamId to it.role }
         assertEquals(jobs.size, jobs.toSet().size, "$jobs")
         assertTrue(jobs.none { it.first == c.userTeamId })
         // Head coaches' records add up from the team records.
         tree.forEach { t -> t.stops.forEach { s -> assertTrue(s.wins >= 0 && s.losses >= 0) } }
-        // A tree head coach is the named head coach of his school in awards and news.
+        // A tree head coach is the named head coach of his club in awards and news.
         tree.firstOrNull { it.active && it.role == Role.HC && it.current != null }?.let { t ->
             assertEquals(t.name, Honors.coachName(c, t.teamId, Role.HC).first)
         }

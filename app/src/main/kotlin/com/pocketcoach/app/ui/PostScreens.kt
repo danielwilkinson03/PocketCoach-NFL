@@ -55,7 +55,7 @@ fun PostGameScreen(vm: AppViewModel) {
                 if (vm.springGame) {
                     val winner = if (sim.homeScore >= sim.awayScore) home else away
                     Text("SPRING GAME", style = FoType.label.copy(color = Fo.Gold))
-                    Text(if (sim.homeScore == sim.awayScore) "A tie" else "${winner.school} wins", style = FoType.title)
+                    Text(if (sim.homeScore == sim.awayScore) "A tie" else "${winner.club} wins", style = FoType.title)
                 } else Text(if (userWon) "WIN" else "LOSS", style = FoType.title.copy(color = if (userWon) Fo.Good else Fo.Bad))
                 if (hg != null) Text(hg.title.uppercase(), style = FoType.label.copy(color = Fo.Gold))
                 if (scenario != null) {
@@ -69,7 +69,7 @@ fun PostGameScreen(vm: AppViewModel) {
                     if (s != null && s.trophy.isNotEmpty()) {
                         val opp = if (home.id == c.userTeamId) away else home
                         Text(
-                            if (userWon) "The ${s.trophy} belongs to ${c.userTeam.school}" else "The ${s.trophy} goes to ${opp.school}",
+                            if (userWon) "The ${s.trophy} belongs to ${c.userTeam.club}" else "The ${s.trophy} goes to ${opp.club}",
                             style = FoType.bodyStrong.copy(color = Fo.Gold),
                         )
                     }
@@ -78,7 +78,7 @@ fun PostGameScreen(vm: AppViewModel) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
                 if (hg != null) RealOutcomeCard(vm.pack, hg, userWon, vm.gameGrades)
                 else if (vm.exhibition != null) GradesCard(vm.gameGrades)
-                else if (vm.springGame) vm.career?.let { SpringBattlesCard(it, com.pocketcoach.engine.season.SpringGame.judge(it, sim), decided = true) }
+                else if (vm.springGame) vm.career?.let { CampBattlesCard(it, com.pocketcoach.engine.season.CampGame.judge(it, sim), decided = true) }
                 else vm.career?.let { c ->
                     // The report card: coach grades right away, key calls graded in the background.
                     androidx.compose.runtime.LaunchedEffect(sim) { vm.startKeyCallGrading() }
@@ -104,7 +104,7 @@ fun PostGameScreen(vm: AppViewModel) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(Clip.headline(r, off.school, def.school) + if (saved) "  · saved" else "", style = FoType.bodyStrong, maxLines = 2)
+                                Text(Clip.headline(r, off.club, def.club) + if (saved) "  · saved" else "", style = FoType.bodyStrong, maxLines = 2)
                                 Text("${r.period} ${GameSim.fmtClock(r.clock)} · ${r.situation}", style = FoType.small, maxLines = 1)
                             }
                             Text("▶", style = FoType.title.copy(color = Fo.Gold))
@@ -156,9 +156,9 @@ fun ReviewScreen(vm: AppViewModel) {
         ScreenHeader("${c.season} season review", onBack = null, right = { SmallButton("News") { vm.go(Screen.News(Screen.Review)) } })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
             PcCard(Modifier.fillMaxWidth(), highlight = true) {
-                Text("${c.userTeam.school}: ${c.userSeason.record}", style = FoType.title)
+                Text("${c.userTeam.club}: ${c.userSeason.record}", style = FoType.title)
                 h?.let { Text(it.finish, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
-                c.champion?.let { Text("National champion: ${c.info(it).school}", style = FoType.small) }
+                c.champion?.let { Text("National champion: ${c.info(it).club}", style = FoType.small) }
             }
             if (com.pocketcoach.engine.season.Scrapbook.state(c).pages.any { it.season == c.season }) {
                 Gap(8.dp)
@@ -185,7 +185,7 @@ fun ReviewScreen(vm: AppViewModel) {
                 Meter(c.hotSeat, color = if (c.hotSeat >= 70) Fo.Bad else if (c.hotSeat >= 45) Fo.Gold else Fo.Good)
                 Gap(6.dp)
                 Text(
-                    if (c.fired && c.contracts.notRenewed) "Your contract ran out and the school won't renew it. You'll need to take a job elsewhere."
+                    if (c.fired && c.contracts.notRenewed) "Your contract ran out and the club won't renew it. You'll need to take a job elsewhere."
                     else if (c.fired) "You've been fired. You'll need to take a job elsewhere."
                     else if (c.missedGoalSeasons > 0 && com.pocketcoach.engine.season.Goals.seasonsInJob(c) == 0) "A rough first year, but the boss is giving you time. Next year counts."
                     else if (c.missedGoalSeasons > 0) "The boss is not happy. Missing goals again could cost you your job."
@@ -199,12 +199,12 @@ fun ReviewScreen(vm: AppViewModel) {
                     KeyValue("Reputation", "${rec.reputationBefore} → ${c.reputation} (${if (diff >= 0) "+" else ""}$diff)")
                 } else KeyValue("Reputation", "${c.reputation} / 100")
                 val deal = com.pocketcoach.engine.season.Contracts.state(c)
-                if (deal.lastPayoutK > 0) KeyValue("Buyout paid to you", com.pocketcoach.engine.season.Recruiting.money(deal.lastPayoutK))
+                if (deal.lastPayoutK > 0) KeyValue("Buyout paid to you", com.pocketcoach.engine.season.FrontOffice.money(deal.lastPayoutK))
                 deal.extension?.let { KeyValue("Extension offered", com.pocketcoach.engine.season.Contracts.termsLine(it)) }
             }
             if (c.role == com.pocketcoach.engine.model.Role.HC) {
-                PcCard(Modifier.fillMaxWidth().padding(top = 8.dp), highlight = c.ad?.meeting != null, onClick = { vm.go(Screen.AthleticDirector) }) {
-                    Text(if (c.ad?.meeting != null) "Athletic director: end-of-season meeting" else "Athletic director", style = FoType.bodyStrong)
+                PcCard(Modifier.fillMaxWidth().padding(top = 8.dp), highlight = c.gm?.meeting != null, onClick = { vm.go(Screen.GeneralManager) }) {
+                    Text(if (c.gm?.meeting != null) "General manager: end-of-season meeting" else "General manager", style = FoType.bodyStrong)
                     Text(adLine(c) + ". Tap to meet.", style = FoType.small)
                 }
             }
@@ -212,7 +212,7 @@ fun ReviewScreen(vm: AppViewModel) {
             RetirementCard(vm, c)
             SectionLabel("Final top 10")
             PcCard(Modifier.fillMaxWidth()) {
-                com.pocketcoach.engine.season.SeasonEngine.top25(c).take(10).forEach { t -> KeyValue("${t.rank}. ${c.info(t.id).school}", t.record) }
+                com.pocketcoach.engine.season.SeasonEngine.top25(c).take(10).forEach { t -> KeyValue("${t.rank}. ${c.info(t.id).club}", t.record) }
             }
         }
         Box(Modifier.padding(14.dp)) {

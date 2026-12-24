@@ -34,7 +34,7 @@ enum class Personality(
         private val total = entries.sumOf { it.weight }
 
         /** The personality for a player: fixed by his name and home state. */
-        fun of(p: Player): Personality = of(p.firstName, p.lastName, p.homeState)
+        fun of(p: Player): Personality = of(p.firstName, p.lastName, p.college)
 
         fun of(first: String, last: String, home: String): Personality {
             // A small stable mix of the name so neighbors in the alphabet don't share personalities.

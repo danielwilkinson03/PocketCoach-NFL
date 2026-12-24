@@ -63,15 +63,15 @@ class QaFinalTuningRegressionTest {
     }
 
     /**
-     * No school sends more than about 15 players to one NFL draft (the real record is 15; top schools usually 12-14).
+     * No club sends more than about 15 players to one NFL draft (the real record is 15; top clubs usually 12-14).
      * The best roster used to send 18-19.
      */
     @Test
-    fun topSchoolDraftHaulLooksReal() {
+    fun topClubDraftHaulLooksReal() {
         val tops = league.seasons.map { s -> s.draftPicks.values.maxOrNull() ?: 0 }
-        println("most picks from one school by draft: $tops; seconds ${league.seasons.map { s -> s.draftPicks.values.sortedDescending().getOrElse(1) { 0 } }}")
-        assertTrue(tops.all { it in 9..16 }, "top school's picks by draft: $tops")
-        assertTrue(tops.average() <= 15.0, "top school's average haul: $tops")
+        println("most picks from one club by draft: $tops; seconds ${league.seasons.map { s -> s.draftPicks.values.sortedDescending().getOrElse(1) { 0 } }}")
+        assertTrue(tops.all { it in 9..16 }, "top club's picks by draft: $tops")
+        assertTrue(tops.average() <= 15.0, "top club's average haul: $tops")
     }
 
     companion object {

@@ -58,7 +58,7 @@ fun FanPulseScreen(vm: AppViewModel, back: Screen) {
     @Suppress("UNUSED_VARIABLE") val v = vm.version
     LaunchedEffect(Unit) { if (c.fans.unread > 0) vm.update { it.fans.unread = 0 } }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Fan pulse", onBack = { vm.go(back) }, subtitle = c.userTeam.school)
+        ScreenHeader("Fan pulse", onBack = { vm.go(back) }, subtitle = c.userTeam.club)
         FanPulseContent(c)
     }
 }

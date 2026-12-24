@@ -25,7 +25,7 @@ import com.pocketcoach.engine.season.Interviews
 import com.pocketcoach.engine.season.OfferStatus
 import com.pocketcoach.engine.season.Pitch
 
-/** A job interview: read the boss, answer four questions, then learn whether the school offers you the job. */
+/** A job interview: read the boss, answer four questions, then learn whether the club offers you the job. */
 @Composable
 fun InterviewScreen(vm: AppViewModel, teamId: String) {
     val c = vm.career ?: return
@@ -45,7 +45,7 @@ fun InterviewScreen(vm: AppViewModel, teamId: String) {
     var picks by rememberSaveable(teamId) { mutableStateOf(List(questions.size) { "" }) }
     val result = offer.interview
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Interview: ${t.school}", onBack = { vm.go(Screen.Carousel) }, subtitle = offer.role.longLabel)
+        ScreenHeader("Interview: ${t.club}", onBack = { vm.go(Screen.Carousel) }, subtitle = offer.role.longLabel)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PcCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

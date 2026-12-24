@@ -63,12 +63,12 @@ class SigningDayTest {
         assertTrue(early.events.all { it.top.size == 5 && it.yourRank >= 1 }, "every moment carries the ranking ticker")
         assertTrue(early.events.any { it.kind == SigningKind.HAT }, "live hat announcements")
         assertTrue(early.events.any { it.kind == SigningKind.WAIT }, "some top recruits wait for February")
-        early.events.filter { it.kind == SigningKind.HAT }.forEach { assertTrue(it.school in it.hats, "his pick is one of the hats on the table") }
+        early.events.filter { it.kind == SigningKind.HAT }.forEach { assertTrue(it.club in it.hats, "his pick is one of the hats on the table") }
         // Every recruit who signed with you is in your class, and your signees appear in the show.
         val yours = st.prospects.filter { it.signed && it.committedTo == c.userTeamId && !it.transfer }
         assertTrue(yours.size >= 8, "most of the class signs early (${yours.size})")
         assertEquals(early.yourSignees, yours.size)
-        val shown = early.events.filter { it.school == c.userTeamId }.map { it.prospectId }.toSet()
+        val shown = early.events.filter { it.club == c.userTeamId }.map { it.prospectId }.toSet()
         assertTrue(yours.all { it.id in shown }, "each of your signees gets a moment")
         val waiting = st.prospects.count { !it.signed && !it.transfer && it.committedTo == null }
         assertTrue(waiting > 0, "uncommitted recruits left for February")
@@ -87,7 +87,7 @@ class SigningDayTest {
         assertTrue(national.events.none { it.kind == SigningKind.WAIT }, "nobody waits past National Signing Day")
         assertTrue(st.prospects.filter { !it.transfer && it.offers.isNotEmpty() }.all { it.signed }, "everyone with an offer signs")
         SeasonEngine.advanceOffseason(c)
-        assertEquals(OffseasonStep.SPRING, c.offseasonStep)
+        assertEquals(OffseasonStep.CAMP, c.offseasonStep)
         assertEquals(2, st.shows.size)
         assertTrue(c.news.any { it.startsWith("Early Signing Day:") })
     }

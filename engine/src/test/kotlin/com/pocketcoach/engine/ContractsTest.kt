@@ -109,7 +109,7 @@ class ContractsTest {
     }
 
     @Test
-    fun yourSchoolCountersABiggerOffer() {
+    fun yourClubCountersABiggerOffer() {
         val c = career("kansas", Role.HC)
         c.hotSeat = 10
         Contracts.closeSeason(c, 60)
@@ -140,11 +140,11 @@ class ContractsTest {
     }
 
     @Test
-    fun steppingUpTheNewSchoolPaysYourBuyout() {
+    fun steppingUpTheNewClubPaysYourBuyout() {
         val c = career("kansas", Role.HC)
         val before = c.contracts.earningsK
         val offer = JobOffer("georgia", Role.HC, "test")
-        assertTrue(Contracts.newSchoolPaysBuyout(c, offer))
+        assertTrue(Contracts.newClubPaysBuyout(c, offer))
         Contracts.takeJob(c, offer)
         assertEquals(before, c.contracts.earningsK, "Georgia paid it")
         assertEquals("georgia", Contracts.contract(c).teamId)

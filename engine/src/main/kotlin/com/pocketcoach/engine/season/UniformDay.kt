@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class WornUniform(val season: Int, val week: Int, val set: Int, val home: Boolean)
 
-/** Uniform history for the user's school (save version 13+). */
+/** Uniform history for the user's club (save version 13+). */
 @Serializable
 class UniformState(
     val worn: MutableList<WornUniform> = mutableListOf(),
@@ -37,7 +37,7 @@ object UniformDay {
             rivalry = g.rivalry.isNotBlank(),
             bigGame = ranked || big.showOnCampus || big.homecoming,
             blackout = big.colorOut == "Blackout",
-            postseason = g.week >= c.confChampWeek,
+            postseason = g.week >= c.divChampWeek,
         )
     }
 
@@ -53,7 +53,7 @@ object UniformDay {
         val home = homeOpponentPick(c, g) ?: return mine.map { UniformOption(it, true) }
         val opp = c.info(g.homeId)
         return mine.map { u ->
-            if (Uniforms.clash(u, home)) UniformOption(u, false, "Too close to ${opp.school}'s ${Uniforms.colorName(home.jersey)} jerseys")
+            if (Uniforms.clash(u, home)) UniformOption(u, false, "Too close to ${opp.club}'s ${Uniforms.colorName(home.jersey)} jerseys")
             else UniformOption(u, true)
         }
     }

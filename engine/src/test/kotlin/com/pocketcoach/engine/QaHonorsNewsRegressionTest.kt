@@ -6,7 +6,7 @@ import com.pocketcoach.engine.data.RosterGen
 import com.pocketcoach.engine.exhibition.Exhibition
 import com.pocketcoach.engine.exhibition.ExhibitionSave
 import com.pocketcoach.engine.exhibition.Historic
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
 import com.pocketcoach.engine.season.Analyst
@@ -74,7 +74,7 @@ class QaHonorsNewsRegressionTest {
             r.career = c
             repeat(SEASONS) { si ->
                 var guard = 0
-                val schoolGameMarks = HashMap<String, Int>()
+                val clubGameMarks = HashMap<String, Int>()
                 while (c.phase != SeasonPhase.REVIEW && guard++ < 60) {
                     val show = News.previewShow(c)
                     // Panel picks as shown on the air this week (showing them publishes them).
@@ -128,14 +128,14 @@ class QaHonorsNewsRegressionTest {
                         val sim = GameSim(SeasonEngine.gameSetup(c, PlayMode.QUICK_SIM, true, true))
                         sim.simToEnd()
                         SeasonEngine.finishUserGame(c, sim)
-                        // School records announced right after a game never go down within a season.
+                        // Club records announced right after a game never go down within a season.
                         Honors.recordWatch(c, weekBefore).forEach { line ->
-                            Regex("School record: .*, ([\\d,]+) (.+) in one game\\.").find(line)?.let { mt ->
+                            Regex("Club record: .*, ([\\d,]+) (.+) in one game\\.").find(line)?.let { mt ->
                                 val v = mt.groupValues[1].replace(",", "").toInt()
                                 val cat = mt.groupValues[2].removeSuffix("s")
-                                val old = schoolGameMarks[cat]
-                                if (old != null && v <= old) r.problem("lower school record announced: $line (earlier $old)")
-                                schoolGameMarks[cat] = maxOf(old ?: 0, v)
+                                val old = clubGameMarks[cat]
+                                if (old != null && v <= old) r.problem("lower club record announced: $line (earlier $old)")
+                                clubGameMarks[cat] = maxOf(old ?: 0, v)
                             }
                         }
                         if (seniorDay != null) {
@@ -190,13 +190,13 @@ class QaHonorsNewsRegressionTest {
             st.legacies.groupBy { it.key }.filter { it.value.size > 1 }.keys.take(3).forEach { r.problem("two legacies for $it") }
             for (l in st.legacies.filter { it.done && it.finalSeason == season }) {
                 val p = NationalStats.lineup(c, l.teamId)?.players?.firstOrNull { PlayerKeys.of(l.teamId, it) == l.key }
-                if (p != null && p.year != ClassYear.SR) r.problem("career closed for ${l.key}, still on the roster as ${p.year}")
+                if (p != null && p.year != Stage.VETERAN) r.problem("career closed for ${l.key}, still on the roster as ${p.year}")
             }
             for (l in st.legacies) if (l.lastSeason - l.firstSeason > 4) r.problem("career longer than 5 seasons: ${l.key}")
             for (e in st.ring.filter { it.inducted == season && it.teamId == c.userTeamId && it.pos != "HC" }) {
                 // Matched by player key: a new recruit can share a name with an alum (two Owen Sanders).
                 val alum = st.legacies.filter { it.teamId == e.teamId && it.name == e.name && it.ringOfHonor }.map { it.key }.toSet()
-                if (c.roster.any { PlayerKeys.of(c.userTeamId, it) in alum && it.year != ClassYear.SR }) r.problem("Ring of Honor for ${e.name}, still on your roster")
+                if (c.roster.any { PlayerKeys.of(c.userTeamId, it) in alum && it.year != Stage.VETERAN }) r.problem("Ring of Honor for ${e.name}, still on your roster")
             }
             r.ringPerSeason += st.ring.count { it.inducted == season && it.pos != "HC" }
             for (h in st.hall) {
@@ -222,7 +222,7 @@ class QaHonorsNewsRegressionTest {
         val r = run
         val lines = r.problems.filter { "legac" in it || "career" in it || "Ring" in it || "Hall" in it }
         assertTrue(lines.isEmpty(), lines.joinToString("\n"))
-        // School career books start empty, so the Ring of Honor needs real careers, not just the first marks in a new book.
+        // Club career books start empty, so the Ring of Honor needs real careers, not just the first marks in a new book.
         println("Ring of Honor inductees per season: ${r.ringPerSeason}; legacies kept: ${r.legacyCounts}")
         assertTrue(r.ringPerSeason.first() <= 12, "first-season Ring of Honor class: ${r.ringPerSeason}")
         assertTrue(r.ringPerSeason.sum() <= SEASONS * 20, "Ring of Honor inductees: ${r.ringPerSeason}")
@@ -246,7 +246,7 @@ class QaHonorsNewsRegressionTest {
     @Test
     fun previewShowMatchesTheAwardsAndTheGrading() {
         val r = run
-        val lines = r.problems.filter { "Heisman" in it || "graded" in it || "Senior Day" in it || "changed hands" in it || "school record" in it }
+        val lines = r.problems.filter { "Heisman" in it || "graded" in it || "Senior Day" in it || "changed hands" in it || "club record" in it }
         assertTrue(lines.isEmpty(), lines.joinToString("\n"))
         assertTrue(r.arrowCells > 0 && r.arrowMoves * 4 > r.arrowCells, "poll arrows moved in ${r.arrowMoves} of ${r.arrowCells} cells")
         assertTrue(r.heismanCompared > 10 && r.pickWeeks > 10)
@@ -266,7 +266,7 @@ class QaHonorsNewsRegressionTest {
     fun textReadsNaturally() {
         val r = run
         val all = r.newsSeen + r.textSeen
-        val bad = listOf(" 1 touchdowns", " 1 catches", " 1 sacks", " 1 tackles", " 1 weeks", "1 national awards", "1 school career records", "Jr..", " a upgrade", " a renovation", ".0-point", "(Clemson, SC)", "(Lincoln, NE)")
+        val bad = listOf(" 1 touchdowns", " 1 catches", " 1 sacks", " 1 tackles", " 1 weeks", "1 national awards", "1 club career records", "Jr..", " a upgrade", " a renovation", ".0-point", "(Clemson, SC)", "(Lincoln, NE)")
         val found = all.filter { t -> bad.any { it in t } || Regex("^1 sacks|: 1 sacks").containsMatchIn(t) }
         assertTrue(found.isEmpty(), found.take(10).joinToString("\n"))
         // The national book ignores trivial marks in categories without an official record.
@@ -337,13 +337,13 @@ class QaHonorsNewsRegressionTest {
         val s = Rivalries.series(c, "iowa", "wisconsin")!!
         val wins = s.winsFor("wisconsin")
         // Wisconsin beats Iowa in a title-game rematch: the series counts it, the trophy stays with Iowa.
-        val rematch = ScheduledGame(c.confChampWeek, "iowa", "wisconsin", false, "Big Ten Championship", neutral = true, homeScore = 17, awayScore = 20)
+        val rematch = ScheduledGame(c.divChampWeek, "iowa", "wisconsin", false, "Big Ten Championship", neutral = true, homeScore = 17, awayScore = 20)
         c.schedule += rematch
         Rivalries.recordGame(c, rematch)
         assertEquals("iowa", s.holder)
         assertEquals(wins + 1, s.winsFor("wisconsin"))
         // Two wins in one season (regular season and the rematch) make a streak that started that season.
-        val regular = ScheduledGame(c.confChampWeek - 2, "wisconsin", "iowa", true, homeScore = 24, awayScore = 10)
+        val regular = ScheduledGame(c.divChampWeek - 2, "wisconsin", "iowa", true, homeScore = 24, awayScore = 10)
         c.schedule += regular
         Rivalries.recordGame(c, regular)
         assertEquals("wisconsin", s.holder)
@@ -358,16 +358,16 @@ class QaHonorsNewsRegressionTest {
         c.userSeason.losses = 1
         val show = News.previewShow(c) ?: return
         val hot = show.segments.firstOrNull { it.title == "The hot seat" }
-        assertTrue(hot == null || hot.lines.none { c.userTeam.school in it.text }, hot?.lines?.joinToString { it.text })
+        assertTrue(hot == null || hot.lines.none { c.userTeam.club in it.text }, hot?.lines?.joinToString { it.text })
     }
 
     @Test
     fun hallOfFameOnlyCallsYourOwnPlayersYours() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NO_FIRING, 9)
         val s = c.season
-        // A star from this school who finished long before you arrived.
+        // A star from this club who finished long before you arrived.
         Honors.state(c).legacies += com.pocketcoach.engine.season.Legacy(
-            "ohio-state|Old Star|QB", com.pocketcoach.engine.model.Position.QB, s - 8, s - 5, ClassYear.SR,
+            "ohio-state|Old Star|QB", com.pocketcoach.engine.model.Position.QB, s - 8, s - 5, Stage.VETERAN,
             honors = mutableListOf("${s - 6} Heisman Trophy"), heismans = 1, allAmericaFirst = 2, allAmerica = 2, nationalAwards = 2,
             done = true, finalSeason = s - 5,
         )

@@ -27,26 +27,26 @@ import com.pocketcoach.engine.season.RealignMove
 import com.pocketcoach.engine.season.Realignment
 import com.pocketcoach.engine.season.TieBreakers
 
-/** Conference realignment: coming moves (with a veto), past moves, every league's lineup and the setting. */
+/** Division realignment: coming moves (with a veto), past moves, every league's lineup and the setting. */
 @Composable
-fun ConferencesScreen(vm: AppViewModel) {
+fun DivisionsScreen(vm: AppViewModel) {
     val c = vm.career ?: return
     @Suppress("UNUSED_VARIABLE") val v = vm.version
-    ConferencesContent(c, onBack = { vm.go(Screen.Hub(HubTab.CAREER)) }, update = { vm.update(it) })
+    DivisionsContent(c, onBack = { vm.go(Screen.Hub(HubTab.CAREER)) }, update = { vm.update(it) })
 }
 
-/** The Conferences screen's content (also drawn by the screenshot tests). */
+/** The Divisions screen's content (also drawn by the screenshot tests). */
 @Composable
-fun ConferencesContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) -> Unit) {
-    var league by rememberSaveable { mutableStateOf(c.userTeam.conference) }
+fun DivisionsContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) -> Unit) {
+    var league by rememberSaveable { mutableStateOf(c.userTeam.division) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Conferences", onBack = onBack, subtitle = "Realignment over the years")
+        ScreenHeader("Divisions", onBack = onBack, subtitle = "Realignment over the years")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
             Realignment.userInvite(c)?.let { m -> InviteCard(update, c, m) }
             val coming = Realignment.pending(c).filter { it.teamId != c.userTeamId || it.status == MoveStatus.VETOED }
             SectionLabel("Coming moves")
             PcCard(Modifier.fillMaxWidth()) {
-                if (c.settings.realignment == RealignMode.OFF) Text("Realignment is off: every school stays where it is.", style = FoType.small)
+                if (c.settings.realignment == RealignMode.OFF) Text("Realignment is off: every club stays where it is.", style = FoType.small)
                 else if (coming.isEmpty()) Text("No moves announced. Leagues may make offers at the end of the season.", style = FoType.small)
                 coming.forEachIndexed { i, m ->
                     if (i > 0) Hairline(Fo.LineSoft)
@@ -54,7 +54,7 @@ fun ConferencesContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit)
                 }
             }
             SectionLabel("Leagues")
-            val leagues = c.teamInfo.map { it.conference }.distinct().sorted()
+            val leagues = c.teamInfo.map { it.division }.distinct().sorted()
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 leagues.take(6).forEach { l -> MiniChip(short(l), league == l, Modifier.weight(1f)) { league = l } }
             }
@@ -66,7 +66,7 @@ fun ConferencesContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit)
             if (done.isNotEmpty()) {
                 SectionLabel("Moves so far")
                 PcCard(Modifier.fillMaxWidth()) {
-                    done.forEach { m -> KeyValue("${m.season} ${c.info(m.teamId).school}", "${m.from} to ${m.to}") }
+                    done.forEach { m -> KeyValue("${m.season} ${c.info(m.teamId).club}", "${m.from} to ${m.to}") }
                 }
             }
             SectionLabel("Setting")
@@ -87,9 +87,9 @@ private fun short(l: String) = if (l == "Independent") "Ind." else TieBreakers.s
 
 @Composable
 private fun InviteCard(update: ((Career) -> Unit) -> Unit, c: Career, m: RealignMove) {
-    SectionLabel("Your school")
+    SectionLabel("Your club")
     PcCard(Modifier.fillMaxWidth()) {
-        Text(if (m.real) "${c.userTeam.school} is moving to the ${m.to}" else "The ${m.to} has invited ${c.userTeam.school}", style = FoType.bodyStrong)
+        Text(if (m.real) "${c.userTeam.club} is moving to the ${m.to}" else "The ${m.to} has invited ${c.userTeam.club}", style = FoType.bodyStrong)
         Text("Starts in ${m.season}. ${m.reason}", style = FoType.small)
         Text("A richer league means more NIL money and a bigger draw for recruits, but tougher league games.", style = FoType.small.copy(color = Fo.Muted))
         Gap(6.dp)
@@ -104,7 +104,7 @@ private fun InviteCard(update: ((Career) -> Unit) -> Unit, c: Career, m: Realign
 private fun MoveRow(update: ((Career) -> Unit) -> Unit, c: Career, m: RealignMove) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("${c.info(m.teamId).school}: ${m.from} to ${m.to}", style = FoType.bodyStrong)
+            Text("${c.info(m.teamId).club}: ${m.from} to ${m.to}", style = FoType.bodyStrong)
             Text("${m.season}${if (m.real) " · real move" else ""}${if (m.status == MoveStatus.VETOED) " · vetoed" else ""}", style = FoType.small.copy(color = if (m.status == MoveStatus.VETOED) Fo.Bad else Fo.Muted))
             if (m.reason.isNotBlank()) Text(m.reason, style = FoType.small.copy(color = Fo.Muted))
         }
@@ -116,14 +116,14 @@ private fun MoveRow(update: ((Career) -> Unit) -> Unit, c: Career, m: RealignMov
 
 @Composable
 private fun LeagueCard(c: Career, league: String) {
-    val members = c.teamInfo.filter { it.conference == league && c.ts(it.id) != null }.sortedBy { it.school }
+    val members = c.teamInfo.filter { it.division == league && c.ts(it.id) != null }.sortedBy { it.club }
     val next = Realignment.futureMembers(c, league)
     PcCard(Modifier.fillMaxWidth()) {
-        KeyValue("Schools now", "${members.size}")
+        KeyValue("Clubs now", "${members.size}")
         if (next.size != members.size) KeyValue("After announced moves", "${next.size}")
-        if (league != "Independent") KeyValue("Yearly payout per school", "about $${fmt(Realignment.payout(league))} million")
+        if (league != "Independent") KeyValue("Yearly payout per club", "about $${fmt(Realignment.payout(league))} million")
         Gap(4.dp)
-        Text(members.joinToString(", ") { it.school }, style = FoType.small)
+        Text(members.joinToString(", ") { it.club }, style = FoType.small)
     }
 }
 

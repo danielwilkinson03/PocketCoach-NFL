@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
@@ -39,7 +39,7 @@ class PositionChangesTest {
     @Test
     fun movesOnlyHappenInTheOffseason() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NORMAL, 5)
-        val s = c.roster.first { it.position == Position.S && it.year != ClassYear.SR }
+        val s = c.roster.first { it.position == Position.S && it.year != Stage.VETERAN }
         assertNotNull(PositionChanges.blocker(c, s))
         assertTrue(PositionChanges.move(c, s.id, Position.LB).isFailure)
         assertEquals(Position.S, c.roster.first { it.id == s.id }.position)
@@ -77,13 +77,13 @@ class PositionChangesTest {
     fun springAndSeasonPracticeTeachTheNewPosition() {
         val c = offseason()
         // Young players, so nobody turns pro before spring.
-        val young = c.roster.filter { it.year <= ClassYear.SO && PositionChanges.blocker(c, it) == null }
+        val young = c.roster.filter { it.year <= Stage.YOUNG && PositionChanges.blocker(c, it) == null }
         val cb = young.filter { it.position == Position.CB }.maxBy { it.overall }
         val te = young.filter { it.position == Position.TE }.maxBy { it.overall }
         PositionChanges.move(c, cb.id, Position.S).getOrThrow()
         PositionChanges.move(c, te.id, Position.OL).getOrThrow()
         val teLearned = PositionChanges.learnedOverall(c.roster.first { it.id == te.id })
-        while (c.offseasonStep != OffseasonStep.SPRING) SeasonEngine.advanceOffseason(c)
+        while (c.offseasonStep != OffseasonStep.CAMP) SeasonEngine.advanceOffseason(c)
         // Keep them out of the transfer portal for this test.
         Recruiting.state(c).departing.removeAll(setOf(cb.id, te.id))
         SeasonEngine.advanceOffseason(c, Focus.RUNNING)
@@ -139,7 +139,7 @@ class PositionChangesTest {
         val c = offseason()
         val wr = movable(c, Position.WR)
         // Make him a Travis Hunter-type athlete.
-        val star = wr.copy(year = ClassYear.JR, ratings = wr.ratings.copy(speed = 96, agility = 94, stamina = 92, catching = 92, routeRunning = 90, release = 88, acceleration = 95, awareness = 85))
+        val star = wr.copy(year = Stage.PRIME, ratings = wr.ratings.copy(speed = 96, agility = 94, stamina = 92, catching = 92, routeRunning = 90, release = 88, acceleration = 95, awareness = 85))
         c.roster = c.roster.map { if (it.id == wr.id) star else it }.toMutableList()
         assertNull(PositionChanges.twoWayBlocker(c, star, Position.CB), PositionChanges.twoWayBlocker(c, star, Position.CB))
         assertNull(PositionChanges.setTwoWay(c, star.id, Position.CB))
@@ -162,7 +162,7 @@ class PositionChangesTest {
         // Ending the role takes him off the defensive depth chart (in the next offseason).
         c.phase = SeasonPhase.REVIEW
         SeasonEngine.beginOffseason(c, null)
-        if (after.year != ClassYear.SR) {
+        if (after.year != Stage.VETERAN) {
             assertNull(PositionChanges.setTwoWay(c, star.id, null))
             assertTrue(star.id !in WeekPlanner.ordered(c, Position.CB).map { it.id })
         }

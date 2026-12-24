@@ -29,7 +29,7 @@ class UniformsTest {
     }
 
     @Test
-    fun everySchoolHasRealHomeAndRoadSets() {
+    fun everyClubHasRealHomeAndRoadSets() {
         for (t in pack.teams) {
             assertTrue(Uniforms.hasRealSets(t.id), "${t.id} has no uniforms in uniforms.json")
             val sets = Uniforms.forTeam(t)
@@ -63,7 +63,7 @@ class UniformsTest {
     }
 
     @Test
-    fun alternatesShowUpSometimesForSchoolsThatHaveThem() {
+    fun alternatesShowUpSometimesForClubsThatHaveThem() {
         val oregon = pack.teams.first { it.id == "oregon" }
         val picks = (1L..200L).map { Uniforms.homePick(oregon, it, Uniforms.Occasion(night = it % 3 == 0L)) }
         val alts = picks.count { it.alternate }

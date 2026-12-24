@@ -11,7 +11,7 @@ import kotlinx.serialization.encoding.Encoder
 /** What kind of game a logged game was. */
 @Serializable
 enum class CoachGameKind(val label: String) {
-    REGULAR("Regular season"), CONF_TITLE("Conference title game"), BOWL("Bowl"), PLAYOFF("Playoff"), TITLE("National title game"),
+    REGULAR("Regular season"), CONF_TITLE("Division title game"), BOWL("Bowl"), PLAYOFF("Playoff"), TITLE("National title game"),
 }
 
 /**
@@ -22,7 +22,7 @@ enum class CoachGameKind(val label: String) {
 class CoachGame(
     val season: Int,
     val week: Int,
-    /** Your school that day. */
+    /** Your club that day. */
     val teamId: String,
     val role: Role,
     val oppId: String,
@@ -37,7 +37,7 @@ class CoachGame(
     val oppRank: Int = 0,
     val kind: CoachGameKind = CoachGameKind.REGULAR,
     val label: String = "",
-    val conference: Boolean = false,
+    val division: Boolean = false,
     val rivalry: Boolean = false,
 ) {
     val won get() = pf > pa
@@ -45,14 +45,14 @@ class CoachGame(
     val siteWord get() = when (site) { 0 -> "vs"; 1 -> "at"; else -> "vs" }
 }
 
-/** Packs a [CoachGame] as "season|week|team|role|opp|pf|pa|site|ourRank|oppRank|kind|conf|rivalry|label|fcsName". */
+/** Packs a [CoachGame] as "season|week|team|role|opp|pf|pa|site|ourRank|oppRank|kind|div|rivalry|label|fcsName". */
 object CoachGamePacked : KSerializer<CoachGame> {
     override val descriptor = PrimitiveSerialDescriptor("CoachGame", PrimitiveKind.STRING)
     private fun clean(s: String) = s.replace('|', '/')
     override fun serialize(encoder: Encoder, value: CoachGame) = encoder.encodeString(
         listOf(
             value.season, value.week, value.teamId, value.role.name, value.oppId, value.pf, value.pa, value.site,
-            value.ourRank, value.oppRank, value.kind.ordinal, if (value.conference) 1 else 0, if (value.rivalry) 1 else 0,
+            value.ourRank, value.oppRank, value.kind.ordinal, if (value.division) 1 else 0, if (value.rivalry) 1 else 0,
             clean(value.label), clean(value.oppName),
         ).joinToString("|").trimEnd('|'),
     )
@@ -62,7 +62,7 @@ object CoachGamePacked : KSerializer<CoachGame> {
         return CoachGame(
             season = at(0).toInt(), week = at(1).toInt(), teamId = at(2), role = Role.valueOf(at(3)), oppId = at(4),
             pf = at(5).toInt(), pa = at(6).toInt(), site = at(7).toInt(), ourRank = at(8).toInt(), oppRank = at(9).toInt(),
-            kind = CoachGameKind.entries[at(10).toInt()], conference = at(11) == "1", rivalry = at(12) == "1",
+            kind = CoachGameKind.entries[at(10).toInt()], division = at(11) == "1", rivalry = at(12) == "1",
             label = at(13), oppName = at(14),
         )
     }
@@ -92,12 +92,12 @@ class ProfileSeason(
     val finish: String,
     val grade: Int,
     val inProgress: Boolean,
-    val confChamp: Boolean,
+    val divChamp: Boolean,
     /** Final rank (0 = unranked or not known). */
     val rank: Int = 0,
 )
 
-/** A run at one school: years, roles, record and titles. */
+/** A run at one club: years, roles, record and titles. */
 class Stint(
     val teamId: String,
     val first: Int,
@@ -105,7 +105,7 @@ class Stint(
     val roles: List<Role>,
     val wins: Int,
     val losses: Int,
-    val confTitles: Int,
+    val divTitles: Int,
     val nationalTitles: Int,
     val playoffs: Int,
     val bowls: Int,
@@ -131,12 +131,12 @@ class Produced(
     val allPros: Int,
     val superBowlRings: Int,
     val proHallOfFame: Int,
-    /** Best draft picks: name, position, school and pick text. */
+    /** Best draft picks: name, position, club and pick text. */
     val topPicks: List<String>,
 )
 
 /**
- * Your coach profile: full record by season, school, role and opponent; bowl, playoff and title-game records;
+ * Your coach profile: full record by season, club, role and opponent; bowl, playoff and title-game records;
  * records against ranked teams; your awards; and the players your programs sent to the All-America teams and the NFL.
  * Every game you coach is logged as it's played ([recordGame]); seasons from before this log count in the season table.
  */
@@ -170,7 +170,7 @@ object CoachProfile {
             pf = if (home) g.homeScore!! else g.awayScore!!, pa = if (home) g.awayScore!! else g.homeScore!!,
             site = if (g.neutral) 2 else if (home) 0 else 1,
             ourRank = c.ts(user)?.rank ?: 0, oppRank = c.ts(opp)?.rank ?: 0,
-            kind = kindOf(c, g), label = g.label, conference = g.conference,
+            kind = kindOf(c, g), label = g.label, division = g.division,
             rivalry = g.rivalry.isNotEmpty() || Rivalries.series(c, g.homeId, g.awayId) != null,
         )
     }
@@ -178,27 +178,27 @@ object CoachProfile {
     fun kindOf(c: Career, g: ScheduledGame): CoachGameKind = when {
         g.label == "National Championship" -> CoachGameKind.TITLE
         g.label.startsWith("Playoff") -> CoachGameKind.PLAYOFF
-        g.week == c.confChampWeek && g.label.endsWith("Championship") -> CoachGameKind.CONF_TITLE
-        g.week > c.confChampWeek && g.label.isNotEmpty() -> CoachGameKind.BOWL
+        g.week == c.divChampWeek && g.label.endsWith("Championship") -> CoachGameKind.CONF_TITLE
+        g.week > c.divChampWeek && g.label.isNotEmpty() -> CoachGameKind.BOWL
         else -> CoachGameKind.REGULAR
     }
 
     fun games(c: Career): List<CoachGame> = log(c).games
 
-    // ---------- seasons, schools, roles ----------
+    // ---------- seasons, clubs, roles ----------
 
     /** Every season of your career, oldest first, with the season in progress last (until it's reviewed). */
     fun seasons(c: Career): List<ProfileSeason> {
         val games = games(c)
         val done = c.history.map { h ->
-            val champ = h.confChampion || h.finish == "Conference champion" ||
+            val champ = h.divChampion || h.finish == "Division champion" ||
                 games.any { it.season == h.season && it.kind == CoachGameKind.CONF_TITLE && it.won }
             ProfileSeason(h.season, h.teamId, h.role, h.wins, h.losses, h.finish, h.grade, false, champ, h.rank)
         }
         if (c.history.any { it.season == c.season }) return done
         val us = c.ts(c.userTeamId) ?: return done
         if (us.wins + us.losses == 0 && c.phase == SeasonPhase.REGULAR && c.week <= 1) return done
-        return done + ProfileSeason(c.season, c.userTeamId, c.role, us.wins, us.losses, "In progress", -1, true, us.confChampion, us.rank)
+        return done + ProfileSeason(c.season, c.userTeamId, c.role, us.wins, us.losses, "In progress", -1, true, us.divChampion, us.rank)
     }
 
     fun overall(c: Career): Split {
@@ -211,7 +211,7 @@ object CoachProfile {
         if (s.isEmpty()) null else Split(r.longLabel, s.sumOf { it.wins }, s.sumOf { it.losses }, "${s.size} season${if (s.size == 1) "" else "s"}")
     }
 
-    /** Your runs at each school, in order (a school you return to later counts as a new run). */
+    /** Your runs at each club, in order (a club you return to later counts as a new run). */
     fun stints(c: Career): List<Stint> {
         val out = mutableListOf<Stint>()
         val games = games(c)
@@ -224,7 +224,7 @@ object CoachProfile {
             out += Stint(
                 id, run.first().season, run.last().season, run.map { it.role }.distinct(),
                 run.sumOf { it.wins }, run.sumOf { it.losses },
-                run.count { it.confChamp }, run.count { it.finish == "National champion" },
+                run.count { it.divChamp }, run.count { it.finish == "National champion" },
                 run.count { it.finish.startsWith("Playoff") || it.finish == "National champion" },
                 post.count { it.kind == CoachGameKind.BOWL },
             )
@@ -249,8 +249,8 @@ object CoachProfile {
             split("Home", g.filter { it.site == 0 }),
             split("Away", g.filter { it.site == 1 }),
             split("Neutral site", g.filter { it.site == 2 }),
-            split("Conference games", g.filter { it.conference }),
-            split("Non-conference", g.filter { !it.conference && it.kind == CoachGameKind.REGULAR }),
+            split("Division games", g.filter { it.division }),
+            split("Non-division", g.filter { !it.division && it.kind == CoachGameKind.REGULAR }),
             split("Rivalry games", g.filter { it.rivalry }),
             split("vs ranked teams", g.filter { it.oppRank in 1..25 }),
             split("vs top 10", g.filter { it.oppRank in 1..10 }),
@@ -262,11 +262,11 @@ object CoachProfile {
         ).filter { it.games > 0 }
     }
 
-    /** Conference title games, bowls, playoff and national title games. */
+    /** Division title games, bowls, playoff and national title games. */
     fun postseason(c: Career): List<Split> {
         val g = games(c)
         return listOf(
-            split("Conference title games", g.filter { it.kind == CoachGameKind.CONF_TITLE }),
+            split("Division title games", g.filter { it.kind == CoachGameKind.CONF_TITLE }),
             split("Bowl games", g.filter { it.kind == CoachGameKind.BOWL }),
             split("Playoff games", g.filter { it.kind == CoachGameKind.PLAYOFF || it.kind == CoachGameKind.TITLE }),
             split("National title games", g.filter { it.kind == CoachGameKind.TITLE }),
@@ -287,7 +287,7 @@ object CoachProfile {
 
     // ---------- opponents ----------
 
-    fun opponentName(c: Career, g: CoachGame): String = g.oppName.ifEmpty { c.info(g.oppId).school }
+    fun opponentName(c: Career, g: CoachGame): String = g.oppName.ifEmpty { c.info(g.oppId).club }
 
     /**
      * Your record against every opponent, most-played first. Wins and losses come from the rivalry book (kept since
@@ -306,29 +306,29 @@ object CoachProfile {
                 if (streak == 0) streak = if (g.won) 1 else -1
                 else if (g.won && streak > 0) streak++ else if (!g.won && streak < 0) streak-- else break
             }
-            val name = mine.lastOrNull()?.let { opponentName(c, it) } ?: c.info(id).school
+            val name = mine.lastOrNull()?.let { opponentName(c, it) } ?: c.info(id).club
             OpponentLine(id, name, w, l, mine.lastOrNull(), streak)
         }.filter { it.games > 0 }.sortedWith(compareByDescending<OpponentLine> { it.games }.thenBy { it.name })
     }
 
     // ---------- honors and players produced ----------
 
-    /** Which school you coached each season. */
-    private fun schoolBySeason(c: Career): Map<Int, String> = c.history.associate { it.season to it.teamId } + (c.season to c.userTeamId)
+    /** Which club you coached each season. */
+    private fun clubBySeason(c: Career): Map<Int, String> = c.history.associate { it.season to it.teamId } + (c.season to c.userTeamId)
 
     /** Your coaching awards ("2029 AP Coach of the Year"), newest first. */
     fun coachAwards(c: Career): List<String> {
         val out = mutableListOf<Pair<Int, String>>()
         for (s in Honors.state(c).seasons) {
             s.awards.filter { it.award.coach && it.winner.you }.forEach { out += s.season to "${s.season} ${it.award.label}" }
-            s.conferences.filter { it.coach?.you == true }.forEach { out += s.season to "${s.season} ${it.conference} Coach of the Year" }
+            s.divisions.filter { it.coach?.you == true }.forEach { out += s.season to "${s.season} ${it.division} Coach of the Year" }
         }
-        Honors.state(c).ring.filter { it.pos == "HC" && it.name.startsWith("You") }.forEach { out += it.inducted to "${it.inducted} ${c.info(it.teamId).school} Ring of Honor" }
+        Honors.state(c).ring.filter { it.pos == "HC" && it.name.startsWith("You") }.forEach { out += it.inducted to "${it.inducted} ${c.info(it.teamId).club} Ring of Honor" }
         return out.sortedByDescending { it.first }.map { it.second }
     }
 
     fun produced(c: Career): Produced {
-        val bySeason = schoolBySeason(c)
+        val bySeason = clubBySeason(c)
         val heismans = mutableListOf<String>()
         val awards = mutableListOf<String>()
         var aa1 = 0
@@ -350,16 +350,16 @@ object CoachProfile {
             proBowls = pros.sumOf { it.proBowls }, allPros = pros.sumOf { it.allPro }, superBowlRings = pros.sumOf { it.rings },
             proHallOfFame = pros.count { it.hallOfFame > 0 },
             topPicks = drafted.sortedWith(compareBy({ it.pick }, { it.draftYear })).take(5)
-                .map { "${it.name}, ${it.position.label}, ${c.info(it.school).abbr} · ${it.draftYear} pick ${it.pick}" },
+                .map { "${it.name}, ${it.position.label}, ${c.info(it.club).abbr} · ${it.draftYear} pick ${it.pick}" },
         )
     }
 
-    /** National titles, conference titles and playoff trips across the career. */
+    /** National titles, division titles and playoff trips across the career. */
     fun titles(c: Career): Triple<Int, Int, Int> {
         val s = seasons(c)
         return Triple(
             s.count { it.finish == "National champion" },
-            s.count { it.confChamp },
+            s.count { it.divChamp },
             s.count { it.finish.startsWith("Playoff") || it.finish == "National champion" },
         )
     }

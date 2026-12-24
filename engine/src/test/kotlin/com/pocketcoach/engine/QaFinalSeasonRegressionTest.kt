@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.season.BowlSeason
@@ -21,7 +21,7 @@ import com.pocketcoach.engine.season.ScheduledGame
 import com.pocketcoach.engine.season.SeasonEngine
 import com.pocketcoach.engine.season.SeasonPhase
 import com.pocketcoach.engine.season.SimAhead
-import com.pocketcoach.engine.season.SpringGame
+import com.pocketcoach.engine.season.CampGame
 import com.pocketcoach.engine.season.WeekPlanner
 import com.pocketcoach.engine.season.WidgetStat
 import com.pocketcoach.engine.season.YearbookGame
@@ -47,12 +47,12 @@ class QaFinalSeasonRegressionTest {
         SeasonEngine.reviewSeason(c)
     }
 
-    /** The offseason, with the spring game marked as played (this test is about chemistry, not spring squads). */
+    /** The offseason, with the preseason scrimmage marked as played (this test is about chemistry, not spring squads). */
     private fun offseason(c: Career) {
         SeasonEngine.beginOffseason(c, null)
         var guard = 0
         while (c.offseasonStep != OffseasonStep.NONE && guard++ < 40) {
-            if (c.offseasonStep == OffseasonStep.SPRING) SpringGame.state(c).played = true
+            if (c.offseasonStep == OffseasonStep.CAMP) CampGame.state(c).played = true
             SeasonEngine.advanceOffseason(c)
         }
     }
@@ -64,8 +64,8 @@ class QaFinalSeasonRegressionTest {
         val kickoff = c.schedule.first { it.involves("baylor") && it.label.isNotEmpty() }
         assertFalse(Postseason.isBowlGame(c, kickoff), "${kickoff.label} is a regular-season game")
         assertFalse(Postseason.isPostseasonGame(c, kickoff))
-        val title = ScheduledGame(c.confChampWeek, "baylor", "tcu", false, "Big 12 Championship", neutral = true)
-        assertTrue(Postseason.isConfTitleGame(c, title))
+        val title = ScheduledGame(c.divChampWeek, "baylor", "tcu", false, "Big 12 Championship", neutral = true)
+        assertTrue(Postseason.isDivTitleGame(c, title))
         assertFalse(Postseason.isBowlGame(c, title))
         val bowl = ScheduledGame(c.firstPostseasonWeek, "baylor", "tcu", false, "Alamo Bowl", neutral = true)
         assertTrue(Postseason.isBowlGame(c, bowl))
@@ -83,7 +83,7 @@ class QaFinalSeasonRegressionTest {
         val driver = c.fans.drivers.first()
         assertFalse(driver.text.contains("bowl"), driver.text)
         assertTrue(c.fans.posts.none { it.text.contains("way to end the season") })
-        // A conference title game loss isn't called a bowl either.
+        // A division title game loss isn't called a bowl either.
         Fans.afterGame(c, title, Media.GameContext(false, 10, 24, "tcu", 0, "", emptyMap()), 0.5)
         assertFalse(c.fans.drivers.first().text.contains("bowl"), c.fans.drivers.first().text)
     }
@@ -172,7 +172,7 @@ class QaFinalSeasonRegressionTest {
 
     @Test fun fifthYearSeniorsLeadNotRedshirts() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NORMAL, 7)
-        val sr = c.roster.filter { it.year == ClassYear.SR }.map { it.copy(fifthYear = false, redshirted = false) }
+        val sr = c.roster.filter { it.year == Stage.VETERAN }.map { it.copy(fifthYear = false, redshirted = false) }
             .first { Captains.leadership(it) <= 90 }
         assertEquals(Captains.leadership(sr), Captains.leadership(sr.copy(redshirted = true)), "the unused redshirt flag adds nothing")
         assertEquals(Captains.leadership(sr) + 4, Captains.leadership(sr.copy(fifthYear = true)), "a fifth-year senior leads a little more")

@@ -21,12 +21,12 @@ import kotlin.test.assertTrue
 class TieBreakersTest {
     private val pack = DataPackLoader.load()
 
-    /** A fresh career whose schedule is only the given conference games (winner first). */
+    /** A fresh career whose schedule is only the given division games (winner first). */
     private fun career(vararg results: Pair<String, String>): Career {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "texas", Role.HC, Difficulty.NORMAL, 5)
         c.schedule.clear()
         results.forEachIndexed { i, (w, l) ->
-            val g = ScheduledGame(1 + i, w, l, conference = true, homeScore = 31, awayScore = 17)
+            val g = ScheduledGame(1 + i, w, l, division = true, homeScore = 31, awayScore = 17)
             c.schedule += g
             SeasonEngine.applyResult(c, g)
         }
@@ -34,14 +34,14 @@ class TieBreakersTest {
     }
 
     @Test
-    fun everyConferenceHasItsRealRules() {
-        val confs = pack.teams.map { it.conference }.toSet() - "Independent"
-        for (conf in confs) assertEquals(conf, TieBreakers.rules(conf).conference, "$conf rules in conference_rules.json")
+    fun everyDivisionHasItsRealRules() {
+        val divs = pack.teams.map { it.division }.toSet() - "Independent"
+        for (div in divs) assertEquals(div, TieBreakers.rules(div).division, "$div rules in division_rules.json")
         assertEquals(listOf(TieStep.HEAD_TO_HEAD, TieStep.TEAM_RATING, TieStep.DRAW), TieBreakers.rules("ACC").twoTeam)
         assertEquals(TieStep.CAPPED_MARGIN, TieBreakers.rules("SEC").twoTeam[4])
         val sunBelt = TieBreakers.rules("Sun Belt").divisions
         assertEquals(setOf("East", "West"), sunBelt.keys)
-        assertEquals(pack.teams.filter { it.conference == "Sun Belt" }.map { it.id }.toSet(), sunBelt.values.flatten().toSet())
+        assertEquals(pack.teams.filter { it.division == "Sun Belt" }.map { it.id }.toSet(), sunBelt.values.flatten().toSet())
     }
 
     @Test
@@ -129,15 +129,15 @@ class TieBreakersTest {
                 SeasonEngine.finishUserGame(c, sim)
             }
             val rng = kotlin.random.Random(seed)
-            for (g in c.schedule.filter { it.week == c.confChampWeek && !it.played }) { SeasonEngine.simOther(c, g, rng); SeasonEngine.applyResult(c, g) }
+            for (g in c.schedule.filter { it.week == c.divChampWeek && !it.played }) { SeasonEngine.simOther(c, g, rng); SeasonEngine.applyResult(c, g) }
             Postseason.selectPlayoffAndBowls(c)
             assertEquals(12, c.playoffSeeds.size, "12-team field")
             val field = c.playoffSeeds.map { c.ts(it)!! }
-            for (conf in Postseason.POWER4) {
-                val champ = c.teams.firstOrNull { it.confChampion && c.info(it.id).conference in setOf(conf) }
-                if (champ != null) assertTrue(champ.id in c.playoffSeeds, "$conf champion ${champ.id} gets a bid")
+            for (div in Postseason.POWER4) {
+                val champ = c.teams.firstOrNull { it.divChampion && c.info(it.id).division in setOf(div) }
+                if (champ != null) assertTrue(champ.id in c.playoffSeeds, "$div champion ${champ.id} gets a bid")
             }
-            val g6 = field.filter { c.info(it.id).conference !in Postseason.POWER4 && c.info(it.id).conference != "Independent" }
+            val g6 = field.filter { c.info(it.id).division !in Postseason.POWER4 && c.info(it.id).division != "Independent" }
             assertTrue(g6.isNotEmpty(), "a Group of Six team is in")
             // The selection committee's final ranking (not the poll) picks and seeds the field.
             fun cfp(id: String) = com.pocketcoach.engine.season.Committee.rankOf(c, id)!!.let { if (it == 0) 999 else it }

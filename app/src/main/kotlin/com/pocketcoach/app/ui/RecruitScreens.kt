@@ -122,7 +122,7 @@ fun RecruitTab(vm: AppViewModel, c: Career) {
     val list = remember(v, showBoard, pos, minStars, origin) {
         val base = if (showBoard) st.board.mapNotNull { id -> st.prospects.firstOrNull { it.id == id } }
         else st.prospects.filter { !it.transfer && it.committedTo == null }
-        base.filter { (pos == null || it.position.name == pos) && it.stars >= minStars && (origin == null || it.origin.name == origin) && (showBoard || Recruiting.ownsPosition(c.role, it.position)) }
+        base.filter { (pos == null || it.position.name == pos) && it.stars >= minStars && (origin == null || it.origin.name == origin) && (showBoard || FrontOffice.ownsPosition(c.role, it.position)) }
             .sortedWith(compareByDescending<Prospect> { it.committedTo == c.userTeamId }.thenBy { it.listRank() })
             .take(150)
     }
@@ -133,7 +133,7 @@ fun RecruitTab(vm: AppViewModel, c: Career) {
                 "Class rank" to "No. ${Recruiting.classRank(c)}",
                 "Commits" to "${commits.size}",
                 "Hours left" to "${st.hoursLeft}/${st.hoursPerWeek}",
-                "Money left" to Recruiting.money((Recruiting.nilLeftK(c) + RevenueShare.nextRoomK(c)).coerceAtLeast(0)),
+                "Money left" to FrontOffice.money((Recruiting.nilLeftK(c) + RevenueShare.nextRoomK(c)).coerceAtLeast(0)),
             ).forEachIndexed { i, (k, value) ->
                 if (i > 0) Box(Modifier.width(1.dp).height(52.dp).background(Fo.Line))
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -268,7 +268,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
     var nilK by remember(p.id) { mutableIntStateOf(start.second) }
     var revK by remember(p.id) { mutableIntStateOf(start.first) }
     val accent = LocalAccent.current
-    val sub = if (p.transfer) "${p.position.label} · transfer from ${c.info(p.fromTeam).school} · ${p.player.classLabel}"
+    val sub = if (p.transfer) "${p.position.label} · transfer from ${c.info(p.fromTeam).club} · ${p.player.classLabel}"
     else "${p.position.label} · ${p.player.height / 12}'${p.player.height % 12}\" ${p.player.weight} · " + when {
         p.juco -> "JUCO ${p.player.year.label} · No. ${p.originRank} JUCO"
         p.international -> "${p.country} · age ${p.age}"
@@ -280,7 +280,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                 listOf(
                     "Stars" to "${p.stars}", "Overall" to Recruiting.rangeText(p),
-                    "Potential" to (if (p.potentialKnown()) "${p.player.potential}" else "?"), "Asks / yr" to Recruiting.money(p.nilAsk),
+                    "Potential" to (if (p.potentialKnown()) "${p.player.potential}" else "?"), "Asks / yr" to FrontOffice.money(p.nilAsk),
                 ).forEachIndexed { i, (k, value) ->
                     Column(Modifier.weight(1f).background(Fo.Card).padding(horizontal = 10.dp, vertical = 8.dp)) {
                         Text(k.uppercase(), style = FoType.label.copy(fontSize = 10.sp))
@@ -293,8 +293,8 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                 val hs = RecruitingTrail.highSchool(c, p)
                 val pipe = RecruitingTrail.pipeline(c, p.state)
                 val tags = listOfNotNull(
-                    if (p.origin == RecruitOrigin.HIGH_SCHOOL) "$hs, ${p.state}" else null,
-                    if (RecruitingTrail.isFeeder(c, p)) "feeder school" else null,
+                    if (p.origin == RecruitOrigin.HIGH_CLUB) "$hs, ${p.state}" else null,
+                    if (RecruitingTrail.isFeeder(c, p)) "feeder club" else null,
                     if (pipe >= 15) "${RecruitingTrail.pipelineLabel(pipe).lowercase()} ${p.state} pipeline" else null,
                     if (p.campAttended) "came to your camp" else null,
                     if (p.inHome) "home visit done" else null,
@@ -302,7 +302,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                 )
                 Text(tags.joinToString(" · "), style = FoType.small.copy(color = if (pipe >= 15 || RecruitingTrail.isFeeder(c, p)) accent else Fo.Text2))
             }
-            val schools = p.topSchools(3)
+            val clubs = p.topClubs(3)
             Panel(
                 "Interest" + if (p.trendYou.size >= 2) " · last ${p.trendYou.size} weeks" else "",
                 trailing = when {
@@ -317,18 +317,18 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                         TrendChart(listOf(Fo.Them to p.trendTop, accent to p.trendYou))
                         Gap(10.dp)
                     }
-                    schools.forEach { (sid, i) ->
+                    clubs.forEach { (sid, i) ->
                         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                             TeamBadge(c.info(sid), 18.dp)
                             HGap(8.dp)
-                            Text(c.info(sid).school + if (sid in p.offers) " · offered" else "", style = FoType.small.copy(color = if (sid == c.userTeamId) Fo.Text else Fo.Text2), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(c.info(sid).club + if (sid in p.offers) " · offered" else "", style = FoType.small.copy(color = if (sid == c.userTeamId) Fo.Text else Fo.Text2), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Box(Modifier.width(90.dp).height(4.dp).background(Fo.Line)) {
                                 Box(Modifier.fillMaxWidth((i / 1000f).coerceIn(0f, 1f)).fillMaxHeight().background(if (sid == c.userTeamId) accent else Fo.Them))
                             }
                             Text("${i / 10}%", style = FoType.data.copy(fontSize = 12.sp), modifier = Modifier.width(44.dp), textAlign = TextAlign.End)
                         }
                     }
-                    if (c.userTeamId !in schools.map { it.first }) {
+                    if (c.userTeamId !in clubs.map { it.first }) {
                         Text("You: ${(p.interest[c.userTeamId] ?: 0) / 10}%", style = FoType.small.copy(color = accent), modifier = Modifier.padding(top = 4.dp))
                     }
                 }
@@ -355,7 +355,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                         Text(letter(g), style = FoType.data.copy(fontWeight = FontWeight.Bold, color = if (g >= 75) accent else if (g >= 50) Fo.Text else Fo.Bad), modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
                         if (leaderId != null) Text(letter(Recruiting.grade(c, leaderId, p, m)), style = FoType.data.copy(color = Fo.Them), modifier = Modifier.width(48.dp), textAlign = TextAlign.Center)
                     }
-                    if (m == com.pocketcoach.engine.season.Motive.PRO_PIPELINE) Text("${c.userTeam.school}: ${com.pocketcoach.engine.season.Pros.pipelineText(c, c.userTeamId)}", style = FoType.small, modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+                    if (m == com.pocketcoach.engine.season.Motive.PRO_PIPELINE) Text("${c.userTeam.club}: ${com.pocketcoach.engine.season.Pros.pipelineText(c, c.userTeamId)}", style = FoType.small, modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
                 }
             }
             if (p.committedTo == c.userTeamId && !p.transfer) Panel(
@@ -367,9 +367,9 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                     val planned = Recruiting.plansEarly(c, p)
                     Text(
                         when {
-                            p.signed && Recruiting.isEarlyEnrollee(c, p) -> "Early enrollee: he joins in January for winter workouts and spring practice, and arrives more ready."
-                            p.signed -> "He reports in the summer, after spring practice."
-                            planned -> "He plans to sign in December and enroll in January, in time for spring practice."
+                            p.signed && Recruiting.isEarlyEnrollee(c, p) -> "Early enrollee: he joins in January for winter workouts and training camp, and arrives more ready."
+                            p.signed -> "He reports in the summer, after training camp."
+                            planned -> "He plans to sign in December and enroll in January, in time for training camp."
                             p.earlyAsk == 2 -> "You asked him to enroll early. He's finishing his senior year at home and will arrive in the summer."
                             else -> "He plans to arrive in the summer. Early enrollees must sign in December."
                         },
@@ -420,7 +420,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                             val rank = c.ts(opp)?.rank ?: 0
                             val appeal = RecruitingTrail.gameAppeal(c, g)
                             PanelRow(
-                                "Week ${g.week} vs ${if (rank in 1..25) "No. $rank " else ""}${if (g.fcsName.isNotEmpty()) g.fcsName else c.info(opp).school}",
+                                "Week ${g.week} vs ${if (rank in 1..25) "No. $rank " else ""}${if (g.fcsName.isNotEmpty()) g.fcsName else c.info(opp).club}",
                                 detail = listOfNotNull(RecruitingTrail.appealLabel(appeal), g.rivalry.ifEmpty { null }).joinToString(" · "),
                                 status = "Pick", statusColor = accent,
                             ) {
@@ -435,17 +435,17 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                     }
                     Gap(10.dp)
                     Text("MONEY FOR AN OFFER OR RAISE", style = FoType.label)
-                    if (RevenueShare.pays(c.userTeam)) MoneyStepper("School pay", revK) { revK = it }
+                    if (RevenueShare.pays(c.userTeam)) MoneyStepper("Club pay", revK) { revK = it }
                     MoneyStepper("Booster NIL", nilK) { nilK = it }
                     val total = revK + nilK
-                    Text("Total ${Recruiting.money(total)} / yr. He asks about ${Recruiting.money(p.nilAsk)}" +
-                        (if (p.topRivalNil > 0) "; best rival offer about ${Recruiting.money(p.topRivalNil)}." else "."),
+                    Text("Total ${FrontOffice.money(total)} / yr. He asks about ${FrontOffice.money(p.nilAsk)}" +
+                        (if (p.topRivalNil > 0) "; best rival offer about ${FrontOffice.money(p.topRivalNil)}." else "."),
                         style = FoType.small.copy(color = if (total >= maxOf(p.nilAsk, p.topRivalNil)) Fo.Good else Fo.Text), modifier = Modifier.padding(top = 6.dp))
                     val nilGo = RevenueShare.nilGoLimitK(c, p)
-                    Text("NIL Go clears booster deals for him up to ${Recruiting.money(nilGo)} / yr." +
-                        (if (RevenueShare.pays(c.userTeam)) " School pay room next season: ${Recruiting.money(RevenueShare.nextRoomK(c).coerceAtLeast(0))}." else " ${RevenueShare.rules.notPayingReason}"),
+                    Text("NIL Go clears booster deals for him up to ${FrontOffice.money(nilGo)} / yr." +
+                        (if (RevenueShare.pays(c.userTeam)) " Club pay room next season: ${FrontOffice.money(RevenueShare.nextRoomK(c).coerceAtLeast(0))}." else " ${RevenueShare.rules.notPayingReason}"),
                         style = FoType.small.copy(color = if (nilK > nilGo) Fo.Bad else Fo.Text2), modifier = Modifier.padding(top = 2.dp))
-                    Text("School pay stays with him every year he's here. Booster deals run 3 years for high schoolers, until his eligibility ends for JUCO players, 1 year for transfers.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(top = 4.dp))
+                    Text("Club pay stays with him every year he's here. Booster deals run 3 years for high schoolers, until his eligibility ends for JUCO players, 1 year for transfers.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(top = 4.dp))
                     if (inBoard) { Gap(10.dp); SmallButton("Remove from board", Modifier.fillMaxWidth()) { vm.update { Recruiting.removeFromBoard(it, p) } } }
                 }
             }
@@ -460,7 +460,7 @@ private fun MoneyStepper(label: String, value: Int, onChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
         Text(label, style = FoType.small.copy(color = Fo.Text), modifier = Modifier.width(92.dp))
         SmallButton("−", Modifier.width(52.dp)) { onChange((value - step(value)).coerceAtLeast(0)) }
-        Text("${Recruiting.money(value)} / yr", style = FoType.data.copy(fontSize = 17.sp), modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
+        Text("${FrontOffice.money(value)} / yr", style = FoType.data.copy(fontSize = 17.sp), modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1)
         SmallButton("+", Modifier.width(52.dp)) { onChange(value + step(value)) }
     }
 }
@@ -479,13 +479,13 @@ fun NilScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("NIL", onBack = { vm.go(Screen.Hub(HubTab.RECRUIT)) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
-            Text("Booster NIL comes on top of the school's own pay (revenue sharing). Every deal goes through the NIL Go clearinghouse, which only clears pay in a fair range for the player.", style = FoType.small)
+            Text("Booster NIL comes on top of the club's own pay (revenue sharing). Every deal goes through the NIL Go clearinghouse, which only clears pay in a fair range for the player.", style = FoType.small)
             Gap(6.dp)
             PcCard(Modifier.fillMaxWidth()) {
-                KeyValue("This year's pool for new deals", Recruiting.money(st.nilPoolK))
-                KeyValue("Boosters on board", Recruiting.money(st.boosters.filter { it.pitched }.sumOf { it.yearlyK }))
-                KeyValue("Left to offer", Recruiting.money(Recruiting.nilLeftK(c)))
-                KeyValue("Paid out next season", Recruiting.money(Recruiting.committedK(st, c.season + 1)))
+                KeyValue("This year's pool for new deals", FrontOffice.money(st.nilPoolK))
+                KeyValue("Boosters on board", FrontOffice.money(st.boosters.filter { it.pitched }.sumOf { it.yearlyK }))
+                KeyValue("Left to offer", FrontOffice.money(Recruiting.nilLeftK(c)))
+                KeyValue("Paid out next season", FrontOffice.money(Recruiting.committedK(st, c.season + 1)))
             }
             SectionLabel("Staff and NIL")
             PcCard(Modifier.fillMaxWidth()) {
@@ -493,12 +493,12 @@ fun NilScreen(vm: AppViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Staff max per player", style = FoType.small, modifier = Modifier.weight(1f))
                     SmallButton("−") { vm.update { val s = Recruiting.state(it); s.staffNilLimitK = (s.staffNilLimitK - 50).coerceAtLeast(50) } }
-                    Text(Recruiting.money(st.staffNilLimitK), style = FoType.bodyStrong)
+                    Text(FrontOffice.money(st.staffNilLimitK), style = FoType.bodyStrong)
                     SmallButton("+") { vm.update { Recruiting.state(it).staffNilLimitK += 50 } }
                 }
             }
             SectionLabel("Boosters (pitch one: 5 hours)")
-            Text("Each booster on board names one wish a season. Meet it for a bonus and a bigger gift; miss it and he gives less, calls the athletic director, and may pull his money.", style = FoType.small)
+            Text("Each booster on board names one wish a season. Meet it for a bonus and a bigger gift; miss it and he gives less, calls the general manager, and may pull his money.", style = FoType.small)
             Gap(4.dp)
             msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
             st.boosters.forEach { b ->
@@ -510,15 +510,15 @@ fun NilScreen(vm: AppViewModel) {
                     KeyValue("Mood", Boosters.moodText(b.mood))
                     when {
                         b.pitched -> {
-                            KeyValue("Gives", "${Recruiting.money(b.yearlyK)} a year" + if (b.yearsGiving > 0) " (${b.yearsGiving + 1} seasons)" else "")
-                            if (b.wishResult == null) Text("Meet it: ${Recruiting.money(Boosters.bonusK(b))} bonus and he gives more. Miss it: he gives less and your seat gets warmer.", style = FoType.small)
+                            KeyValue("Gives", "${FrontOffice.money(b.yearlyK)} a year" + if (b.yearsGiving > 0) " (${b.yearsGiving + 1} seasons)" else "")
+                            if (b.wishResult == null) Text("Meet it: ${FrontOffice.money(Boosters.bonusK(b))} bonus and he gives more. Miss it: he gives less and your seat gets warmer.", style = FoType.small)
                         }
                         b.walkedAway -> {
-                            Text("Pulled his money after a missed wish. Win him back for ${Recruiting.pitchHours(b)} hours (${Recruiting.money(b.yearlyK)} a year).", style = FoType.small)
+                            Text("Pulled his money after a missed wish. Win him back for ${Recruiting.pitchHours(b)} hours (${FrontOffice.money(b.yearlyK)} a year).", style = FoType.small)
                             Gap(4.dp); SmallButton("Win him back", Modifier.fillMaxWidth()) { vm.update { msg = Recruiting.pitchBooster(it, b) } }
                         }
                         else -> {
-                            Text("Could give ${Recruiting.money(b.yearlyK)} a year.", style = FoType.small)
+                            Text("Could give ${FrontOffice.money(b.yearlyK)} a year.", style = FoType.small)
                             Gap(4.dp); SmallButton("Make the pitch", Modifier.fillMaxWidth()) { vm.update { msg = Recruiting.pitchBooster(it, b) } }
                         }
                     }
@@ -528,14 +528,14 @@ fun NilScreen(vm: AppViewModel) {
             PcCard(Modifier.fillMaxWidth()) {
                 if (st.deals.isEmpty()) Text("None yet.", style = FoType.small)
                 st.deals.sortedByDescending { it.perYearK }.forEach { d ->
-                    KeyValue(d.playerName, "${Recruiting.money(d.perYearK)} × ${d.years} yr from ${d.startSeason}")
+                    KeyValue(d.playerName, "${FrontOffice.money(d.perYearK)} × ${d.years} yr from ${d.startSeason}")
                 }
             }
         }
     }
 }
 
-/** Revenue sharing: the school's player budget this season and how it's split across the roster. */
+/** Revenue sharing: the club's player budget this season and how it's split across the roster. */
 @Composable
 fun PayrollScreen(vm: AppViewModel) {
     val c = vm.career ?: return
@@ -554,10 +554,10 @@ fun PayrollScreen(vm: AppViewModel) {
         val spent = RevenueShare.spentK(c)
         Row(Modifier.fillMaxWidth()) {
             listOf(
-                "Budget" to Recruiting.money(budget),
-                "Paid out" to Recruiting.money(spent),
-                "Room" to Recruiting.money((budget - spent).coerceAtLeast(0)),
-                "Next year" to Recruiting.money(RevenueShare.nextRoomK(c).coerceAtLeast(0)),
+                "Budget" to FrontOffice.money(budget),
+                "Paid out" to FrontOffice.money(spent),
+                "Room" to FrontOffice.money((budget - spent).coerceAtLeast(0)),
+                "Next year" to FrontOffice.money(RevenueShare.nextRoomK(c).coerceAtLeast(0)),
             ).forEachIndexed { i, (k, value) ->
                 if (i > 0) Box(Modifier.width(1.dp).height(52.dp).background(Fo.Line))
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -573,7 +573,7 @@ fun PayrollScreen(vm: AppViewModel) {
             c.roster.filter { p ->
                 when (filter) {
                     1 -> RevenueShare.status(c, p) == PayStatus.UNDERPAID
-                    2 -> p.year != com.pocketcoach.engine.model.ClassYear.SR
+                    2 -> p.year != com.pocketcoach.engine.model.Stage.VETERAN
                     else -> true
                 }
             }.sortedByDescending { RevenueShare.payOf(c, it.id) * 10 + it.overall }
@@ -581,7 +581,7 @@ fun PayrollScreen(vm: AppViewModel) {
         LazyColumn(Modifier.weight(1f)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Text("The national cap is ${Recruiting.money(RevenueShare.capK(c.season))} this year (up 4% a year); ${c.userTeam.school} gives football ${Recruiting.money(budget)}. " +
+                    Text("The national cap is ${FrontOffice.money(RevenueShare.capK(c.season))} this year (up 4% a year); ${c.userTeam.club} gives football ${FrontOffice.money(budget)}. " +
                         "Underpaid stars are more likely to transfer. Pay carries into next season, and what's left next year is what you can offer recruits.", style = FoType.small)
                     if (!canEdit) Text("As ${c.role.label} you can see the pay, but the head coach sets it.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(top = 4.dp))
                     msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold), modifier = Modifier.padding(top = 6.dp)) }
@@ -594,7 +594,7 @@ fun PayrollScreen(vm: AppViewModel) {
                         Gap(8.dp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SmallButton("Staff split", Modifier.weight(1f)) { vm.update { RevenueShare.staffSplit(it); msg = "Staff split the budget by value." } }
-                            SmallButton("Pay the underpaid", Modifier.weight(1f)) { vm.update { val g = RevenueShare.topUp(it); msg = if (g > 0) "Gave ${Recruiting.money(g)} to underpaid players." else "No room left to give." } }
+                            SmallButton("Pay the underpaid", Modifier.weight(1f)) { vm.update { val g = RevenueShare.topUp(it); msg = if (g > 0) "Gave ${FrontOffice.money(g)} to underpaid players." else "No room left to give." } }
                         }
                         ToggleRow("Staff give out leftover money each season", ps.staffTopUp) { on -> vm.update { RevenueShare.state(it).staffTopUp = on } }
                     }
@@ -613,8 +613,8 @@ fun PayrollScreen(vm: AppViewModel) {
                                 PayStatus.UNDERPAID -> Fo.Bad; PayStatus.OVERPAID -> Fo.Gold; else -> Fo.Muted
                             }))
                         }
-                        Text(Recruiting.money(RevenueShare.fairK(c, p)), style = FoType.data.copy(fontSize = 13.sp, color = Fo.Text2), modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-                        Text(Recruiting.money(pay), style = FoType.data.copy(fontSize = 15.sp), modifier = Modifier.weight(1.2f), textAlign = TextAlign.End)
+                        Text(FrontOffice.money(RevenueShare.fairK(c, p)), style = FoType.data.copy(fontSize = 13.sp, color = Fo.Text2), modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                        Text(FrontOffice.money(pay), style = FoType.data.copy(fontSize = 15.sp), modifier = Modifier.weight(1.2f), textAlign = TextAlign.End)
                     }
                     if (canEdit) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                         SmallButton("−", Modifier.weight(1f), enabled = pay > 0) { vm.update { msg = RevenueShare.setPay(it, p.id, (pay - step(pay)).coerceAtLeast(0)) } }
@@ -684,7 +684,7 @@ fun PipelinesScreen(vm: AppViewModel, back: Screen) {
                     trail.campReport.forEach { Text(it, style = FoType.small.copy(color = Fo.Text), modifier = Modifier.padding(vertical = 2.dp)) }
                     val plan = trail.campPlan
                     Text(
-                        if (plan == null) "Next summer: pick a camp during spring practice (staff run a mega camp if you don't)."
+                        if (plan == null) "Next summer: pick a camp during training camp (staff run a mega camp if you don't)."
                         else "Next summer: ${plan.kind.label}" + when (plan.kind) {
                             com.pocketcoach.engine.season.CampKind.POSITION -> " (${plan.group.label.lowercase()})"
                             com.pocketcoach.engine.season.CampKind.SATELLITE -> " in ${plan.state}"

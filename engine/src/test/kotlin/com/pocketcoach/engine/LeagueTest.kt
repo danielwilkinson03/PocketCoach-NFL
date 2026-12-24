@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.CompactPlayers
@@ -47,11 +47,11 @@ class LeagueTest {
     }
 
     /**
-     * One full offseason: recruits who signed with computer schools, and portal transfers between them, are on those
+     * One full offseason: recruits who signed with computer clubs, and portal transfers between them, are on those
      * rosters next season; drafted players and seniors are gone; rosters stay full.
      */
     @Test
-    fun signeesAndTransfersJoinTheirNewSchools() {
+    fun signeesAndTransfersJoinTheirNewClubs() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NO_FIRING, 12)
         LeagueMeasure.playSeason(c)
         SeasonEngine.beginOffseason(c, null)
@@ -60,24 +60,24 @@ class LeagueTest {
         val signed = st.prospects.filter { !it.transfer && it.committedTo != null && it.committedTo != c.userTeamId }
         val moved = st.prospects.filter { it.transfer && it.committedTo != null && it.committedTo != c.userTeamId && it.fromTeam != c.userTeamId }
         val left = st.prospects.filter { it.transfer && it.fromTeam != c.userTeamId && it.fromTeam != "" }
-        assertTrue(signed.size >= 150, "most of the national pool signed with computer schools (${signed.size})")
-        assertTrue(moved.size >= 20, "transfers moved between computer schools (${moved.size})")
+        assertTrue(signed.size >= 150, "most of the national pool signed with computer clubs (${signed.size})")
+        assertTrue(moved.size >= 20, "transfers moved between computer clubs (${moved.size})")
         assertTrue(League.topClasses(c, 10).size == 10, "national class rankings")
         // Fifth-year seniors always graduate; fourth-year seniors come back only as fifth-years (five seasons to play five).
-        val seniors = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == ClassYear.SR && it.fifthYear }.map { it.name }.toSet() }
-        val fourthYear = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == ClassYear.SR && !it.fifthYear }.map { it.name }.toSet() }
+        val seniors = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == Stage.VETERAN && it.fifthYear }.map { it.name }.toSet() }
+        val fourthYear = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == Stage.VETERAN && !it.fifthYear }.map { it.name }.toSet() }
         SeasonEngine.advanceOffseason(c) // after the draft: summer conditioning
         SeasonEngine.advanceOffseason(c) // next season
         fun names(id: String) = League.roster(c, id).players.map { it.name + "|" + it.position }.toSet()
         for (p in signed.take(80) + signed.filter { it.juco }.take(10)) {
             val r = League.roster(c, p.committedTo!!).players.firstOrNull { it.name == p.name && it.position == p.position }
-            val year = if (p.juco) p.player.year else ClassYear.FR
+            val year = if (p.juco) p.player.year else Stage.ROOKIE
             assertTrue(r != null && r.year == year, "${p.name} is a ${year.label} at ${p.committedTo}")
         }
         for (p in moved) assertTrue(p.name + "|" + p.position in names(p.committedTo!!), "${p.name} transferred to ${p.committedTo}")
         for (p in left) assertTrue(p.name + "|" + p.position !in names(p.fromTeam), "${p.name} left ${p.fromTeam}")
-        for ((id, srs) in seniors) assertTrue(League.roster(c, id).players.none { it.name in srs && it.year != ClassYear.FR }, "$id seniors graduated")
-        for ((id, srs) in fourthYear) assertTrue(League.roster(c, id).players.filter { it.name in srs && it.year != ClassYear.FR }.all { it.fifthYear }, "$id fourth-year seniors return as fifth-years")
+        for ((id, srs) in seniors) assertTrue(League.roster(c, id).players.none { it.name in srs && it.year != Stage.ROOKIE }, "$id seniors graduated")
+        for ((id, srs) in fourthYear) assertTrue(League.roster(c, id).players.filter { it.name in srs && it.year != Stage.ROOKIE }.all { it.fifthYear }, "$id fourth-year seniors return as fifth-years")
         for (t in c.teams.filter { it.id != c.userTeamId }) {
             val players = League.roster(c, t.id).players
             assertTrue(players.size in League.MIN_ROSTER..League.MAX_ROSTER, "${t.id} roster size ${players.size}")
@@ -105,7 +105,7 @@ class LeagueTest {
         assertTrue(spread.all { kotlin.math.abs(it.first - spread[0].first) <= 1.0 }, "the national average holds: ${spread.map { "%.1f".format(it.first) }}")
         assertTrue(spread.all { it.second - spread[0].second in -0.7..0.7 }, "the spread holds: ${spread.map { "%.1f".format(it.second) }}")
         assertTrue(r.top25Overlap in 11.0..18.5, "about 14 of each final top 25 repeat (real: about 14): ${r.top25Overlap}")
-        assertTrue(r.seasons.flatMap { it.classTop.take(3) }.toSet().size >= 4, "different schools land top classes")
+        assertTrue(r.seasons.flatMap { it.classTop.take(3) }.toSet().size >= 4, "different clubs land top classes")
     }
 
     @Test

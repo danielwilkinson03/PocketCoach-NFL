@@ -51,7 +51,7 @@ class GoalsTest {
         val kent = career("kent-state")
         assertEquals(JobLevel.BUILDING, Goals.level(kent))
         assertFalse(kent.goals.any { it.kind == GoalKind.MAKE_PLAYOFF })
-        // Ohio State's AD wants Michigan beaten.
+        // Ohio State's GM wants Michigan beaten.
         val osu = career("ohio-state")
         assertEquals("michigan", osu.goals.first { it.kind == GoalKind.BEAT_RIVAL }.opponentId)
     }

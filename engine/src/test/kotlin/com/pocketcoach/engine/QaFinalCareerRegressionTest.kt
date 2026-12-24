@@ -5,7 +5,7 @@ import com.pocketcoach.engine.data.RosterGen
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
-import com.pocketcoach.engine.season.AthleticDirectors
+import com.pocketcoach.engine.season.GeneralManagers
 import com.pocketcoach.engine.season.BoosterWish
 import com.pocketcoach.engine.season.Boosters
 import com.pocketcoach.engine.season.Career
@@ -26,7 +26,7 @@ import com.pocketcoach.engine.season.RivalCoaches
 import com.pocketcoach.engine.season.Scheme
 import com.pocketcoach.engine.season.SeasonEngine
 import com.pocketcoach.engine.season.SeasonPhase
-import com.pocketcoach.engine.season.SpringGame
+import com.pocketcoach.engine.season.CampGame
 import com.pocketcoach.engine.season.Staff
 import com.pocketcoach.engine.season.Tickets
 import com.pocketcoach.engine.season.TreeCoach
@@ -48,7 +48,7 @@ class QaFinalCareerRegressionTest {
     private fun atSpring(team: String, role: Role, seed: Long): Career {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, team, role, Difficulty.NO_FIRING, seed)
         c.phase = SeasonPhase.OFFSEASON
-        c.offseasonStep = OffseasonStep.SPRING
+        c.offseasonStep = OffseasonStep.CAMP
         return c
     }
 
@@ -58,17 +58,17 @@ class QaFinalCareerRegressionTest {
         for ((pos, n) in keep) {
             val at = c.roster.filter { it.position == pos }.sortedByDescending { it.overall }
             out += at.drop(n).map { it.id }
-            out += at.take(n).filter { it.year == com.pocketcoach.engine.model.ClassYear.SR }.map { it.id }
+            out += at.take(n).filter { it.year == com.pocketcoach.engine.model.Stage.VETERAN }.map { it.id }
         }
         c.roster = c.roster.filter { it.id !in out }.toMutableList()
         c.depth = com.pocketcoach.engine.sim.TeamFactory.bestDepth(c.roster).mapValues { it.value.toMutableList() }.toMutableMap()
     }
 
     private fun assertSquadsPlayable(c: Career, tag: String) {
-        val s = SpringGame.state(c)
+        val s = CampGame.state(c)
         assertEquals(s.squadA.size, s.squadA.toSet().size, "$tag: squad A lists a player twice")
         assertEquals(s.squadB.size, s.squadB.toSet().size, "$tag: squad B lists a player twice")
-        val setup = SpringGame.setup(c, s, PlayMode.QUICK_SIM, false, false)
+        val setup = CampGame.setup(c, s, PlayMode.QUICK_SIM, false, false)
         for (team in listOf(setup.home, setup.away)) {
             assertEquals(team.players.size, team.players.map { it.id }.toSet().size, "$tag: a squad dresses one id twice")
             for (pos in Position.entries) {
@@ -78,7 +78,7 @@ class QaFinalCareerRegressionTest {
         }
     }
 
-    // ---------- 1. spring game ----------
+    // ---------- 1. preseason scrimmage ----------
 
     @Test
     fun thinDefenseSpringGameIsPlayed() {
@@ -86,10 +86,10 @@ class QaFinalCareerRegressionTest {
             val c = atSpring(team, Role.OC, seed)
             thin(c, mapOf(Position.LB to 2, Position.S to 2, Position.DL to 3))
             assertSquadsPlayable(c, team)
-            SpringGame.simByStaff(c)
-            val s = c.spring!!
-            assertTrue(s.played, "$team: spring game was played")
-            assertTrue(s.standouts.isNotEmpty(), "$team: the staff's spring game really ran (not called off)")
+            CampGame.simByStaff(c)
+            val s = c.camp!!
+            assertTrue(s.played, "$team: preseason scrimmage was played")
+            assertTrue(s.standouts.isNotEmpty(), "$team: the staff's preseason scrimmage really ran (not called off)")
         }
     }
 
@@ -107,15 +107,15 @@ class QaFinalCareerRegressionTest {
     @Test
     fun springGameThatCannotBePlayedIsCalledOff() {
         val c = atSpring("georgia", Role.HC, 4)
-        val s = SpringGame.state(c)
+        val s = CampGame.state(c)
         val before = c.roster.associate { it.id to it.overall }
-        SpringGame.callOff(c)
+        CampGame.callOff(c)
         assertTrue(s.played && s.staffRan)
         assertTrue(s.battles.isEmpty())
-        SpringGame.applyBoosts(c)
+        CampGame.applyBoosts(c)
         assertTrue(c.roster.all { before[it.id] == it.overall }, "no boosts without a game")
         // The offseason goes on.
-        SeasonEngine.finishSpring(c, com.pocketcoach.engine.season.Focus.FUNDAMENTALS)
+        SeasonEngine.finishCamp(c, com.pocketcoach.engine.season.Focus.FUNDAMENTALS)
     }
 
     // ---------- 2. current team rating ----------
@@ -146,7 +146,7 @@ class QaFinalCareerRegressionTest {
         assertEquals(Role.OC, c.role, "you keep your job")
         assertEquals(boss.name, League.program(c, c.userTeamId)!!.coachName)
         assertTrue(news.any { it.contains(boss.name) && it.contains("retired") }, "news: $news")
-        assertNull(c.tree.coaches.firstOrNull { it.mentor && it.active && it.teamId == c.userTeamId && it.name == old.name }, "old boss leaves the school in your tree")
+        assertNull(c.tree.coaches.firstOrNull { it.mentor && it.active && it.teamId == c.userTeamId && it.name == old.name }, "old boss leaves the club in your tree")
         RivalCoaches.ensure(c)
         assertEquals(boss.name, RivalCoaches.coachAt(c, c.userTeamId)?.name)
         assertEquals(1, c.staff.count { it.role == Role.HC })
@@ -160,10 +160,10 @@ class QaFinalCareerRegressionTest {
         for (co in c.staff) assertEquals(ages[co.name]!! + 1, co.age)
     }
 
-    // ---------- 4. moving to a new school ----------
+    // ---------- 4. moving to a new club ----------
 
     @Test
-    fun movingSchoolsLeavesTheOldSchoolBehind() {
+    fun movingClubsLeavesTheOldClubBehind() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "georgia", Role.OC, Difficulty.NORMAL, 7)
         LeagueMeasure.playSeason(c)
         val st = Recruiting.state(c)
@@ -178,7 +178,7 @@ class QaFinalCareerRegressionTest {
         val ids = c.roster.map { it.id }.toSet()
         assertNull(c.event)
         assertEquals(Recruiting.nilPool(c), Recruiting.state(c).nilPoolK, "Toledo's NIL pool, not Georgia's")
-        assertEquals(50 + Staff.recruitingHours(c), Recruiting.state(c).hoursPerWeek)
+        assertEquals(50 + Staff.scoutingTrips(c), Recruiting.state(c).hoursPerWeek)
         assertTrue(Recruiting.state(c).prospects.none { it.userNil > 0 || it.userRev > 0 }, "old offers stay behind")
         assertTrue(Recruiting.nilLeftK(c) >= 0)
         assertEquals(0, c.tickets.lastSeasonAverage)
@@ -186,10 +186,10 @@ class QaFinalCareerRegressionTest {
         assertTrue(c.film.games.isEmpty())
         assertTrue(c.media.storylines.isEmpty())
         assertTrue(c.captains.captains.all { it in ids })
-        assertEquals("toledo", c.payroll.schoolId)
+        assertEquals("toledo", c.payroll.clubId)
         assertTrue(c.payroll.pay.keys.all { it in ids })
         val commits = Recruiting.state(c).prospects.filter { it.committedTo == c.userTeamId }.map { it.id }
-        assertTrue(commits.all { it in c.fans.commits }, "the new school's existing commits are not fresh news")
+        assertTrue(commits.all { it in c.fans.commits }, "the new club's existing commits are not fresh news")
         var guard = 0
         while (c.offseasonStep != OffseasonStep.NONE && guard++ < 20) SeasonEngine.advanceOffseason(c)
         assertTrue(c.tickets.seasonTickets <= Tickets.capacityFor(c, c.userTeamId))
@@ -291,10 +291,10 @@ class QaFinalCareerRegressionTest {
         assertNotNull(PositionCoaches.hire(c2, pricey), "can't spend the money the empty spots need")
     }
 
-    // ---------- 10. no school id in game logic ----------
+    // ---------- 10. no club id in game logic ----------
 
     @Test
-    fun notreDameStillPaysLikeAPowerSchool() {
+    fun notreDameStillPaysLikeAPowerClub() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NORMAL, 5)
         val nd = Contracts.marketSalaryK(c, "notre-dame", Role.HC)
         val uconn = Contracts.marketSalaryK(c, "uconn", Role.HC)
@@ -302,22 +302,22 @@ class QaFinalCareerRegressionTest {
         assertTrue(uconn < 2500, "UConn does not: $uconn")
     }
 
-    // ---------- 11. fired coaches and the president ----------
+    // ---------- 11. fired coaches and the owner ----------
 
     @Test
     fun firedCoachCannotGoToThePresident() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NORMAL, 5)
         c.phase = SeasonPhase.REVIEW
         c.reputation = 90
-        AthleticDirectors.state(c).confidence = 10
+        GeneralManagers.state(c).confidence = 10
         c.fired = false
-        assertNull(AthleticDirectors.presidentProblem(c))
+        assertNull(GeneralManagers.presidentProblem(c))
         c.fired = true
-        assertNotNull(AthleticDirectors.presidentProblem(c))
+        assertNotNull(GeneralManagers.presidentProblem(c))
     }
 
     @Test
-    fun theSchoolYouLeftDoesNotGrowTwice() {
+    fun theClubYouLeftDoesNotGrowTwice() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "georgia", Role.HC, Difficulty.NORMAL, 7)
         LeagueMeasure.playSeason(c)
         val offer = JobOffer("toledo", Role.HC, "test")

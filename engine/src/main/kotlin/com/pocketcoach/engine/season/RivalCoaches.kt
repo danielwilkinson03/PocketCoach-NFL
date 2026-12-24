@@ -30,7 +30,7 @@ enum class CoachPersonality(
 ) {
     @SerialName("FI") FIERY("Fiery", "Wears his heart on his sleeve. Takes losses personally and remembers every one.", 0.10, 1.0, 85, true),
     @SerialName("SH") SHOWMAN("Showman", "Loves the spotlight, a good quote and a trick play on a big stage.", 0.12, 2.0, 60, true),
-    @SerialName("OS") OLD_SCHOOL("Old school", "Runs the ball, plays field position and punts on 4th down.", -0.18, 0.5, 50, false),
+    @SerialName("OS") OLD_CLUB("Old school", "Runs the ball, plays field position and punts on 4th down.", -0.18, 0.5, 50, false),
     @SerialName("PR") PROFESSOR("Professor", "Calm and analytical. Trusts the numbers and goes for it on 4th down.", 0.18, 0.8, 20, false),
     @SerialName("CE") CEO("CEO", "A polished program builder. Guarded with the media and rarely rattled.", 0.0, 0.8, 35, false),
     @SerialName("GR") GRINDER("Grinder", "Blue-collar with a chip on his shoulder. Never forgets a slight.", -0.05, 0.7, 75, false),
@@ -52,7 +52,7 @@ class CoachStop(
 )
 
 /**
- * A computer head coach (docs/design/season-and-career.md, "Rival coaches and feuds"). Every FBS school has one.
+ * A computer head coach (docs/design/season-and-career.md, "Rival coaches and feuds"). Every FBS club has one.
  * His personality sets how he calls a game (4th downs, trick plays, mercy), his career moves through the real-life
  * carousel every offseason (wins, firings, moving up, retiring), and he keeps a feud meter with you.
  */
@@ -62,13 +62,13 @@ class HeadCoach(
     @SerialName("i") val id: Int,
     @SerialName("n") val name: String,
     @SerialName("a") var age: Int,
-    /** Current school ("" = out of coaching). */
+    /** Current club ("" = out of coaching). */
     @SerialName("t") var teamId: String,
     @SerialName("p") val personality: CoachPersonality,
     /** His own 4th-down style, -0.3..0.3 (personality and his habits). */
     @SerialName("b") val boldness: Double,
     @SerialName("s") var stops: MutableList<CoachStop> = mutableListOf(),
-    @SerialName("ct") @EncodeDefault(EncodeDefault.Mode.NEVER) var confTitles: Int = 0,
+    @SerialName("ct") @EncodeDefault(EncodeDefault.Mode.NEVER) var divTitles: Int = 0,
     @SerialName("pt") @EncodeDefault(EncodeDefault.Mode.NEVER) var playoffTrips: Int = 0,
     @SerialName("nt") @EncodeDefault(EncodeDefault.Mode.NEVER) var natTitles: Int = 0,
     /** Job security pressure, 0..100: 70+ and he's likely fired at season end. */
@@ -78,7 +78,7 @@ class HeadCoach(
     @SerialName("iy") @EncodeDefault(EncodeDefault.Mode.NEVER) var idleYears: Int = 0,
     /** The feud meter with you, 0..100. */
     @SerialName("e") @EncodeDefault(EncodeDefault.Mode.NEVER) var heat: Int = 0,
-    /** Your record against him (any school, any role). */
+    /** Your record against him (any club, any role). */
     @SerialName("vw") @EncodeDefault(EncodeDefault.Mode.NEVER) var vsWins: Int = 0,
     @SerialName("vl") @EncodeDefault(EncodeDefault.Mode.NEVER) var vsLosses: Int = 0,
     /** Season*100+week of your last game against him, and whether he won it. */
@@ -111,7 +111,7 @@ class CoachLeagueState(
 )
 
 /**
- * Rival head coaches and feuds. Every computer school has a named head coach with a personality and a career; he
+ * Rival head coaches and feuds. Every computer club has a named head coach with a personality and a career; he
  * calls games in his own style, and how your games against him go (running up the score, upsets, trash talk at your
  * press conference, taking his job) builds a feud meter that gives the next meeting an edge.
  */
@@ -129,7 +129,7 @@ object RivalCoaches {
 
     fun byId(c: Career, id: Int) = state(c).coaches.firstOrNull { it.id == id }
 
-    /** The head coach at [teamId] (for your own school: your boss, when you're a coordinator). */
+    /** The head coach at [teamId] (for your own club: your boss, when you're a coordinator). */
     fun coachAt(c: Career, teamId: String): HeadCoach? =
         if (teamId == "fcs") null else state(c).coaches.firstOrNull { it.active && it.teamId == teamId }
 
@@ -171,8 +171,8 @@ object RivalCoaches {
 
     /**
      * Who coaches where comes from the computer programs ([League]: hiring, firing and skill). This keeps a [HeadCoach]
-     * (personality, resume, feud) for each of them: a new name at a school means the old coach left (fired, retired,
-     * hired away or replaced by you) and the new one either moved from another school or is new to head coaching.
+     * (personality, resume, feud) for each of them: a new name at a club means the old coach left (fired, retired,
+     * hired away or replaced by you) and the new one either moved from another club or is new to head coaching.
      */
     fun ensure(c: Career) {
         val st = c.coaches
@@ -180,48 +180,48 @@ object RivalCoaches {
         val first = st.coaches.isEmpty()
         val rngBase = c.worldSeed xor 0x5EED_C0AC
         val offseason = c.phase == SeasonPhase.OFFSEASON || c.phase == SeasonPhase.REVIEW
-        // A head coach from your coaching tree is the coach at his school (the tree moves its own coaches).
+        // A head coach from your coaching tree is the coach at his club (the tree moves its own coaches).
         fun programName(teamId: String): String =
             if (teamId == c.userTeamId && c.role == Role.HC) ""
             else CoachingTree.coachAt(c, teamId, Role.HC)?.name ?: lg.programs[teamId]?.coachName.orEmpty()
         val start = nextSeason(c, offseason)
-        // 1. Coaches whose school has someone else now: hired away (his name is now another school's coach), or out.
+        // 1. Coaches whose club has someone else now: hired away (his name is now another club's coach), or out.
         for (h in st.coaches.filter { it.active && programName(it.teamId) != it.name }) {
-            val school = c.info(h.teamId).school
+            val club = c.info(h.teamId).club
             val dest = c.teams.firstOrNull { t -> t.id != h.teamId && programName(t.id) == h.name && st.coaches.none { it.active && it.teamId == t.id && it.name == h.name } }
             when {
                 h.teamId == c.userTeamId && c.role == Role.HC -> {
                     leave(c, h, "Replaced by you")
                     addHeat(h, 30.0)
-                    note(h, "${c.season}: you took his job at $school")
-                    st.carousel += "$school pushes out ${h.name} to hire you."
+                    note(h, "${c.season}: you took his job at $club")
+                    st.carousel += "$club pushes out ${h.name} to hire you."
                 }
                 dest != null -> {
-                    val to = c.info(dest.id).school
+                    val to = c.info(dest.id).club
                     leave(c, h, "Left for $to")
-                    st.carousel += "$to hires ${h.name} away from $school."
+                    st.carousel += "$to hires ${h.name} away from $club."
                     // A coach who walked into a sitting coach's job: that man is out (handled when his own turn comes).
                     st.coaches.firstOrNull { it.active && it.teamId == dest.id }?.let { other ->
                         if (other.age >= 63) { leave(c, other, "Retired"); other.retired = true } else leave(c, other, "Fired")
-                        st.carousel += "${c.info(dest.id).school} moves on from ${other.name}."
+                        st.carousel += "${c.info(dest.id).club} moves on from ${other.name}."
                     }
                     h.teamId = dest.id
                     h.idleYears = 0
                     h.stops += CoachStop(dest.id, start)
                     h.countedSeason = maxOf(h.countedSeason, start - 1)
                 }
-                h.age >= 63 -> { leave(c, h, "Retired"); h.retired = true; st.carousel += "$school: ${h.name} retires (${h.record} career)." }
-                else -> { leave(c, h, "Fired"); st.carousel += "$school moves on from ${h.name}." }
+                h.age >= 63 -> { leave(c, h, "Retired"); h.retired = true; st.carousel += "$club: ${h.name} retires (${h.record} career)." }
+                else -> { leave(c, h, "Fired"); st.carousel += "$club moves on from ${h.name}." }
             }
         }
-        // 2. Schools without a coach: an old name back in the game, or someone new to head coaching.
+        // 2. Clubs without a coach: an old name back in the game, or someone new to head coaching.
         for (t in c.teams) {
             val name = programName(t.id).takeIf { it.isNotBlank() } ?: continue
             if (st.coaches.any { it.active && it.teamId == t.id }) continue
-            val school = c.info(t.id).school
+            val club = c.info(t.id).club
             val back = st.coaches.firstOrNull { !it.retired && it.teamId.isEmpty() && it.name == name }
             if (back != null) {
-                st.carousel += "$school gives ${back.name} another shot."
+                st.carousel += "$club gives ${back.name} another shot."
                 back.teamId = t.id
                 back.idleYears = 0
                 back.stops += CoachStop(t.id, start)
@@ -232,7 +232,7 @@ object RivalCoaches {
             val years = lg.programs[t.id]?.coachYears ?: 0
             val h = newCoach(c, t.id, name, rng, veteran = first && years > 0, years = years, from = start)
             st.coaches += h
-            if (!first) st.carousel += "$school hires ${h.name}, a first-time head coach."
+            if (!first) st.carousel += "$club hires ${h.name}, a first-time head coach."
         }
         if (c.role != Role.HC) syncBoss(c)
     }
@@ -240,19 +240,19 @@ object RivalCoaches {
     /** First season a coach hired now coaches: next season during the review and offseason. */
     private fun nextSeason(c: Career, offseason: Boolean) = if (offseason) c.season + 1 else c.season
 
-    /** The school's old per-school 4th-down style (before coaches had names), so a school's coach keeps his habits. */
-    private fun schoolStyle(teamId: String) = ((teamId.hashCode() ushr 3) % 1000) / 1000.0 - 0.5
+    /** The club's old per-club 4th-down style (before coaches had names), so a club's coach keeps his habits. */
+    private fun clubStyle(teamId: String) = ((teamId.hashCode() ushr 3) % 1000) / 1000.0 - 0.5
 
     private fun newCoach(c: Career, teamId: String, name: String, rng: Random, veteran: Boolean, years: Int, from: Int): HeadCoach {
         val st = c.coaches
         val personality = CoachPersonality.entries[rng.nextInt(CoachPersonality.entries.size)]
-        val habit = if (veteran) schoolStyle(teamId) * 0.25 else rng.nextDouble(-0.12, 0.12)
+        val habit = if (veteran) clubStyle(teamId) * 0.25 else rng.nextDouble(-0.12, 0.12)
         val bold = (habit + personality.boldness * 0.8).coerceIn(-0.3, 0.3)
         val prestige = c.ts(teamId)?.prestige ?: 40
         val age = if (veteran) (38 + years + rng.nextInt(0, 22)).coerceAtMost(68) else rng.nextInt(37, 53)
         val h = HeadCoach(st.nextId++, name, age, teamId, personality, (bold * 100).roundToInt() / 100.0)
         if (veteran) {
-            // A believable resume: his years at this school, and often an earlier head coaching job.
+            // A believable resume: his years at this club, and often an earlier head coaching job.
             val rate = (0.32 + prestige / 220.0 + rng.nextDouble(-0.1, 0.1)).coerceIn(0.25, 0.85)
             if (age >= 50 && rng.nextInt(100) < 55) {
                 val earlier = rng.nextInt(3, 8)
@@ -260,7 +260,7 @@ object RivalCoaches {
                 if (small != null) {
                     val g = earlier * 12
                     val w = (g * (rate + 0.05)).roundToInt().coerceIn(0, g)
-                    h.stops += CoachStop(small.id, c.season - years - earlier, c.season - years - 1, w, g - w, "Left for ${c.info(teamId).school}")
+                    h.stops += CoachStop(small.id, c.season - years - earlier, c.season - years - 1, w, g - w, "Left for ${c.info(teamId).club}")
                 }
             }
             val g = years * 12
@@ -274,7 +274,7 @@ object RivalCoaches {
         h.countedSeason = from - 1
         return h
     }
-    /** As a coordinator, your head coach on the staff list is the league's coach at your school. */
+    /** As a coordinator, your head coach on the staff list is the league's coach at your club. */
     fun syncBoss(c: Career) {
         if (c.role == Role.HC) return
         val boss = c.coaches.coaches.firstOrNull { it.active && it.teamId == c.userTeamId } ?: return
@@ -395,10 +395,10 @@ object RivalCoaches {
         c.coaches.handshake = shake
         c.coaches.handshakeGame = c.season * 100 + c.week
         val out = mutableListOf<String>()
-        if (h.heat >= HEATED && before < HEATED) out += "Feud alert: ${h.name} of ${c.info(oppId).school} is not happy with you."
+        if (h.heat >= HEATED && before < HEATED) out += "Feud alert: ${h.name} of ${c.info(oppId).club} is not happy with you."
         if (h.heat >= BITTER && before < BITTER) out += "It's a full-blown feud between you and ${h.name}."
         if (h.heat >= HEATED) {
-            News.coaching(c, "Handshake watch: ${c.userTeam.school} vs ${c.info(oppId).school}", "$shake ${reasons.firstOrNull()?.substringAfter(": ")?.let { "The talk afterward was all about $it." } ?: ""}".trim(),
+            News.coaching(c, "Handshake watch: ${c.userTeam.club} vs ${c.info(oppId).club}", "$shake ${reasons.firstOrNull()?.substringAfter(": ")?.let { "The talk afterward was all about $it." } ?: ""}".trim(),
                 listOf(c.userTeamId, oppId), big = h.heat >= BITTER)
         }
         return out
@@ -406,7 +406,7 @@ object RivalCoaches {
 
     // ---------- the carousel ----------
 
-    /** Expected win share for a school's prestige. */
+    /** Expected win share for a club's prestige. */
     private fun expectedRate(prestige: Int) = (0.3 + prestige / 160.0).coerceIn(0.3, 0.85)
 
     /**
@@ -423,14 +423,14 @@ object RivalCoaches {
             val ts = c.ts(h.teamId) ?: continue
             if (h.countedSeason < c.season && stop.from <= c.season) {
                 stop.wins += ts.wins; stop.losses += ts.losses
-                if (ts.confChampion) h.confTitles++
+                if (ts.divChampion) h.divTitles++
                 if (h.teamId in c.playoffSeeds) h.playoffTrips++
                 if (c.champion == h.teamId) h.natTitles++
                 h.countedSeason = c.season
             }
             val games = (ts.wins + ts.losses).coerceAtLeast(1)
             val gap = ts.wins.toDouble() / games - expectedRate(ts.prestige)
-            h.seat = (h.seat * 0.55 + 20 - gap * 120 + (if (ts.confChampion) -15 else 0) + (if (tenure(c, h) <= 1) -10 else 0)).roundToInt().coerceIn(0, 100)
+            h.seat = (h.seat * 0.55 + 20 - gap * 120 + (if (ts.divChampion) -15 else 0) + (if (tenure(c, h) <= 1) -10 else 0)).roundToInt().coerceIn(0, 100)
         }
     }
 
@@ -473,14 +473,14 @@ object RivalCoaches {
     }
 
     /**
-     * One of your coordinators leaves to become head coach at [teamId] (a smaller school): he replaces the coach
-     * there and becomes a rival you may face. Returns the school.
+     * One of your coordinators leaves to become head coach at [teamId] (a smaller club): he replaces the coach
+     * there and becomes a rival you may face. Returns the club.
      */
     fun hireAssistant(c: Career, co: Coach, teamId: String?): String? {
         if (teamId == null || teamId == c.userTeamId) return null
         val prog = League.ensure(c).programs[teamId] ?: return null
         prog.coachName = co.name
-        // A first-time head coach rates about like any new hire at a school this size; a sharp play caller a bit better.
+        // A first-time head coach rates about like any new hire at a club this size; a sharp play caller a bit better.
         prog.coach = (League.typicalCoach(c.ts(teamId)?.prestige ?: 30) + ((co.calling - 70) * 0.15).coerceIn(-3.0, 3.0)).roundToInt().coerceIn(35, 92)
         prog.coachYears = 0
         prog.hotSeat = 0

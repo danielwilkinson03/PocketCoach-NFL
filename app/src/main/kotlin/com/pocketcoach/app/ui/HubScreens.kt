@@ -104,7 +104,7 @@ fun HubShell(c: Career, tab: HubTab, act: HubActions, version: Int, content: @Co
         else -> "Week ${c.week}"
     }
     val title = when (sectionOf(tab)) {
-        HubTab.WEEK -> c.userTeam.school + " " + c.userTeam.nickname
+        HubTab.WEEK -> c.userTeam.club + " " + c.userTeam.nickname
         HubTab.TEAM -> "Squad"
         HubTab.RECRUIT -> "Recruiting"
         HubTab.SCHEDULE -> "League"
@@ -128,9 +128,9 @@ fun HubShell(c: Career, tab: HubTab, act: HubActions, version: Int, content: @Co
     }
 }
 
-/** The name to show for a team in a scheduled game: the real FCS school when the game names one, otherwise the team's school. */
+/** The name to show for a team in a scheduled game: the real FCS club when the game names one, otherwise the team's club. */
 fun gameTeamName(c: Career, g: com.pocketcoach.engine.season.ScheduledGame, id: String = g.opponentOf(c.userTeamId)): String =
-    if (g.fcsName.isNotBlank() && c.info(id).id == Career.FCS_TEAM.id) g.fcsName else c.info(id).school
+    if (g.fcsName.isNotBlank() && c.info(id).id == Career.FCS_TEAM.id) g.fcsName else c.info(id).club
 
 /** Home: next match, the matchup read, this week's preparation, and the inbox. */
 @Composable
@@ -359,7 +359,7 @@ private fun todoTarget(t: com.pocketcoach.engine.season.TodoTarget): Screen = wh
     com.pocketcoach.engine.season.TodoTarget.RECRUITING -> Screen.Hub(HubTab.RECRUIT)
     com.pocketcoach.engine.season.TodoTarget.PRESS -> Screen.Press
     com.pocketcoach.engine.season.TodoTarget.STORYLINES -> Screen.Storylines
-    com.pocketcoach.engine.season.TodoTarget.ATHLETIC_DIRECTOR -> Screen.AthleticDirector
+    com.pocketcoach.engine.season.TodoTarget.ATHLETIC_DIRECTOR -> Screen.GeneralManager
     com.pocketcoach.engine.season.TodoTarget.RIVALRY -> Screen.RivalryWeek()
     com.pocketcoach.engine.season.TodoTarget.CALL_SHEET -> Screen.CallSheet(Screen.Hub())
     com.pocketcoach.engine.season.TodoTarget.PRACTICE -> Screen.Practice
@@ -457,7 +457,7 @@ fun ScheduleTab(c: Career, act: HubActions) {
             if (com.pocketcoach.engine.season.FutureSchedule.available()) item {
                 PcCard(Modifier.fillMaxWidth().padding(16.dp), onClick = { act.go(Screen.FutureSchedule) }) {
                     Text("Future schedules", style = FoType.bodyStrong)
-                    Text(futureScheduleLine(c) + if (c.role == com.pocketcoach.engine.model.Role.HC) ". Tap to sign non-conference games." else ". Tap to see what's coming.",
+                    Text(futureScheduleLine(c) + if (c.role == com.pocketcoach.engine.model.Role.HC) ". Tap to sign non-division games." else ". Tap to see what's coming.",
                         style = FoType.small.copy(color = Fo.Muted))
                 }
             }
@@ -469,15 +469,15 @@ fun ScheduleTab(c: Career, act: HubActions) {
 fun RankingsTab(c: Career, act: HubActions) {
     var view by rememberSaveable { mutableStateOf("Top 25") }
     val committee = com.pocketcoach.engine.season.Committee.latest(c)
-    val confs = listOfNotNull("Top 25", committee?.let { CFP_VIEW }, c.userTeam.conference) + c.teamInfo.map { it.conference }.distinct().filter { it != c.userTeam.conference }.sorted()
+    val divs = listOfNotNull("Top 25", committee?.let { CFP_VIEW }, c.userTeam.division) + c.teamInfo.map { it.division }.distinct().filter { it != c.userTeam.division }.sorted()
     Column(Modifier.fillMaxSize()) {
         LeagueTabs(HubTab.RANKINGS, act)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            confs.forEach { MiniChip(it, view == it, Modifier) { view = it } }
+            divs.forEach { MiniChip(it, view == it, Modifier) { view = it } }
         }
         PanelRow(
             "League stats & record books",
-            detail = "Player leaders and team stats by conference; school, conference and FBS records",
+            detail = "Player leaders and team stats by division; club, division and FBS records",
             status = "Open", statusColor = LocalAccent.current, first = true,
         ) { act.go(Screen.Honors(HonorsTab.LEADERS)) }
         Hairline()
@@ -500,7 +500,7 @@ fun RankingsTab(c: Career, act: HubActions) {
                         Text("${e.rank}", style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(0.45f))
                         Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
                             TeamBadge(info, 22.dp); HGap(8.dp)
-                            Text(info.school, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(info.club, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(e.record, style = FoType.body, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                         val mv = com.pocketcoach.engine.season.Committee.move(e, committee.number == 1)
@@ -528,10 +528,10 @@ fun RankingsTab(c: Career, act: HubActions) {
                     Text(if (t.rank in 1..25) "${t.rank}" else "–", style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(0.45f))
                     Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
                         TeamBadge(info, 22.dp); HGap(8.dp)
-                        Text(info.school, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(info.club, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         divisions[t.id]?.let { HGap(6.dp); Text(it, style = FoType.small.copy(color = Fo.Text2), maxLines = 1) }
                     }
-                    Text(if (top) t.record else "${t.confWins}-${t.confLosses}", style = FoType.body, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                    Text(if (top) t.record else "${t.divWins}-${t.divLosses}", style = FoType.body, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     Text(if (top) "${t.offense} / ${t.defense}" else t.record, style = FoType.body.copy(color = Fo.Text2), modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
                 }
                 Hairline(Fo.LineSoft)
@@ -649,7 +649,7 @@ fun PlayerDetailScreen(vm: AppViewModel, id: Int, back: Screen) {
     val mates = c.roster.filter { it.position == p.position }.sortedByDescending { it.overall }
     val rank = mates.indexOfFirst { it.id == p.id } + 1
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(p.name, onBack = { vm.go(back) }, subtitle = "${p.position.label} · ${p.classLabel} · ${p.homeState}")
+        ScreenHeader(p.name, onBack = { vm.go(back) }, subtitle = "${p.position.label} · ${p.classLabel} · ${p.college}")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
                 listOf(
@@ -764,7 +764,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)) {
         SectionLabel("Coach")
         PcCard(Modifier.fillMaxWidth()) {
-            KeyValue("Job", "${c.role.longLabel}, ${c.userTeam.school}")
+            KeyValue("Job", "${c.role.longLabel}, ${c.userTeam.club}")
             KeyValue("Mode", c.mode.label)
             KeyValue("Job security setting", c.difficulty.label)
             KeyValue("Reputation", "${c.reputation} / 100")
@@ -775,10 +775,10 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         Gap(8.dp)
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.CoachProfile) }) {
             val total = com.pocketcoach.engine.season.CoachProfile.overall(c)
-            val (natl, conf, _) = com.pocketcoach.engine.season.CoachProfile.titles(c)
+            val (natl, div, _) = com.pocketcoach.engine.season.CoachProfile.titles(c)
             Text("Coach profile: ${total.record} career", style = FoType.bodyStrong)
-            Text("Record by season, school, role and opponent; bowls, playoffs and ranked wins; awards; players you sent to the NFL." +
-                (if (natl + conf > 0) " $natl national, $conf conference title${if (conf == 1) "" else "s"}." else ""),
+            Text("Record by season, club, role and opponent; bowls, playoffs and ranked wins; awards; players you sent to the NFL." +
+                (if (natl + div > 0) " $natl national, $div division title${if (div == 1) "" else "s"}." else ""),
                 style = FoType.small.copy(color = Fo.Muted))
         }
         PcCard(Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { vm.go(Screen.Fans(Screen.Hub(HubTab.CAREER))) }) {
@@ -794,7 +794,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
             val money = com.pocketcoach.engine.season.Recruiting::money
             KeyValue("Salary", "${money(k.salaryK)} a year")
             KeyValue("Years left", "${k.yearsLeft} of ${k.years}" + if (k.extensions > 0) " (extended ${k.extensions}x)" else "")
-            KeyValue("If you're fired", "school owes ${money(com.pocketcoach.engine.season.Contracts.firedPayoutK(k))}")
+            KeyValue("If you're fired", "club owes ${money(com.pocketcoach.engine.season.Contracts.firedPayoutK(k))}")
             KeyValue("To leave early", "you owe ${money(com.pocketcoach.engine.season.Contracts.leaveBuyoutK(k))}")
             KeyValue("Career earnings", money(deal.earningsK))
         }
@@ -803,8 +803,8 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Honors()) }) {
             val last = com.pocketcoach.engine.season.Honors.state(c).seasons.lastOrNull()
             val heisman = last?.awards?.firstOrNull { it.award == com.pocketcoach.engine.season.Award.HEISMAN }?.winner
-            Text(if (heisman != null && last != null) "${last.season} ${Award.HEISMAN.short}: ${heisman.name}, ${c.info(heisman.teamId).school}" else "${Award.HEISMAN.short} watch, league stats and awards night", style = FoType.bodyStrong)
-            Text("Awards, league stats by conference, school, conference and FBS record books, Ring of Honor and the Hall of Fame.", style = FoType.small.copy(color = Fo.Muted))
+            Text(if (heisman != null && last != null) "${last.season} ${Award.HEISMAN.short}: ${heisman.name}, ${c.info(heisman.teamId).club}" else "${Award.HEISMAN.short} watch, league stats and awards night", style = FoType.bodyStrong)
+            Text("Awards, league stats by division, club, division and FBS record books, Ring of Honor and the Hall of Fame.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Yearbook & scrapbook")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Scrapbook()) }) {
@@ -827,12 +827,12 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
             KeyValue("Your career trophy wins", "${st.trophyCase.size}")
             Text("Tap for the trophy case, rivalry series records, streaks and program history.", style = FoType.small.copy(color = Fo.Muted))
         }
-        SectionLabel("Conferences")
-        PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Conferences) }) {
+        SectionLabel("Divisions")
+        PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Divisions) }) {
             val invite = com.pocketcoach.engine.season.Realignment.userInvite(c)
             val coming = com.pocketcoach.engine.season.Realignment.pending(c).count { it.status == com.pocketcoach.engine.season.MoveStatus.PENDING }
-            if (invite != null) Text("The ${invite.to} wants ${c.userTeam.school} in ${invite.season}", style = FoType.bodyStrong.copy(color = Fo.Gold))
-            KeyValue("Your league", c.userTeam.conference)
+            if (invite != null) Text("The ${invite.to} wants ${c.userTeam.club} in ${invite.season}", style = FoType.bodyStrong.copy(color = Fo.Gold))
+            KeyValue("Your league", c.userTeam.division)
             KeyValue("Moves announced", "$coming")
             Text("Tap for realignment: coming moves (veto any of them), every league's lineup and the setting.", style = FoType.small.copy(color = Fo.Muted))
         }
@@ -840,7 +840,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.RivalCoaches) }) {
             val top = com.pocketcoach.engine.season.RivalCoaches.feuds(c).firstOrNull()
             Text(if (top != null && top.heat >= 20) "${com.pocketcoach.engine.season.RivalCoaches.heatLabel(top.heat)}: ${top.name}" else "Every head coach in the country", style = FoType.bodyStrong)
-            Text("Tap for your feuds, your conference's coaches and the coaching carousel.", style = FoType.small.copy(color = Fo.Muted))
+            Text("Tap for your feuds, your division's coaches and the coaching carousel.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Rulebook")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Rulebook) }) {
@@ -891,10 +891,10 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
             c.staff.sortedBy { it.role.ordinal }.forEach { co -> KeyValue("${co.role.label}: ${co.name}", "calling ${co.calling}") }
             Text("Tap to see your staff${if (c.role == com.pocketcoach.engine.model.Role.HC) " and hire coordinators" else ""}.", style = FoType.small.copy(color = Fo.Muted))
         }
-        SectionLabel("Athletic director")
-        PcCard(Modifier.fillMaxWidth(), highlight = c.ad?.meeting != null && c.role == com.pocketcoach.engine.model.Role.HC, onClick = { vm.go(Screen.AthleticDirector) }) {
+        SectionLabel("General manager")
+        PcCard(Modifier.fillMaxWidth(), highlight = c.gm?.meeting != null && c.role == com.pocketcoach.engine.model.Role.HC, onClick = { vm.go(Screen.GeneralManager) }) {
             Text(adLine(c), style = FoType.bodyStrong)
-            Text(if (c.ad?.meeting != null && c.role == com.pocketcoach.engine.model.Role.HC) "The AD wants to meet. Tap to go in." else "Tap to see your boss's personality, this season's demand and your standing.", style = FoType.small.copy(color = Fo.Muted))
+            Text(if (c.gm?.meeting != null && c.role == com.pocketcoach.engine.model.Role.HC) "The GM wants to meet. Tap to go in." else "Tap to see your boss's personality, this season's demand and your standing.", style = FoType.small.copy(color = Fo.Muted))
         }
         SectionLabel("Coaching tree")
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.CoachingTree(Screen.Hub(HubTab.CAREER))) }) {

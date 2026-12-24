@@ -43,7 +43,7 @@ data class ExhibitionConfig(
     val historicId: String? = null,
     /** Started as the daily moment for this day (days since 1970); -1 otherwise. Only the first try of a day counts. */
     val daily: Long = -1,
-    /** Your uniform set (index into your school's sets; -1 = the usual one). */
+    /** Your uniform set (index into your club's sets; -1 = the usual one). */
     val uniform: Int = -1,
     /** The opponent's set as shown on the setup screen (-1 = chosen at kickoff). */
     val opponentUniform: Int = -1,
@@ -84,7 +84,7 @@ data class ExhibitionSave(
 /**
  * A late-game challenge. Scores and field position are from the user's side; [ballOn] is yards from the
  * offense's own goal line (so 25 = own 25 when the user has the ball, or the opponent's own 25 when they do).
- * Scenarios are situations only: no school is named, the player picks the teams.
+ * Scenarios are situations only: no club is named, the player picks the teams.
  */
 data class Scenario(
     val id: String,

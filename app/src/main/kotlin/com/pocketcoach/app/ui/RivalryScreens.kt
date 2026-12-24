@@ -34,7 +34,7 @@ fun RivalryCountdownCard(c: Career, version: Int, act: HubActions) {
         Panel("Rivalry countdown", trailing = "Series", onTrailing = { act.go(Screen.RivalryWeek()) }) {
             PanelRow(
                 "${RivalryWeek.countdownText(cd)} to the ${cd.game.rivalry}",
-                "${if (cd.game.homeId == c.userTeamId) "vs" else "at"} ${opp.school} · ${if (cd.weeks == 1) "next week" else "in ${cd.weeks} weeks"}",
+                "${if (cd.game.homeId == c.userTeamId) "vs" else "at"} ${opp.club} · ${if (cd.weeks == 1) "next week" else "in ${cd.weeks} weeks"}",
                 first = true,
             ) { act.go(Screen.RivalryWeek()) }
         }
@@ -87,7 +87,7 @@ fun RivalryWeekScreen(vm: AppViewModel, back: Screen) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TeamBadge(c.userTeam, 24.dp); HGap(8.dp)
-                        Text("${if (cd.game.homeId == us) "vs" else if (cd.game.neutral) "vs" else "at"} ${c.info(them).school}", style = FoType.title.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
+                        Text("${if (cd.game.homeId == us) "vs" else if (cd.game.neutral) "vs" else "at"} ${c.info(them).club}", style = FoType.title.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
                         TeamBadge(c.info(them), 24.dp)
                     }
                     Gap(4.dp)

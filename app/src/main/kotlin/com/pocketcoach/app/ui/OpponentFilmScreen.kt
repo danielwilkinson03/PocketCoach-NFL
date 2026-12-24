@@ -62,7 +62,7 @@ fun OpponentFilmScreen(vm: AppViewModel) {
         mutableIntStateOf(if (!open) clips.size else clips.indices.firstOrNull { OpponentFilm.answerOf(c, it) < 0 } ?: clips.size)
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Film room", onBack = { vm.go(Screen.Hub()) }, subtitle = "${opp.school} · ${OpponentFilm.summary(c)}")
+        ScreenHeader("Film room", onBack = { vm.go(Screen.Hub()) }, subtitle = "${opp.club} · ${OpponentFilm.summary(c)}")
         if (index >= clips.size) {
             FilmResults(vm, clips, open) { index = it }
         } else {

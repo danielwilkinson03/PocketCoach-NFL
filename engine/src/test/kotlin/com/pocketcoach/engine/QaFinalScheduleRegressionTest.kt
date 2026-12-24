@@ -20,29 +20,29 @@ class QaFinalScheduleRegressionTest {
 
     private fun move(c: Career, moves: List<Pair<String, String>>) {
         val m = moves.toMap()
-        c.teamInfo = c.teamInfo.map { t -> m[t.id]?.let { t.copy(conference = it) } ?: t }
+        c.teamInfo = c.teamInfo.map { t -> m[t.id]?.let { t.copy(division = it) } ?: t }
     }
 
-    /** Pairs of schools that really meet twice in the data pack's season (a regular-season rematch). */
+    /** Pairs of clubs that really meet twice in the data pack's season (a regular-season rematch). */
     private val packRematches: Set<Set<String>> = DataPackLoader.schedule()!!.games.filter { it.home != "fcs" && it.away != "fcs" }
         .groupingBy { setOf(it.home, it.away) }.eachCount().filter { it.value > 1 }.keys
 
     private fun line(id: String, g: List<ScheduledGame>) = "$id: " + g.filter { it.involves(id) }.joinToString {
-        "w${it.week} ${it.awayId}@${it.homeId}${if (it.conference) "*" else ""}${if (it.neutral) " (n)" else ""}${if (it.label.isNotEmpty()) " [${it.label}]" else ""}"
+        "w${it.week} ${it.awayId}@${it.homeId}${if (it.division) "*" else ""}${if (it.neutral) " (n)" else ""}${if (it.label.isNotEmpty()) " [${it.label}]" else ""}"
     }
 
     /** Everything wrong with one season's schedule. */
     private fun problems(c: Career, season: Int, games: List<ScheduledGame>, homeRoad: Boolean): List<String> {
         val out = mutableListOf<String>()
-        val confGames = pack.conferences.associate { it.name to it.confGames }
-        val sizes = c.teamInfo.groupingBy { it.conference }.eachCount()
-        val packConf = pack.teams.associate { it.id to it.conference }
-        val moved = c.teamInfo.filter { packConf[it.id] != it.conference }
-        val redrawn = (moved.map { it.conference } + moved.mapNotNull { packConf[it.id] }).toSet()
+        val divGames = pack.divisions.associate { it.name to it.divGames }
+        val sizes = c.teamInfo.groupingBy { it.division }.eachCount()
+        val packDiv = pack.teams.associate { it.id to it.division }
+        val moved = c.teamInfo.filter { packDiv[it.id] != it.division }
+        val redrawn = (moved.map { it.division } + moved.mapNotNull { packDiv[it.id] }).toSet()
         for (t in c.teams) {
             val id = t.id
             val g = games.filter { it.involves(id) }
-            // Real signed games are locked: a school whose weeks are mostly real games can't always be evened out.
+            // Real signed games are locked: a club whose weeks are mostly real games can't always be evened out.
             val real = FutureSchedule.gamesIn(c, season).count { it.kind == FutureKind.REAL && it.involves(id) }
             val most = Schedule.allowance(c, games, id)
             if (g.size < Schedule.FULL_SEASON_GAMES || g.size > most) out += "$season games=${g.size} (most $most) ${line(id, games)}"
@@ -50,15 +50,15 @@ class QaFinalScheduleRegressionTest {
             val dup = g.filter { it.opponentOf(id) != "fcs" && setOf(id, it.opponentOf(id)) !in packRematches }
                 .groupingBy { it.opponentOf(id) }.eachCount().filter { it.value > 1 }
             if (dup.isNotEmpty()) out += "$season plays twice $dup ${line(id, games)}"
-            val conf = c.info(id).conference
-            val cg = g.count { it.conference }
-            if (g.any { it.conference && c.info(it.opponentOf(id)).conference != conf }) out += "$season conference game across leagues ${line(id, games)}"
-            if (conf == "Independent") {
-                if (cg > 0) out += "$season independent with $cg conference games ${line(id, games)}"
-            } else if (conf in redrawn && real < 4) {
-                val league = confGames[conf] ?: 8
+            val div = c.info(id).division
+            val cg = g.count { it.division }
+            if (g.any { it.division && c.info(it.opponentOf(id)).division != div }) out += "$season division game across leagues ${line(id, games)}"
+            if (div == "Independent") {
+                if (cg > 0) out += "$season independent with $cg division games ${line(id, games)}"
+            } else if (div in redrawn && real < 4) {
+                val league = divGames[div] ?: 8
                 // One short is fine in an odd-sized league, or when the one partner left has already been played.
-                if (sizes.getValue(conf) >= 8 && (cg > league || cg < league - 1)) out += "$season $conf plays $league, has $cg ${line(id, games)}"
+                if (sizes.getValue(div) >= 8 && (cg > league || cg < league - 1)) out += "$season $div plays $league, has $cg ${line(id, games)}"
             }
             val home = g.count { it.homeId == id && !it.neutral }
             val road = g.count { it.awayId == id && !it.neutral }
@@ -74,7 +74,7 @@ class QaFinalScheduleRegressionTest {
         seasons.flatMap { s -> problems(c, s, season(c, s), homeRoad = homeRoad && s > 2026) }
 
     @Test
-    fun labelledGamesCountAfterAConferenceMove() {
+    fun labelledGamesCountAfterADivisionMove() {
         val c = career()
         move(c, listOf("memphis" to "ACC"))
         val bad = scan(c, 2026..2029)
@@ -88,7 +88,7 @@ class QaFinalScheduleRegressionTest {
         for (seed in listOf(5L, 9L)) {
             val c = career(seed)
             move(c, listOf("kent-state" to "Big Ten", "appalachian-state" to "American", "notre-dame" to "ACC", "texas" to "Independent",
-                "marshall" to "Conference USA", "oregon-state" to "Mountain West", "washington-state" to "Mountain West", "georgia-southern" to "MAC"))
+                "marshall" to "Division USA", "oregon-state" to "Mountain West", "washington-state" to "Mountain West", "georgia-southern" to "MAC"))
             val bad = scan(c, 2026..2030, homeRoad = false)
             assertTrue(bad.isEmpty(), "seed $seed:\n" + bad.take(10).joinToString("\n"))
             for (s in 2026..2030) {
@@ -137,15 +137,15 @@ class QaFinalScheduleRegressionTest {
                 }
             }
             assertEquals(a.season, b.season)
-            assertEquals(a.teamInfo.map { it.conference }, b.teamInfo.map { it.conference })
-            assertEquals(a.schedule.map { "${it.week} ${it.awayId}@${it.homeId} ${it.conference}" }, b.schedule.map { "${it.week} ${it.awayId}@${it.homeId} ${it.conference}" },
+            assertEquals(a.teamInfo.map { it.division }, b.teamInfo.map { it.division })
+            assertEquals(a.schedule.map { "${it.week} ${it.awayId}@${it.homeId} ${it.division}" }, b.schedule.map { "${it.week} ${it.awayId}@${it.homeId} ${it.division}" },
                 "${a.season} schedule")
             checked += a.season
         }
         assertEquals(listOf(2027, 2028, 2029), checked)
-        // After James Madison's real move: no real "non-conference" game is left between two league mates.
+        // After James Madison's real move: no real "non-division" game is left between two league mates.
         val inLeague = FutureSchedule.state(a).all().filter { g ->
-            g.homeId != "fcs" && g.awayId != "fcs" && a.info(g.homeId).conference == a.info(g.awayId).conference && a.info(g.homeId).conference != "Independent"
+            g.homeId != "fcs" && g.awayId != "fcs" && a.info(g.homeId).division == a.info(g.awayId).division && a.info(g.homeId).division != "Independent"
         }
         assertTrue(inLeague.isEmpty(), inLeague.take(5).joinToString { "${it.season} ${it.awayId}@${it.homeId}" })
     }

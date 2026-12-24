@@ -58,7 +58,7 @@ fun CommitteeCard(vm: AppViewModel, c: Career) {
             style = FoType.small,
         )
         Text(
-            (mine?.let { "${c.userTeam.school} is No. ${it.rank}" } ?: "${c.userTeam.school} is not ranked") + " · tap to watch the reveal",
+            (mine?.let { "${c.userTeam.club} is No. ${it.rank}" } ?: "${c.userTeam.club} is not ranked") + " · tap to watch the reveal",
             style = FoType.small.copy(color = Fo.Gold),
         )
     }
@@ -136,7 +136,7 @@ private fun CommitteeRow(c: Career, e: CommitteeEntry, first: Boolean, highlight
             Text("${e.rank}", style = FoType.bodyStrong.copy(color = Fo.Text2), modifier = Modifier.weight(0.5f))
             Row(Modifier.weight(3f), verticalAlignment = Alignment.CenterVertically) {
                 TeamBadge(info, 22.dp); HGap(8.dp)
-                Text(info.school, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(info.club, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(e.record, style = FoType.body, modifier = Modifier.weight(0.8f), textAlign = TextAlign.End)
             val mv = Committee.move(e, first)
@@ -173,7 +173,7 @@ private fun FieldPanel(c: Career, r: CommitteeRelease) {
                 Row(Modifier.fillMaxWidth().background(if (mine) Fo.CardHi else Color.Transparent).heightIn(min = 40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", style = FoType.bodyStrong.copy(color = Fo.Text2), modifier = Modifier.width(28.dp))
                     TeamBadge(c.info(id), 20.dp); HGap(8.dp)
-                    Text(c.info(id).school, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(c.info(id).club, style = FoType.bodyStrong.copy(color = if (mine) LocalAccent.current else Fo.Text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     val tag = listOfNotNull(r.bids[i].takeIf { it.isNotEmpty() }, if (i < byes) "bye" else null).joinToString(" · ").ifEmpty { "at-large" }
                     Text(tag, style = FoType.small.copy(color = if (r.bids[i].isNotEmpty()) Fo.Gold else Fo.Text2), maxLines = 1)
                 }
@@ -181,13 +181,13 @@ private fun FieldPanel(c: Career, r: CommitteeRelease) {
             if (r.out.isNotEmpty()) {
                 Hairline()
                 Text(
-                    (if (r.final) "Left out: " else "First four out: ") + r.out.joinToString(", ") { c.info(it).school },
+                    (if (r.final) "Left out: " else "First four out: ") + r.out.joinToString(", ") { c.info(it).club },
                     style = FoType.small, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 )
             }
             if (!r.final) {
                 Text(
-                    "The highest-ranked team in each conference stands in as its champion until the title games are played.",
+                    "The highest-ranked team in each division stands in as its champion until the title games are played.",
                     style = FoType.small.copy(color = Fo.Muted, fontSize = 12.sp), modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 )
             }

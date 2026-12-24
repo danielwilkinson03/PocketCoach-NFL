@@ -43,7 +43,7 @@ class SeasonTest {
     fun dataPackHasAllFbsTeamsInOneFile() {
         assertTrue(pack.teams.size >= 130, "teams: ${pack.teams.size}")
         assertEquals(pack.teams.size, pack.teams.map { it.id }.toSet().size, "unique ids")
-        pack.teams.forEach { assertTrue(it.primaryColor.matches(Regex("#[0-9A-Fa-f]{6}")), it.school) }
+        pack.teams.forEach { assertTrue(it.primaryColor.matches(Regex("#[0-9A-Fa-f]{6}")), it.club) }
     }
 
     @Test

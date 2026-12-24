@@ -63,7 +63,7 @@ class GameGradesTest {
     @Test
     fun keyCallsAreGraded() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "kansas", Role.HC, Difficulty.NORMAL, 21)
-        // Skip ahead to conference play (closer games than the openers).
+        // Skip ahead to division play (closer games than the openers).
         while (c.week < 6) {
             if (c.userGameThisWeek() == null) { SeasonEngine.endWeek(c); continue }
             SeasonEngine.prepareForGame(c)

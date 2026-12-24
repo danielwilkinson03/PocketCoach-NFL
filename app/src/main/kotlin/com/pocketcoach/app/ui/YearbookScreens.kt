@@ -58,11 +58,11 @@ fun ScrapbookScreen(vm: AppViewModel, back: Screen) {
                     Text("${cover.seasons} ${if (cover.seasons == 1) "season" else "seasons"}", style = FoType.title)
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    cover.schools.forEach { TeamBadge(c.info(it), size = 30.dp) }
+                    cover.clubs.forEach { TeamBadge(c.info(it), size = 30.dp) }
                 }
                 Gap(6.dp)
                 KeyValue("National titles", "${cover.nationalTitles}")
-                KeyValue("Conference titles", "${cover.confTitles}")
+                KeyValue("Division titles", "${cover.divTitles}")
                 KeyValue("Playoff trips", "${cover.playoffs}")
                 KeyValue("Bowl record", "${cover.bowlWins}-${cover.bowlLosses}")
                 KeyValue("Rivalry trophies won or kept", "${cover.trophies}")
@@ -80,7 +80,7 @@ fun ScrapbookScreen(vm: AppViewModel, back: Screen) {
                 pages.forEachIndexed { i, p ->
                     PanelRow(
                         "${p.season} · ${p.headline}",
-                        "${c.info(p.teamId).school} ${p.role.label} · ${p.record}" + (if (p.finalRank > 0) " · No. ${p.finalRank}" else "") + (if (p.signature != null) " · ▶ play" else ""),
+                        "${c.info(p.teamId).club} ${p.role.label} · ${p.record}" + (if (p.finalRank > 0) " · No. ${p.finalRank}" else "") + (if (p.signature != null) " · ▶ play" else ""),
                         first = i == 0,
                         leading = { TeamBadge(c.info(p.teamId), size = 32.dp) },
                     ) { vm.go(Screen.YearbookPage(p.season, here)) }
@@ -101,7 +101,7 @@ fun YearbookPageScreen(vm: AppViewModel, season: Int, back: Screen) {
     var open by remember { mutableStateOf<Clip?>(null) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("${page?.season ?: season} yearbook", onBack = { vm.go(back) }, subtitle = page?.let { c.info(it.teamId).school })
+            ScreenHeader("${page?.season ?: season} yearbook", onBack = { vm.go(back) }, subtitle = page?.let { c.info(it.teamId).club })
             if (page == null) {
                 Text("No page for this season yet.", style = FoType.small, modifier = Modifier.padding(14.dp))
                 return@Column
@@ -133,7 +133,7 @@ fun YearbookPageBody(c: Career, p: YearbookPage, onWatch: (Clip) -> Unit) {
             TeamBadge(info, size = 56.dp)
             HGap(12.dp)
             Column(Modifier.weight(1f)) {
-                Text("${p.season} ${info.school.uppercase()} · ${p.role.longLabel.uppercase()}", style = FoType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${p.season} ${info.club.uppercase()} · ${p.role.longLabel.uppercase()}", style = FoType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(p.headline, style = FoType.headline)
             }
         }
@@ -146,7 +146,7 @@ fun YearbookPageBody(c: Career, p: YearbookPage, onWatch: (Clip) -> Unit) {
             BigStat("Grade", if (p.grade >= 0) "${p.grade}" else "-", Modifier.weight(1f))
         }
         if (!p.partial) {
-            if (p.confWins + p.confLosses > 0) KeyValue("${info.conference} record", "${p.confWins}-${p.confLosses}")
+            if (p.divWins + p.divLosses > 0) KeyValue("${info.division} record", "${p.divWins}-${p.divLosses}")
             val games = p.games.size.coerceAtLeast(1)
             KeyValue("Points per game", "%.1f scored, %.1f allowed".format(p.pointsFor.toDouble() / games, p.pointsAgainst.toDouble() / games))
         }

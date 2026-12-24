@@ -4,7 +4,7 @@ import com.pocketcoach.engine.data.DataPackLoader
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.CompactPlayers
 import com.pocketcoach.engine.save.SaveCodec
-import com.pocketcoach.engine.season.AthleticDirectors
+import com.pocketcoach.engine.season.GeneralManagers
 import com.pocketcoach.engine.season.BowlSeason
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.CareerMode
@@ -174,8 +174,8 @@ class QaFinalSaveRegressionTest {
         var guard = 0
         while (!(c.season == start + 1 && c.phase == SeasonPhase.OFFSEASON && c.offseasonStep == OffseasonStep.PORTAL) && guard++ < 200) step(c)
         assertEquals(OffseasonStep.PORTAL, c.offseasonStep)
-        // What a head coach does from the office: the AD and ticket office opened, a home-and-home signed.
-        AthleticDirectors.state(c)
+        // What a head coach does from the office: the GM and ticket office opened, a home-and-home signed.
+        GeneralManagers.state(c)
         Tickets.state(c)
         val season = c.season + 4
         val opp = FutureSchedule.candidates(c, FutureKind.HOME_AND_HOME, season).first { it.second == null }.first
@@ -251,7 +251,7 @@ class QaFinalSaveRegressionTest {
         assertEquals(2, c.history.size, "two seasons played")
         assertTrue(c.staff.isNotEmpty(), "coaching staff")
         assertTrue(c.positionCoaches.isNotEmpty(), "position coaches")
-        assertNotNull(c.ad, "athletic director")
+        assertNotNull(c.gm, "general manager")
         assertTrue(c.tickets.season > 0 && c.tickets.seasonTickets > 0, "ticket office")
         assertTrue(c.future.games.any { it.bookedBy == c.userTeamId }, "a future game the head coach signed")
         val rec = assertNotNull(c.recruiting, "recruiting cycle")

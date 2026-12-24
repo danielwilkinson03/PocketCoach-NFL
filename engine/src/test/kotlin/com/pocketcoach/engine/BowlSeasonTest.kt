@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
 import com.pocketcoach.engine.season.BowlPlan
@@ -52,12 +52,12 @@ class BowlSeasonTest {
 
     @Test
     fun optOutRatesFollowRealPatterns() {
-        fun ch(r: Int, playoff: Boolean = false, y: ClassYear = ClassYear.SR) = BowlSeason.optOutChance(r, y, playoff, 0, false)
+        fun ch(r: Int, playoff: Boolean = false, y: Stage = Stage.VETERAN) = BowlSeason.optOutChance(r, y, playoff, 0, false)
         assertTrue(ch(1) > 0.7, "most first-round seniors skip a minor bowl")
         assertTrue(ch(1) > ch(2) && ch(2) > ch(3) && ch(3) > ch(4) && ch(4) > ch(6) && ch(6) > ch(8))
         assertTrue(ch(8) < 0.05, "undrafted players almost always play")
         assertTrue(ch(1, playoff = true) < 0.06, "almost nobody opts out of the playoff")
-        assertTrue(ch(3, y = ClassYear.JR) < ch(3), "juniors only sit out if they're turning pro")
+        assertTrue(ch(3, y = Stage.PRIME) < ch(3), "juniors only sit out if they're turning pro")
     }
 
     @Test
@@ -65,7 +65,7 @@ class BowlSeasonTest {
         val c = bowlCareer()
         val st = BowlSeason.state(c)!!
         assertTrue(st.gameLabel.isNotEmpty())
-        assertTrue(st.cases.all { case -> c.roster.first { it.id == case.playerId }.year in setOf(ClassYear.SR, ClassYear.JR) })
+        assertTrue(st.cases.all { case -> c.roster.first { it.id == case.playerId }.year in setOf(Stage.VETERAN, Stage.PRIME) })
         // Other bowl teams have opt-outs too: a realistic national total (dozens, not hundreds).
         val national = st.cpuOptOuts.values.sumOf { it.size }
         assertTrue(national in 10..250, "national opt-outs $national")
@@ -102,13 +102,13 @@ class BowlSeasonTest {
         assertTrue(SeasonEngine.opponentGameTeam(c, oppId).players.none { it.id in oppOut })
 
         // Juniors who opted out have declared for the draft.
-        val optedJuniors = st.cases.filter { it.status == OptOutStatus.OPTED_OUT && it.year == ClassYear.JR }.map { it.playerId }.toSet()
+        val optedJuniors = st.cases.filter { it.status == OptOutStatus.OPTED_OUT && it.year == Stage.PRIME }.map { it.playerId }.toSet()
         var guard = 0
         while (c.phase != SeasonPhase.REVIEW && guard++ < 10) playWeek(c)
         SeasonEngine.reviewSeason(c)
         SeasonEngine.beginOffseason(c, null)
         for (id in optedJuniors) {
-            val d = Pros.state(c).board.firstOrNull { it.playerId == id && it.school == c.userTeamId } ?: continue
+            val d = Pros.state(c).board.firstOrNull { it.playerId == id && it.club == c.userTeamId } ?: continue
             assertEquals(true, d.declared, "${d.name} opted out, so he's in the draft")
         }
     }
@@ -119,7 +119,7 @@ class BowlSeasonTest {
         val text = SaveCodec.encode(base)
         fun youngGain(plan: BowlPlan): Int {
             val c = SaveCodec.decode(text)
-            val before = c.roster.filter { it.year == ClassYear.FR || it.year == ClassYear.SO }.associate { it.id to it.overall }
+            val before = c.roster.filter { it.year == Stage.ROOKIE || it.year == Stage.YOUNG }.associate { it.id to it.overall }
             BowlSeason.choosePlan(c, plan)
             SeasonEngine.prepareForGame(c)
             return c.roster.filter { it.id in before }.sumOf { it.overall - before[it.id]!! }

@@ -122,9 +122,9 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)?, subtitle: String? = null,
     FoTopBar(title = title, subtitle = subtitle, onBack = onBack, right = right?.let { r -> { r() } })
 }
 
-/** The conference team pickers open on: the one with the best average team rating in the data pack. */
-fun topConference(pack: com.pocketcoach.engine.model.DataPack): String =
-    pack.teams.groupBy { it.conference }.maxByOrNull { (_, ts) -> ts.sumOf { it.overall }.toDouble() / ts.size }?.key ?: ""
+/** The division team pickers open on: the one with the best average team rating in the data pack. */
+fun topDivision(pack: com.pocketcoach.engine.model.DataPack): String =
+    pack.teams.groupBy { it.division }.maxByOrNull { (_, ts) -> ts.sumOf { it.overall }.toDouble() / ts.size }?.key ?: ""
 
 @Composable
 fun NewCareerScreen(vm: AppViewModel) {
@@ -132,11 +132,11 @@ fun NewCareerScreen(vm: AppViewModel) {
     var difficulty by rememberSaveable { mutableStateOf(Difficulty.NORMAL) }
     var role by rememberSaveable { mutableStateOf(Role.OC) }
     var teamId by rememberSaveable { mutableStateOf<String?>(null) }
-    var conf by rememberSaveable { mutableStateOf(topConference(vm.pack)) }
+    var div by rememberSaveable { mutableStateOf(topDivision(vm.pack)) }
     var careerPick by rememberSaveable { mutableStateOf(-1) }
     val seed = remember { System.currentTimeMillis() }
     val careerOptions = remember { SeasonEngine.careerStartOptions(vm.pack, seed) }
-    val confs = remember { vm.pack.teams.map { it.conference }.distinct() }
+    val divs = remember { vm.pack.teams.map { it.division }.distinct() }
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("New career", onBack = { vm.go(Screen.Title) })
@@ -159,17 +159,17 @@ fun NewCareerScreen(vm: AppViewModel) {
                 }
                 SectionLabel("Team")
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    confs.forEach { cf -> SmallButton(cf, selected = conf == cf) { conf = cf } }
+                    divs.forEach { cf -> SmallButton(cf, selected = div == cf) { div = cf } }
                 }
                 Gap(6.dp)
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(vm.pack.teams.filter { it.conference == conf }.sortedByDescending { it.overall }, key = { it.id }) { t ->
+                    items(vm.pack.teams.filter { it.division == div }.sortedByDescending { it.overall }, key = { it.id }) { t ->
                         PcCard(Modifier.fillMaxWidth(), highlight = teamId == t.id, onClick = { teamId = t.id; vm.haptics.tick() }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TeamBadge(t)
                                 HGap()
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.school + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong)
+                                    Text(t.club + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong)
                                     Text("${t.nickname} · OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
                                 }
                                 Text(starText(t.starTier), style = FoType.body.copy(color = Fo.Gold))
@@ -186,8 +186,8 @@ fun NewCareerScreen(vm: AppViewModel) {
                                 TeamBadge(t)
                                 HGap()
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.school, style = FoType.bodyStrong)
-                                    Text("${r.longLabel} · ${t.conference}", style = FoType.small)
+                                    Text(t.club, style = FoType.bodyStrong)
+                                    Text("${r.longLabel} · ${t.division}", style = FoType.small)
                                 }
                                 Text(prestigeStars(t.prestige), style = FoType.body.copy(color = Fo.Gold))
                             }

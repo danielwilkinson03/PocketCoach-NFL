@@ -190,8 +190,8 @@ fun WidgetSetupEditor(
 
             SectionLabel("Look")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SmallButton("Black and gold", Modifier.weight(1f), selected = !setup.schoolColors) { setup = setup.copy(schoolColors = false) }
-                SmallButton("School colors", Modifier.weight(1f), selected = setup.schoolColors) { setup = setup.copy(schoolColors = true) }
+                SmallButton("Black and gold", Modifier.weight(1f), selected = !setup.clubColors) { setup = setup.copy(clubColors = false) }
+                SmallButton("Club colors", Modifier.weight(1f), selected = setup.clubColors) { setup = setup.copy(clubColors = true) }
             }
             Gap(16.dp)
         }
@@ -212,23 +212,23 @@ private fun SlotChoice(title: String, detail: String, selected: Boolean, onClick
 /** A picture of the widget as it will look on the home screen (same layout as res/layout/widget_home.xml). */
 @Composable
 fun WidgetPreview(career: WidgetCareer?, standalone: Map<String, com.pocketcoach.engine.season.WidgetLine>, setup: WidgetSetup) {
-    val school = setup.schoolColors && career != null
-    val bar = if (school) Color(0xFF000000 or career!!.bar.toLong()) else Color.Black
-    val accent = if (school) Color(0xFF000000 or career!!.accent.toLong()) else WGold
+    val club = setup.clubColors && career != null
+    val bar = if (club) Color(0xFF000000 or career!!.bar.toLong()) else Color.Black
+    val accent = if (club) Color(0xFF000000 or career!!.accent.toLong()) else WGold
     val shape = RoundedCornerShape(18.dp)
     val lines = setup.stats.mapNotNull { s -> if (s.career) career?.lines?.get(s.name) else standalone[s.name] }
     Column(Modifier.fillMaxWidth().clip(shape).background(WGraphite).border(BorderStroke(1.dp, Color(0xFF2A2D33)), shape).padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth().background(bar).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                (career?.let { "${it.school} ${it.nickname}" } ?: "PocketCoach CFB").uppercase(),
+                (career?.let { "${it.club} ${it.nickname}" } ?: "PocketCoach CFB").uppercase(),
                 style = FoType.title.copy(color = Color.White, fontWeight = FontWeight.Bold),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            if (career != null) Text("${career.role} · ${career.season}", style = FoType.label.copy(color = if (school) Color.White else WGold))
+            if (career != null) Text("${career.role} · ${career.season}", style = FoType.label.copy(color = if (club) Color.White else WGold))
         }
         Box(
             Modifier.fillMaxWidth().height(3.dp).background(
-                if (school) Brush.horizontalGradient(listOf(accent, accent))
+                if (club) Brush.horizontalGradient(listOf(accent, accent))
                 else Brush.horizontalGradient(listOf(Color(0xFFA97D2C), Color(0xFFF7E6A4), Color(0xFFA97D2C))),
             ),
         )

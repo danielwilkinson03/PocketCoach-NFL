@@ -1,518 +1,258 @@
 package com.pocketcoach.engine.season
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.PackSchedule
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import kotlin.random.Random
 
 /**
- * Season schedules. The first season is the real 2026 schedule from the data pack (real opponents,
- * dates, neutral sites and bye weeks). Later seasons keep each team's real opponents and calendar but
- * swap home and away every year, the way home-and-home series work. Teams missing from the pack get
- * generated games.
+ * Season schedules. The first season is the real 2026 schedule. Every season after follows the league's real formula:
+ * each club plays its division twice (6 games), every club of one other division in its conference (4) and one in the
+ * other conference (4), the clubs that finished in the same place in the two remaining divisions of its conference (2),
+ * and a 17th game against a same-place club from the other conference. 18 weeks, one bye each between Weeks 5 and 14,
+ * and nothing but division games in Week 18.
  */
 object Schedule {
-    fun forSeason(c: Career, rng: Random, season: Int = c.season, preview: Boolean = false): List<ScheduledGame> {
+    const val GAMES = 17
+    const val WEEKS = 18
+    private val BYE_WEEKS = 5..14
+    private const val THANKSGIVING = 12
+
+    /** The Sunday of Week 1: the weekend after Labor Day. */
+    fun openingSunday(season: Int): LocalDate =
+        LocalDate.of(season, 9, 1).with(TemporalAdjusters.firstInMonth(DayOfWeek.MONDAY)).plusDays(6)
+
+    fun forSeason(c: Career, rng: Random): List<ScheduledGame> {
+        c.regularWeeks = WEEKS
         val pack = DataPackLoader.schedule()
-        if (pack == null) {
-            if (!preview) c.regularWeeks = REGULAR_WEEKS_GENERATED
-            return generate(c, rng)
+        if (pack != null && pack.season == c.season) return pack.games.map { g ->
+            ScheduledGame(g.week, g.home, g.away, division = c.info(g.home).division == c.info(g.away).division, neutral = g.neutral,
+                venue = g.venue, city = g.city.ifEmpty { if (g.neutral) "" else c.info(g.home).city }, date = g.date, time = g.time, rivalry = Rivalries.nameFor(g.home, g.away))
         }
-        if (!preview) c.regularWeeks = pack.regularWeeks
-        val known = c.teams.map { it.id }.toSet()
-        val flip = (season - pack.season) % 2 != 0
-        val games = mutableListOf<ScheduledGame>()
-        for (g in pack.games) {
-            val home = if (g.home == "fcs" || g.home in known) g.home else "fcs"
-            val away = if (g.away == "fcs" || g.away in known) g.away else "fcs"
-            if (home == "fcs" && away == "fcs") continue
-            // FCS games always stay at the FBS school; neutral-site games stay neutral.
-            val swap = flip && !g.neutral && home != "fcs" && away != "fcs"
-            val h = if (swap) away else home
-            val a = if (swap) home else away
-            // A game played after the conference title games (Army-Navy, the second Saturday of December) stays the
-            // week after title weekend, so its teams can still play in a title game the week before.
-            val week = if (g.afterTitleGames) pack.regularWeeks + 2 else g.week
-            val venue = if (swap) "" else g.venue
-            val city = if (swap) "" else g.city
-            val date = if (season == pack.season) g.date else shiftDate(g.date, season - pack.season)
-            games += ScheduledGame(
-                week, h, a, g.conference, label = if (g.afterTitleGames) "" else g.label, neutral = g.neutral,
-                venue = venue, city = city, date = date, fcsName = g.fcsName, rivalry = Rivalries.nameFor(h, a),
-            )
-        }
-        val locked = if (season > pack.season) applyFuture(c, games, season, rng) else emptySet()
-        return realign(c, games, pack, rng, locked)
+        val games = matchups(c)
+        return dress(c, assignWeeks(games, rng), rng)
     }
 
-    /**
-     * After conference realignment the real schedule's league games no longer fit. For every league that gained or
-     * lost a school, its league games are dropped (named rivalries stay on as non-conference games) and a new
-     * league slate is drawn in the weeks those schools now have open: each school gets its league's number of
-     * conference games where the calendar allows, against teams it has not already played, home and away evened out.
-     * A school whose kept games leave no room for its league slate drops non-conference placeholder games first.
-     * Schools left short of their usual game count (12, or 13 with a trip to Hawaii) play each other on a shared
-     * open date, visit a school that had an FCS team coming that week, or host an FCS team, the way real schedules do.
-     */
-    fun realign(
-        c: Career, games: MutableList<ScheduledGame>, pack: PackSchedule, rng: Random, locked: Set<ScheduledGame> = emptySet(),
-    ): MutableList<ScheduledGame> {
-        val packConf = DataPackLoader.load().teams.associate { it.id to it.conference }
-        val confOf = { id: String -> if (id == "fcs") "" else c.info(id).conference }
-        val changed = c.teams.map { it.id }.filter { packConf[it] != null && packConf[it] != confOf(it) }
-        if (changed.isEmpty()) return games
-        val regular = pack.regularWeeks
-        val all = c.teams.map { it.id }
-        // Every school keeps its game total from before the redraw, counting every game it plays (kickoff classics too).
-        val target = all.associateWith { id -> games.count { it.involves(id) }.coerceIn(FULL_SEASON_GAMES, allowance(c, games, id)) }
-        val leagues = (changed.map { confOf(it) } + changed.mapNotNull { packConf[it] }).filter { it != "Independent" }.toSet()
-        val affected = all.filter { confOf(it) in leagues || it in changed }.toSet()
-        val out = mutableListOf<ScheduledGame>()
-        for (g in games) {
-            val inLeague = g.label.isEmpty() && (g.homeId in affected || g.awayId in affected)
-            val same = g.homeId != "fcs" && g.awayId != "fcs" && confOf(g.homeId) == confOf(g.awayId) && confOf(g.homeId) != "Independent"
-            val mover = g.homeId in changed || g.awayId in changed
-            when {
-                !inLeague -> out += g
-                g.conference && g.rivalry.isEmpty() && g.week <= regular -> {} // dropped: redrawn below
-                // A mover's non-conference game against its new league becomes a league game; a rivalry kept
-                // across leagues becomes non-conference; other non-conference games (Army-Navy) stay as they were.
-                else -> {
-                    val conf = if (mover) same else g.conference && same
-                    out += if (conf == g.conference) g else copyAs(g, conference = conf)
-                }
-            }
-        }
-        val confGames = DataPackLoader.load().conferences.associate { it.name to it.confGames }
-        fun count(id: String) = out.count { it.involves(id) }
-        fun leagueGames(id: String) = if (confOf(id) == "Independent") 0 else confGames[confOf(id)] ?: 8
-        fun placeholder(g: ScheduledGame) = !g.conference && g.label.isEmpty() && g.rivalry.isEmpty() && !g.neutral && g.week <= regular &&
-            g !in locked && !FutureSchedule.isAnnual(g.homeId, g.awayId)
-        // Room for the league slate: drop non-conference placeholders (an FCS game first, then the latest).
-        for (id in affected.sorted()) {
-            while (leagueGames(id) - out.count { it.conference && it.involves(id) } > target.getValue(id) - count(id)) {
-                val drop = out.filter { it.involves(id) && placeholder(it) }
-                    .maxWithOrNull(compareBy({ if (it.opponentOf(id) == "fcs") 1 else 0 }, { it.week })) ?: break
-                out.remove(drop)
-            }
-        }
-        val need0 = affected.associateWith { id ->
-            minOf(leagueGames(id) - out.count { it.conference && it.involves(id) }, target.getValue(id) - count(id)).coerceAtLeast(0)
-        }
-        // The league slate: several draws, keeping the one that leaves the fewest schools short.
-        var best: List<ScheduledGame> = emptyList()
-        var bestShort = Int.MAX_VALUE
-        for (attempt in 0 until LEAGUE_DRAWS) {
-            val drawn = drawLeagues(out, affected, leagues, need0, confOf, regular, games, rng)
-            val short = affected.sumOf { id -> need0.getValue(id) - drawn.count { it.involves(id) } }
-            if (short < bestShort) { best = drawn; bestShort = short }
-            // Done when no league has more than one school a game short (an odd-sized league can't do better).
-            val perLeague = affected.groupBy { confOf(it) }.values.map { ids -> ids.sumOf { id -> need0.getValue(id) - drawn.count { it.involves(id) } } }
-            if (perLeague.all { it <= 1 }) { best = drawn; break }
-        }
-        out += best
-        // Still short of the league slate: two league mates that haven't met clear a non-conference placeholder
-        // (or use an open date) in a week both can, and play then.
-        val tgt = target.toMutableMap()
-        fun confShort(id: String) = id in affected && out.count { it.conference && it.involves(id) } < leagueGames(id)
-        fun slot(id: String, week: Int): Int {
-            val g = out.firstOrNull { it.week == week && it.involves(id) }
-            return when {
-                g == null -> if (count(id) < tgt.getValue(id)) 0 else -1
-                placeholder(g) -> 1
-                else -> -1
-            }
-        }
-        for (a in affected.sorted()) {
-            while (confShort(a)) {
-                val pick = affected.filter { b -> b != a && confOf(b) == confOf(a) && confShort(b) && out.none { it.involves(a) && it.involves(b) } }
-                    .flatMap { b -> (1..regular).map { w -> Triple(b, w, slot(a, w) to slot(b, w)) } }
-                    .filter { it.third.first >= 0 && it.third.second >= 0 }
-                    .minByOrNull { it.third.first + it.third.second } ?: break
-                leagueGame(out, pick.second, a, pick.first, games)
-            }
-        }
-        // Two short schools that have already met (or share no week): a third league mate plays one of them, and
-        // the game it gives up goes to the other.
-        for (a in affected.sorted()) {
-            while (confShort(a)) {
-                val league = affected.filter { confOf(it) == confOf(a) }
-                fun metEach(p: String, q: String) = out.any { it.involves(p) && it.involves(q) }
-                var done = false
-                // A school two games short can take both ends itself.
-                val twoShort = out.count { it.conference && it.involves(a) } <= leagueGames(a) - 2
-                search@ for (b in league.filter { (it != a || twoShort) && confShort(it) }) {
-                    for (x in league.filter { it != a && it != b && !metEach(a, it) }) {
-                        for (w in 1..regular) {
-                            if (slot(a, w) < 0) continue
-                            val xAt = out.firstOrNull { it.week == w && it.involves(x) }
-                            if (xAt != null && !placeholder(xAt)) continue
-                            for (g in out.filter { it.conference && it.involves(x) && it.week != w && it !in locked }) {
-                                val y = g.opponentOf(x)
-                                if (y == a || y == b || y == x || metEach(b, y) || slot(b, g.week) < 0) continue
-                                out.remove(g)
-                                leagueGame(out, w, a, x, games)
-                                leagueGame(out, g.week, b, y, games)
-                                done = true
-                                break@search
-                            }
-                        }
-                    }
-                }
-                if (!done) break
-            }
-        }
-        // A 13th game only with a trip to Hawaii in the new slate.
-        for (id in all) {
-            tgt[id] = minOf(tgt.getValue(id), allowance(c, out, id))
-            while (count(id) > tgt.getValue(id)) {
-                val drop = out.filter { it.involves(id) && placeholder(it) }
-                    .maxWithOrNull(compareBy({ if (it.opponentOf(id) == "fcs") 1 else 0 }, { it.week })) ?: break
-                out.remove(drop)
-            }
-        }
-        fillShort(c, out, all, tgt, locked, regular, rng) { week -> dateFor(games, week) }
-        evenHomeAndRoad(c, out, locked, regular, all)
-        return out.sortedWith(compareBy({ it.week }, { it.homeId })).toMutableList()
-    }
+    private class Match(val home: String, val away: String, val division: Boolean)
 
-    private const val LEAGUE_DRAWS = 40
+    // ---------- who plays whom ----------
 
-    /** A league game in a week: whatever the two schools had that week makes way; the one with fewer home games hosts. */
-    private fun leagueGame(out: MutableList<ScheduledGame>, week: Int, a: String, b: String, real: List<ScheduledGame>) {
-        out.removeAll { it.week == week && (it.involves(a) || it.involves(b)) }
-        val aHome = out.count { it.homeId == a && !it.neutral } <= out.count { it.homeId == b && !it.neutral }
-        val home = if (aHome) a else b
-        val away = if (aHome) b else a
-        out += ScheduledGame(week, home, away, conference = true, date = dateFor(real, week), rivalry = Rivalries.nameFor(home, away))
-    }
-
-    /** One draw of the league games: from the last week back, schools with the least room to spare first. */
-    private fun drawLeagues(
-        kept: List<ScheduledGame>, affected: Set<String>, leagues: Set<String>, need0: Map<String, Int>, confOf: (String) -> String,
-        regular: Int, real: List<ScheduledGame>, rng: Random,
-    ): List<ScheduledGame> {
-        val busy = mutableMapOf<String, MutableSet<Int>>()
-        val met = mutableMapOf<String, MutableSet<String>>()
-        val homes = mutableMapOf<String, Int>()
-        for (g in kept) for (id in listOf(g.homeId, g.awayId)) {
-            busy.getOrPut(id) { mutableSetOf() } += g.week
-            met.getOrPut(id) { mutableSetOf() } += g.opponentOf(id)
-        }
-        kept.filter { !it.neutral }.forEach { homes[it.homeId] = (homes[it.homeId] ?: 0) + 1 }
-        val need = need0.toMutableMap()
-        val drawn = mutableListOf<ScheduledGame>()
-        fun freeUpTo(id: String, week: Int) = (1..week).count { it !in busy[id].orEmpty() }
-        fun add(week: Int, a: String, b: String) {
-            val aHome = (homes[a] ?: 0) <= (homes[b] ?: 0)
-            val home = if (aHome) a else b
-            val away = if (aHome) b else a
-            drawn += ScheduledGame(week, home, away, conference = true, date = dateFor(real, week), rivalry = Rivalries.nameFor(home, away))
-            homes[home] = (homes[home] ?: 0) + 1
-            for (id in listOf(a, b)) { busy.getOrPut(id) { mutableSetOf() } += week; need[id] = (need[id] ?: 0) - 1 }
-            met.getOrPut(a) { mutableSetOf() } += b; met.getOrPut(b) { mutableSetOf() } += a
-        }
-        for (week in regular downTo 1) {
-            for (league in leagues.sorted()) {
-                val open = affected.filter { confOf(it) == league && week !in busy[it].orEmpty() && (need[it] ?: 0) > 0 }
-                    .shuffled(rng).sortedBy { freeUpTo(it, week) - (need[it] ?: 0) }.toMutableList()
-                while (open.size >= 2) {
-                    val a = open.removeAt(0)
-                    val b = open.firstOrNull { it !in met[a].orEmpty() } ?: continue
-                    open.remove(b)
-                    add(week, a, b)
-                }
-            }
-        }
-        // Repair: two schools still short that haven't met and share an open week play then.
-        for (a in affected.sorted()) {
-            while ((need[a] ?: 0) > 0) {
-                val pick = affected.filter { b -> b != a && confOf(b) == confOf(a) && (need[b] ?: 0) > 0 && b !in met[a].orEmpty() }
-                    .firstNotNullOfOrNull { b -> (1..regular).firstOrNull { it !in busy[a].orEmpty() && it !in busy[b].orEmpty() }?.let { b to it } } ?: break
-                add(pick.second, a, pick.first)
-            }
-        }
-        return drawn
-    }
-
-    /**
-     * Schools left short of their game total: two short schools from different leagues meet on a shared open date;
-     * a school with more home games than road games visits a school that had an FCS team coming that week (that
-     * school still hosts a game); anyone else hosts an FCS team.
-     */
-    private fun fillShort(
-        c: Career, games: MutableList<ScheduledGame>, teams: List<String>, target: Map<String, Int>, locked: Set<ScheduledGame>,
-        regular: Int, rng: Random, dateOf: (Int) -> String,
-    ) {
-        fun count(t: String) = games.count { it.involves(t) }
-        fun free(t: String) = (1..regular).filter { w -> games.none { it.week == w && it.involves(t) } }
-        fun home(t: String) = games.count { it.homeId == t && !it.neutral }
-        fun road(t: String) = games.count { it.awayId == t && !it.neutral }
-        fun canMeet(a: String, b: String) = a != b && (c.info(a).conference != c.info(b).conference || c.info(a).conference == "Independent") &&
-            games.none { it.involves(a) && it.involves(b) }
-        val fcs = FutureSchedule.fcsNames
-        val short = teams.filter { count(it) < target.getValue(it) }.shuffled(rng).toMutableList()
-        while (short.isNotEmpty()) {
-            val t = short.removeAt(0)
-            val tFree = free(t)
-            if (tFree.isEmpty()) continue
-            val opp = short.firstOrNull { o -> canMeet(t, o) && free(o).any { it in tFree } }
-            if (opp != null) {
-                val week = tFree.first { it in free(opp) }
-                val tHome = home(t) - road(t) <= home(opp) - road(opp)
-                val h = if (tHome) t else opp
-                val a = if (tHome) opp else t
-                games += ScheduledGame(week, h, a, conference = false, date = dateOf(week), rivalry = Rivalries.nameFor(h, a))
-                if (count(opp) >= target.getValue(opp)) short.remove(opp)
-            } else {
-                val visit = if (home(t) > road(t)) games.filter { g ->
-                    g.awayId == "fcs" && g.week in tFree && g.week <= regular && g !in locked && !g.played && canMeet(t, g.homeId)
-                }.minByOrNull { it.week } else null
-                if (visit != null) {
-                    games.remove(visit)
-                    games += ScheduledGame(visit.week, visit.homeId, t, conference = false, venue = visit.venue, city = visit.city, date = visit.date,
-                        rivalry = Rivalries.nameFor(visit.homeId, t))
-                } else {
-                    val week = tFree.first()
-                    games += ScheduledGame(week, t, "fcs", conference = false, date = dateOf(week), fcsName = if (fcs.isEmpty()) "" else fcs[rng.nextInt(fcs.size)])
-                }
-            }
-            if (count(t) < target.getValue(t)) short += t
-        }
-    }
-
-    /** Fewest true home games, and fewest true road games, a school should have in a season. */
-    const val MIN_HOME_OR_ROAD = 4
-
-    /**
-     * Every school gets at least [MIN_HOME_OR_ROAD] true home and road games where it can: a game that isn't locked
-     * (a real signed game, a kickoff classic, a neutral site) changes ends when the other school can spare it, or a
-     * school with too few road games visits a school that was hosting an FCS team the same week it was.
-     */
-    private fun evenHomeAndRoad(c: Career, games: MutableList<ScheduledGame>, locked: Set<ScheduledGame>, regular: Int, teams: List<String>) {
-        fun home(t: String) = games.count { it.homeId == t && !it.neutral }
-        fun road(t: String) = games.count { it.awayId == t && !it.neutral }
-        fun flippable(g: ScheduledGame) = g !in locked && !g.neutral && !g.played && g.label.isEmpty() && g.homeId != "fcs" && g.awayId != "fcs" && g.week <= regular
-        fun flip(g: ScheduledGame) {
-            games.remove(g)
-            games += ScheduledGame(g.week, g.awayId, g.homeId, g.conference, g.label, false, date = g.date, fcsName = g.fcsName, rivalry = Rivalries.nameFor(g.awayId, g.homeId))
-        }
-        for (t in teams.sorted()) {
-            while (road(t) < MIN_HOME_OR_ROAD && home(t) > MIN_HOME_OR_ROAD) {
-                val g = games.filter { it.homeId == t && flippable(it) && road(it.awayId) > MIN_HOME_OR_ROAD && home(it.awayId) < home(t) }
-                    .maxWithOrNull(compareBy({ if (it.conference) 0 else 1 }, { road(it.awayId) - home(it.awayId) }))
-                if (g != null) { flip(g); continue }
-                // Two schools hosting FCS teams the same week: one visits the other instead.
-                val mine = games.filter { it.homeId == t && it.awayId == "fcs" && it !in locked && !it.played && it.week <= regular }
-                val swap = mine.firstNotNullOfOrNull { f ->
-                    games.firstOrNull { o ->
-                        o.week == f.week && o.awayId == "fcs" && o.homeId != t && o !in locked && !o.played &&
-                            (c.info(o.homeId).conference != c.info(t).conference || c.info(t).conference == "Independent") &&
-                            games.none { it.involves(t) && it.involves(o.homeId) }
-                    }?.let { f to it }
-                } ?: break
-                games.remove(swap.first)
-                games.remove(swap.second)
-                val o = swap.second
-                games += ScheduledGame(o.week, o.homeId, t, conference = false, venue = o.venue, city = o.city, date = o.date, rivalry = Rivalries.nameFor(o.homeId, t))
-            }
-            while (home(t) < MIN_HOME_OR_ROAD && road(t) > MIN_HOME_OR_ROAD) {
-                val g = games.filter { it.awayId == t && flippable(it) && home(it.homeId) > MIN_HOME_OR_ROAD && road(it.homeId) < road(t) }
-                    .maxWithOrNull(compareBy({ if (it.conference) 0 else 1 }, { home(it.homeId) - road(it.homeId) })) ?: break
-                flip(g)
-            }
-        }
-    }
-
-    /** Regular-season games a school plays (12 in the real calendar). */
-    const val FULL_SEASON_GAMES = 12
-
-    private fun copyAs(g: ScheduledGame, conference: Boolean) = ScheduledGame(
-        g.week, g.homeId, g.awayId, conference, g.label, g.neutral, g.homeScore, g.awayScore, g.venue, g.city, g.date, g.fcsName, g.rivalry,
+    /** Intra-conference division pairs, by year of the three-year rotation (season % 3), as in the real cycle. */
+    private val intra = mapOf(
+        "AFC" to mapOf(2 to listOf("East" to "South", "North" to "West"), 0 to listOf("East" to "North", "South" to "West"), 1 to listOf("East" to "West", "North" to "South")),
+        "NFC" to mapOf(2 to listOf("East" to "South", "North" to "West"), 0 to listOf("East" to "North", "South" to "West"), 1 to listOf("East" to "West", "North" to "South")),
     )
 
-    /** The Saturday of a week, from any real game that week. */
-    private fun dateFor(games: List<ScheduledGame>, week: Int): String =
-        games.filter { it.week == week && it.date.length >= 10 }.groupingBy { it.date.substring(0, 10) }.eachCount().maxByOrNull { it.value }?.key ?: ""
+    /** The NFC division each AFC division meets, by year of the four-year rotation (season % 4). */
+    private val inter = mapOf(
+        "East" to listOf("West", "South", "North", "East"), "North" to listOf("East", "North", "South", "West"),
+        "South" to listOf("North", "West", "East", "South"), "West" to listOf("South", "East", "West", "North"),
+    )
 
+    /** Which NFC division an AFC division plays in a season. */
+    fun interConference(season: Int, afc: String): String = inter.getValue(afc)[Math.floorMod(season, 4)]
+    fun intraConference(season: Int, conference: String): List<Pair<String, String>> = intra.getValue(conference).getValue(Math.floorMod(season, 3))
 
-    /**
-     * Put the season's signed non-conference games ([FutureSchedule]) on the calendar. Each one replaces the
-     * placeholder non-conference game its schools had that week; a school that would end up with too many games
-     * drops a placeholder; schools left without a game that week are paired up (or host an FCS team).
-     */
-    private fun applyFuture(c: Career, games: MutableList<ScheduledGame>, season: Int, rng: Random): Set<ScheduledGame> {
-        val fixed = FutureSchedule.gamesIn(c, season)
-        val known = c.teams.map { it.id }.toSet()
-        val regular = FutureSchedule.regularWeeks()
-        // Each school's regular-season game count before any signed game (12, or 13 with a trip to Hawaii; whether
-        // this season has that trip is checked again in [balance]).
-        val usual = known.associateWith { t -> games.count { it.involves(t) && it.week <= regular } }
-        fun replaceable(g: ScheduledGame) = !g.conference && g.week <= regular && !FutureSchedule.isAnnual(g.homeId, g.awayId)
-        fun nonConf(t: String) = games.count { it.involves(t) && it.week <= regular && !it.conference }
-        val baseCount = mutableMapOf<String, Int>()
-        val placed = mutableSetOf<ScheduledGame>()
-        val open = mutableListOf<Pair<Int, String>>()
-        fun drop(g: ScheduledGame, keep: Collection<String>) {
-            games.remove(g)
-            for (o in listOf(g.homeId, g.awayId)) if (o != "fcs" && o !in keep) open += g.week to o
-        }
-        for (f in fixed.sortedBy { it.week }) {
-            val teams = listOf(f.homeId, f.awayId).filter { it != "fcs" }
-            if (teams.any { it !in known }) continue
-            teams.forEach { t -> baseCount.getOrPut(t) { nonConf(t) } }
-            val same = games.filter { it.week == f.week && teams.any(it::involves) }
-            if (same.any { !replaceable(it) || it in placed }) continue
-            // The two schools already meet another week (last year's game flipped): that one gives way, or this one does.
-            val again = if (teams.size == 2) games.filter { it.week != f.week && it.involves(teams[0]) && it.involves(teams[1]) } else emptyList()
-            if (again.any { !replaceable(it) || it in placed }) continue
-            same.forEach { drop(it, teams) }
-            again.forEach { drop(it, emptyList()) }
-            val g = ScheduledGame(
-                f.week, f.homeId, f.awayId, conference = false, label = f.label, neutral = f.neutral, venue = f.venue, city = f.city,
-                date = FutureSchedule.weekDate(f.week, season), fcsName = f.fcsName, rivalry = Rivalries.nameFor(f.homeId, f.awayId),
-            )
-            games += g
-            placed += g
-        }
-        // Keep every school at its usual number of games.
-        for ((t, n) in baseCount) {
-            while (nonConf(t) > n) {
-                val extra = games.filter { it.involves(t) && replaceable(it) && it !in placed }
-                    .maxWithOrNull(compareBy({ if (it.opponentOf(t) == "fcs") 1 else 0 }, { it.week })) ?: break
-                drop(extra, listOf(t))
-            }
-        }
-        // Fill the open dates the signed games left behind.
-        val fcs = FutureSchedule.fcsNames
-        for ((week, list) in open.groupBy({ it.first }, { it.second })) {
-            val free = list.distinct().filter { t -> games.none { it.week == week && it.involves(t) } }.shuffled(rng).toMutableList()
-            while (free.isNotEmpty()) {
-                val t = free.removeAt(0)
-                val opp = free.firstOrNull { o ->
-                    (c.info(o).conference != c.info(t).conference || c.info(t).conference == "Independent") && games.none { it.involves(t) && it.involves(o) }
-                }
-                if (opp != null) {
-                    free.remove(opp)
-                    val tHome = rng.nextBoolean()
-                    val h = if (tHome) t else opp
-                    val a = if (tHome) opp else t
-                    games += ScheduledGame(week, h, a, conference = false, date = FutureSchedule.weekDate(week, season), rivalry = Rivalries.nameFor(h, a))
-                } else {
-                    games += ScheduledGame(week, t, "fcs", conference = false, date = FutureSchedule.weekDate(week, season),
-                        fcsName = if (fcs.isEmpty()) "" else fcs[rng.nextInt(fcs.size)])
-                }
-            }
-        }
-        balance(c, games, usual, placed, regular, season, rng)
-        return placed
+    /** Last season's places, first to fourth; the preseason ladder when there was none. */
+    private fun places(c: Career, division: String): List<String> {
+        val ids = c.teams.map { it.id }.filter { c.info(it).division == division }
+        val last = c.lastPlaces.filter { it in ids }
+        return if (last.size == ids.size) last else ids.sortedByDescending { c.ts(it)?.prestige ?: 0 }
     }
 
-    /**
-     * Last pass: every school ends with its usual number of regular-season games. A school with too many drops a
-     * placeholder game (an FCS one first, since that touches nobody else; a signed game only if nothing else is left);
-     * schools left one short play each other on a shared open date, or host an FCS team.
-     */
-    private fun balance(c: Career, games: MutableList<ScheduledGame>, base: Map<String, Int>, placed: Set<ScheduledGame>, regular: Int, season: Int, rng: Random) {
-        fun count(t: String) = games.count { it.involves(t) && it.week <= regular }
-        // A 13th game only for a school that really goes to Hawaii this season (or Hawaii itself).
-        val usual = base.mapValues { (t, n) -> minOf(n, allowance(c, games, t)) }
-        fun droppable(g: ScheduledGame) = !g.conference && g.week <= regular && !FutureSchedule.isAnnual(g.homeId, g.awayId)
-        for (t in usual.keys.sorted()) {
-            while (count(t) > usual.getValue(t)) {
-                val extra = games.filter { it.involves(t) && droppable(it) }.maxWithOrNull(compareBy(
-                    { if (it in placed) 0 else 1 },
-                    { if (it.opponentOf(t) == "fcs") 1 else 0 },
-                    { val o = it.opponentOf(t); if (o != "fcs" && count(o) > (usual[o] ?: 0)) 1 else 0 },
-                    { it.week },
-                )) ?: break
-                games.remove(extra)
+    private fun matchups(c: Career): List<Match> {
+        val season = c.season
+        val out = mutableListOf<Match>()
+        val byDiv = c.divisions.associateWith { places(c, it) }
+        // Fixed order in each division for the home-and-away pattern, so it flips from one meeting to the next.
+        val fixed = byDiv.mapValues { it.value.sorted() }
+        for (ids in fixed.values) for (i in ids.indices) for (j in ids.indices) if (i != j) out += Match(ids[i], ids[j], true)
+        fun fourGames(a: List<String>, b: List<String>, turn: Int) {
+            for (i in a.indices) for (j in b.indices) out += if ((i + j + turn) % 2 == 0) Match(a[i], b[j], false) else Match(b[j], a[i], false)
+        }
+        val short = listOf("East", "North", "South", "West")
+        for (conf in Postseason.CONFERENCES) {
+            val pairs = intraConference(season, conf)
+            for ((x, y) in pairs) fourGames(fixed.getValue("$conf $x"), fixed.getValue("$conf $y"), season / 3)
+            // Same place: the four divisions left over form a ring, so every club gets one at home and one away.
+            val (a, b) = pairs[0]
+            val (d, e) = pairs[1]
+            val ring = if (season % 2 == 0) listOf(a, d, b, e) else listOf(e, b, d, a)
+            for (i in ring.indices) {
+                val h = byDiv.getValue("$conf ${ring[i]}")
+                val v = byDiv.getValue("$conf ${ring[(i + 1) % 4]}")
+                for (p in h.indices) out += Match(h[p], v[p], false)
             }
         }
-        val fcs = FutureSchedule.fcsNames
-        fun free(t: String) = (1..regular).filter { w -> games.none { it.week == w && it.involves(t) } }
-        val short = usual.keys.filter { count(it) < usual.getValue(it) }.shuffled(rng).toMutableList()
-        while (short.isNotEmpty()) {
-            val t = short.removeAt(0)
-            val opp = short.firstOrNull { o ->
-                (c.info(o).conference != c.info(t).conference || c.info(t).conference == "Independent") &&
-                    games.none { it.involves(t) && it.involves(o) } && free(t).any { it in free(o) }
-            }
-            val week = if (opp != null) free(t).first { it in free(opp) } else free(t).firstOrNull() ?: continue
-            if (opp != null) {
-                val tHome = rng.nextBoolean()
-                val h = if (tHome) t else opp
-                val a = if (tHome) opp else t
-                games += ScheduledGame(week, h, a, conference = false, date = FutureSchedule.weekDate(week, season), rivalry = Rivalries.nameFor(h, a))
-                if (count(opp) >= usual.getValue(opp)) short.remove(opp)
-            } else {
-                games += ScheduledGame(week, t, "fcs", conference = false, date = FutureSchedule.weekDate(week, season), fcsName = if (fcs.isEmpty()) "" else fcs[rng.nextInt(fcs.size)])
-            }
-            if (count(t) < usual.getValue(t)) short += t
+        for (d in short) {
+            val nfc = interConference(season, d)
+            fourGames(fixed.getValue("AFC $d"), fixed.getValue("NFC $nfc"), season / 4)
+            // The 17th game: the division they met two years ago; the AFC hosts it in odd years.
+            val extra = interConference(season - 2, d)
+            val afc = byDiv.getValue("AFC $d")
+            val other = byDiv.getValue("NFC $extra")
+            for (p in afc.indices) out += if (season % 2 != 0) Match(afc[p], other[p], false) else Match(other[p], afc[p], false)
         }
-        evenHomeAndRoad(c, games, placed, regular, usual.keys.toList())
+        return out
     }
+
+    // ---------- weeks and byes ----------
 
     /**
-     * Most regular-season games a school may play: 12, or 13 for Hawaii and for a school that visits Hawaii that
-     * season (the NCAA's Hawaii exemption).
+     * Give every game a week so nobody plays twice in one, everyone has one bye in the bye window, and Week 18 is all
+     * division games. It works like coloring the edges of a graph: when two clubs share no open week, a chain of games
+     * between two weeks trades places to make one.
      */
-    fun allowance(c: Career, games: List<ScheduledGame>, id: String): Int {
-        fun hawaii(t: String) = t != "fcs" && c.info(t).state == HAWAII_STATE
-        val exempt = hawaii(id) || games.any { it.awayId == id && !it.neutral && hawaii(it.homeId) }
-        return FULL_SEASON_GAMES + if (exempt) 1 else 0
+    private fun assignWeeks(games: List<Match>, rng: Random): Map<Match, Int> {
+        for (attempt in 0 until 60) tryAssign(games, Random(rng.nextLong()))?.let { return it }
+        error("No schedule found")
     }
 
-    private const val HAWAII_STATE = "HI"
+    private fun tryAssign(games: List<Match>, rng: Random): Map<Match, Int>? {
+        val teams = games.flatMap { listOf(it.home, it.away) }.distinct()
+        val index = teams.withIndex().associate { it.value to it.index }
+        // at[team][week] = the game he plays that week.
+        val at = Array(teams.size) { arrayOfNulls<Match>(WEEKS + 1) }
+        val week = HashMap<Match, Int>()
+        fun ends(m: Match) = intArrayOf(index.getValue(m.home), index.getValue(m.away))
+        fun put(m: Match, w: Int) { ends(m).forEach { at[it][w] = m }; week[m] = w }
+        fun clear(m: Match) { val w = week.remove(m) ?: return; ends(m).forEach { if (at[it][w] === m) at[it][w] = null } }
+        // Week 18: one of the three ways to pair off each division.
+        val divisions = games.filter { it.division }.groupBy { setOf(it.home, it.away) }
+        val seen = mutableSetOf<String>()
+        for (t in teams.shuffled(rng)) {
+            if (t in seen) continue
+            val foes = divisions.keys.filter { t in it }.map { (it - t).first() }
+            val foe = foes.shuffled(rng).first()
+            val rest = foes - foe
+            put(divisions.getValue(setOf(t, foe)).random(rng), WEEKS)
+            put(divisions.getValue(rest.toSet()).random(rng), WEEKS)
+            seen += foes + t
+        }
+        val weeks = 1 until WEEKS
+        /** Swap weeks [a] and [b] along the chain of games starting at [start]; returns the club at the other end. */
+        fun chain(start: Int, a: Int, b: Int, stopAt: Int = -1): Int {
+            val path = mutableListOf<Match>()
+            var node = start
+            var w = b
+            while (true) {
+                val m = at[node][w] ?: break
+                path += m
+                node = ends(m).first { it != node }
+                w = if (w == a) b else a
+                if (path.size > teams.size) break
+            }
+            if (node == stopAt) return -1
+            val old = path.map { it to week.getValue(it) }
+            old.forEach { (m, _) -> clear(m) }
+            old.forEach { (m, x) -> put(m, if (x == a) b else a) }
+            return node
+        }
+        val todo = ArrayDeque(games.filter { it !in week }.shuffled(rng))
+        var guard = 0
+        while (todo.isNotEmpty()) {
+            if (guard++ > 6000) return null
+            val m = todo.removeFirst()
+            val (u, v) = ends(m)
+            val fu = weeks.filter { at[u][it] == null }
+            val fv = weeks.filter { at[v][it] == null }
+            val both = fu.filter { it in fv }
+            if (both.isNotEmpty()) { put(m, both.random(rng)); continue }
+            var placed = false
+            search@ for (a in fu.shuffled(rng)) for (b in fv.shuffled(rng)) {
+                // v is free in b and busy in a: turn his chain around so a opens up, unless it runs into u.
+                if (chain(v, b, a, stopAt = u) >= 0 && at[u][a] == null && at[v][a] == null) { put(m, a); placed = true; break@search }
+            }
+            if (!placed) {
+                val a = fu.random(rng)
+                at[v][a]?.let { clear(it); todo.addLast(it) }
+                put(m, a)
+            }
+        }
+        // Byes: a club off in a week outside the window trades along a chain until its week off is inside it.
+        guard = 0
+        while (true) {
+            val bad = teams.indices.filter { t -> weeks.first { at[t][it] == null } !in BYE_WEEKS }
+            if (bad.isEmpty()) break
+            if (guard++ > 4000) return null
+            val t = bad.random(rng)
+            val off = weeks.first { at[t][it] == null }
+            // At most six clubs are off in a week.
+            val open = BYE_WEEKS.filter { w -> teams.indices.count { at[it][w] == null } <= 4 }.ifEmpty { BYE_WEEKS.toList() }
+            chain(t, off, open.random(rng))
+        }
+        // The order of the weeks is still free inside and outside the bye window: spread out the rematches.
+        val inside = BYE_WEEKS.toList()
+        val outside = weeks.filter { it !in BYE_WEEKS }
+        val pairs = divisions.values.filter { it.size == 2 }
+        var best: Map<Int, Int> = weeks.associateWith { it }
+        var bestScore = Int.MIN_VALUE
+        repeat(400) {
+            val order = inside.zip(inside.shuffled(rng)).toMap() + outside.zip(outside.shuffled(rng)).toMap() + (WEEKS to WEEKS)
+            var score = 0
+            for (p in pairs) {
+                val gap = kotlin.math.abs(order.getValue(week.getValue(p[0])) - order.getValue(week.getValue(p[1])))
+                score -= when { gap <= 1 -> 12; gap == 2 -> 6; gap == 3 -> 2; else -> 0 }
+            }
+            // Detroit and Dallas host on Thanksgiving.
+            for ((m, w) in week) if (order.getValue(w) == THANKSGIVING && m.home in THANKSGIVING_HOSTS) score += 15
+            if (score > bestScore) { bestScore = score; best = order }
+        }
+        return week.mapValues { best.getValue(it.value) }
+    }
 
-    /** Same week of the calendar in a later year (football Saturdays drift about a day per year). */
+    private val THANKSGIVING_HOSTS = listOf("det", "dal")
+
+    // ---------- dates and kickoff times ----------
+
+    /** Dates and TV windows: the best game each week goes to Sunday night, the next to Monday and Thursday. */
+    private fun dress(c: Career, weeks: Map<Match, Int>, rng: Random): List<ScheduledGame> {
+        val sunday1 = openingSunday(c.season)
+        val out = mutableListOf<ScheduledGame>()
+        val nights = mutableMapOf<String, Int>()
+        for ((week, list) in weeks.entries.groupBy({ it.value }, { it.key }).toSortedMap()) {
+            val sunday = sunday1.plusWeeks(week - 1L)
+            fun draw(m: Match): Double {
+                val h = c.ts(m.home); val a = c.ts(m.away)
+                val star = listOf(h, a).sumOf { (it?.strength ?: 70) + (c.info(it?.id ?: "").brand) * 0.35 }
+                return star + (if (m.division) 6 else 0) + (if (Rivalries.nameFor(m.home, m.away).isNotEmpty()) 8 else 0) + rng.nextDouble() * 10 -
+                    listOf(m.home, m.away).sumOf { (nights[it] ?: 0) * 9 }
+            }
+            val left = list.sortedByDescending(::draw).toMutableList()
+            fun add(m: Match, date: LocalDate, time: String, night: Boolean = false) {
+                left.remove(m)
+                if (night) listOf(m.home, m.away).forEach { nights[it] = (nights[it] ?: 0) + 1 }
+                out += ScheduledGame(week, m.home, m.away, m.division, venue = c.info(m.home).stadium, city = c.info(m.home).city,
+                    date = date.toString(), time = time, rivalry = Rivalries.nameFor(m.home, m.away))
+            }
+            if (week == 1) {
+                // The champion raises its banner on opening night.
+                left.firstOrNull { it.home == c.lastChampion }?.let { add(it, sunday.minusDays(3), "20:20", true) }
+            }
+            if (week == THANKSGIVING) THANKSGIVING_HOSTS.forEach { host -> left.firstOrNull { it.home == host }?.let { add(it, sunday.minusDays(3), if (host == "det") "13:00" else "16:30", true) } }
+            left.firstOrNull()?.let { add(it, sunday, "20:20", true) }
+            if (week < WEEKS) {
+                left.firstOrNull()?.let { add(it, sunday.plusDays(1), "20:15", true) }
+                if (out.none { it.week == week && it.date == sunday.minusDays(3).toString() } || week == THANKSGIVING) left.firstOrNull()?.let { add(it, sunday.minusDays(3), if (week == THANKSGIVING) "20:20" else "20:15", true) }
+            }
+            // The late window: the West's home games first, then the biggest left.
+            left.filter { c.info(it.home).division.endsWith("West") }.take(3).forEach { add(it, sunday, "16:25") }
+            while (left.isNotEmpty()) add(left.first(), sunday, if (out.count { it.week == week && it.time == "16:25" } < 3) "16:25" else "13:00")
+        }
+        return out.sortedWith(compareBy({ it.week }, { it.date }, { it.time }, { it.homeId }))
+    }
+
+    /** Same week of the calendar in a later year, on the same weekday. */
     fun shiftDate(date: String, years: Int): String {
         if (date.length < 10) return ""
         return try {
-            val d = java.time.LocalDate.parse(date.substring(0, 10))
+            val d = LocalDate.parse(date.substring(0, 10))
             val moved = d.plusYears(years.toLong())
-            // Keep the same weekday.
             val shift = (d.dayOfWeek.value - moved.dayOfWeek.value + 7) % 7
             moved.plusDays(if (shift > 3) (shift - 7).toLong() else shift.toLong()).toString()
         } catch (e: Exception) {
             ""
         }
-    }
-
-    const val REGULAR_WEEKS_GENERATED = 12
-
-    /** Generated schedule (used when the data pack has no real schedule). */
-    fun generate(c: Career, rng: Random): List<ScheduledGame> {
-        val ids = c.teams.map { it.id }
-        val conf = ids.associateWith { c.info(it).conference }
-        val played = ids.associateWith { mutableSetOf<String>() }
-        val homeCount = ids.associateWith { 0 }.toMutableMap()
-        val confGames = ids.associateWith { 0 }.toMutableMap()
-        val games = mutableListOf<ScheduledGame>()
-        for (week in 1..c.regularWeeks) {
-            val unmatched = ids.shuffled(rng).toMutableList()
-            val confWeek = week >= 4
-            while (unmatched.isNotEmpty()) {
-                val t = unmatched.removeAt(0)
-                val sameConf = { o: String -> conf[o] == conf[t] && conf[t] != "Independent" }
-                val fresh = unmatched.filter { it !in played[t]!! }
-                val preferred = if (confWeek && confGames[t]!! < 9) fresh.filter(sameConf) else fresh.filterNot(sameConf)
-                val opp = preferred.randomOrNull(rng) ?: fresh.filterNot(sameConf).randomOrNull(rng) ?: fresh.randomOrNull(rng)
-                if (opp == null) {
-                    games += ScheduledGame(week, t, "fcs", conference = false)
-                    homeCount[t] = homeCount[t]!! + 1
-                    continue
-                }
-                unmatched.remove(opp)
-                played[t]!!.add(opp); played[opp]!!.add(t)
-                val isConf = sameConf(opp)
-                if (isConf) { confGames[t] = confGames[t]!! + 1; confGames[opp] = confGames[opp]!! + 1 }
-                val tHome = homeCount[t]!! <= homeCount[opp]!!
-                val home = if (tHome) t else opp
-                val away = if (tHome) opp else t
-                homeCount[home] = homeCount[home]!! + 1
-                games += ScheduledGame(week, home, away, conference = isConf, rivalry = Rivalries.nameFor(home, away))
-            }
-        }
-        return games
     }
 }

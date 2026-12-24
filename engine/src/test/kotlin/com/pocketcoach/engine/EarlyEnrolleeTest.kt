@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
 import com.pocketcoach.engine.season.Career
@@ -30,21 +30,21 @@ class EarlyEnrolleeTest {
         SeasonEngine.finishUserGame(c, sim)
     }
 
-    /** Real-life rates: about half of a power program's high school signees enroll early, fewer at small schools. */
+    /** Real-life rates: about half of a power program's high school signees enroll early, fewer at small clubs. */
     @Test
     fun earlyEnrollmentRatesLookReal() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NORMAL, 7)
         val st = Recruiting.state(c)
         val hs = st.prospects.filter { !it.transfer }
-        fun share(school: String, pick: (com.pocketcoach.engine.season.Prospect) -> Boolean = { true }): Double {
+        fun share(club: String, pick: (com.pocketcoach.engine.season.Prospect) -> Boolean = { true }): Double {
             val group = hs.filter(pick)
-            return group.count { p -> val was = p.committedTo; p.committedTo = school; val y = Recruiting.plansEarly(c, p); p.committedTo = was; y } / group.size.toDouble()
+            return group.count { p -> val was = p.committedTo; p.committedTo = club; val y = Recruiting.plansEarly(c, p); p.committedTo = was; y } / group.size.toDouble()
         }
         val big = share("ohio-state") { it.stars >= 4 }
         val small = share(pack.teams.minByOrNull { it.prestige }!!.id) { it.stars <= 3 }
         val qbs = share("ohio-state") { it.position == com.pocketcoach.engine.model.Position.QB }
         assertTrue(big in 0.45..0.80, "4-5 stars at Ohio State: $big")
-        assertTrue(small in 0.10..0.35, "2-3 stars at the smallest school: $small")
+        assertTrue(small in 0.10..0.35, "2-3 stars at the smallest club: $small")
         assertTrue(qbs > share("ohio-state"), "quarterbacks enroll early more often")
         // The plan never changes: asking twice gives the same answer.
         hs.take(50).forEach { p -> p.committedTo = "ohio-state"; assertEquals(Recruiting.plansEarly(c, p), Recruiting.plansEarly(c, p)) }
@@ -78,7 +78,7 @@ class EarlyEnrolleeTest {
 
     /**
      * A version 14 save made after the early signing period loads, its December signees are marked, and the early
-     * enrollees go through spring practice: they join ahead of their recruit rating, summer arrivals don't.
+     * enrollees go through training camp: they join ahead of their recruit rating, summer arrivals don't.
      */
     @Test
     fun oldSaveEarlyEnrolleesGrowInSpringAndSummerArrivalsDoNot() {
@@ -93,7 +93,7 @@ class EarlyEnrolleeTest {
         SeasonEngine.reviewSeason(c)
         SeasonEngine.beginOffseason(c, null)
         guard = 0
-        while (c.offseasonStep != OffseasonStep.SPRING && guard++ < 10) SeasonEngine.advanceOffseason(c)
+        while (c.offseasonStep != OffseasonStep.CAMP && guard++ < 10) SeasonEngine.advanceOffseason(c)
         val early = Recruiting.earlyEnrollees(c)
         val summer = Recruiting.incoming(c).filter { !it.transfer && it !in early }
         assertTrue(early.isNotEmpty(), "Tulane has some early enrollees")
@@ -101,7 +101,7 @@ class EarlyEnrolleeTest {
         assertTrue(summer.none { it.signedEarly && Recruiting.isEarlyEnrollee(c, it) })
         SeasonEngine.advanceOffseason(c)
         fun joined(p: com.pocketcoach.engine.season.Prospect) = c.roster.firstOrNull {
-            it.year == ClassYear.FR && it.firstName == p.player.firstName && it.lastName == p.player.lastName && it.position == p.position
+            it.year == Stage.ROOKIE && it.firstName == p.player.firstName && it.lastName == p.player.lastName && it.position == p.position
         }
         for (p in early) {
             val r = joined(p) ?: continue

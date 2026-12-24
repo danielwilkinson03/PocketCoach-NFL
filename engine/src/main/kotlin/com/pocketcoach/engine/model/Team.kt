@@ -2,56 +2,51 @@ package com.pocketcoach.engine.model
 
 import kotlinx.serialization.Serializable
 
-/** Static school info from the data pack. Never hard-code school names in logic. */
+/** Static club info from the data pack. Never hard-code club names in logic. */
 @Serializable
 data class TeamInfo(
     val id: String,
-    val school: String,
+    /** Place name used on scoreboards and in stories ("Buffalo", "NY Giants"). */
+    val club: String,
     val nickname: String,
     val abbr: String,
-    val conference: String,
+    /** Conference and division together ("AFC East"). */
+    val division: String,
     val primaryColor: String,
     val secondaryColor: String,
     val state: String,
-    /** Program standing 1..99: drives recruiting pull, expectations and future strength. */
+    /** How the club stands around the league, 1..99: drives free agents' interest and the owner's expectations. */
     val prestige: Int,
-    val espnId: String = "",
     val city: String = "",
     val stadium: String = "",
-    /** Long-term brand 1..99 (blue bloods high), separate from how good the team is right now. */
+    /** Long-term brand 1..99 (the league's biggest names high), separate from how good the team is right now. */
     val brand: Int = 0,
-    /** EA-style team overall today, and its offense/defense split (0 = derive from prestige). */
+    /** Team overall today, and its offense/defense split (0 = derive from prestige). */
     val rating: Int = 0,
     val offenseRating: Int = 0,
     val defenseRating: Int = 0,
     /** Team star tier 0.5..5. */
     val stars: Double = 0.0,
-    /** Program resources: facilities grade 1..99 and the yearly NIL pool in millions of dollars. */
+    /** Facilities grade 1..99. */
     val facilities: Int = 50,
-    val nilBudget: Double = 0.0,
-    /** Real 2026 snapshot: ESPN power index, record and rankings. */
-    val fpi: Double = 0.0,
-    val fpiRank: Int = 0,
-    val wins: Int = 0,
-    val losses: Int = 0,
-    val apRank: Int = 0,
-    val cfpRank: Int = 0,
-    /** Logo files inside the data pack folder (datapack/logos/...). */
+    /** Real Super Bowl wins, by season. */
+    val titles: List<Int> = emptyList(),
+    /** Logo file inside the data pack folder (datapack/logos/...). */
     val logo: String = "",
-    val logoDark: String = "",
 ) {
-    /** Team overall: the data pack's real rating, or one derived from prestige for older saves. */
-    val overall: Int get() = if (rating > 0) rating else (58 + prestige * 0.36).toInt()
+    /** "AFC" or "NFC". */
+    val conference: String get() = division.substringBefore(' ')
+    /** "Buffalo Bills", "NY Giants". */
+    val fullName: String get() = if (club.endsWith(nickname)) club else "$club $nickname"
+    /** Team overall: the data pack's rating, or one derived from prestige. */
+    val overall: Int get() = if (rating > 0) rating else (72 + prestige * 0.18).toInt()
     val offOverall: Int get() = if (offenseRating > 0) offenseRating else overall
     val defOverall: Int get() = if (defenseRating > 0) defenseRating else overall
     val starTier: Double get() = if (stars > 0) stars else when {
-        overall >= 90 -> 5.0; overall >= 87 -> 4.5; overall >= 84 -> 4.0; overall >= 81 -> 3.5; overall >= 78 -> 3.0
-        overall >= 75 -> 2.5; overall >= 72 -> 2.0; overall >= 69 -> 1.5; overall >= 66 -> 1.0; else -> 0.5
+        overall >= 88 -> 5.0; overall >= 86 -> 4.5; overall >= 84 -> 4.0; overall >= 82 -> 3.5; overall >= 80 -> 3.0
+        overall >= 78 -> 2.5; overall >= 76 -> 2.0; overall >= 74 -> 1.5; else -> 1.0
     }
 }
-
-@Serializable
-data class ConferenceInfo(val name: String, val championshipGame: Boolean, val confGames: Int = 8)
 
 /** One game of the real schedule in the data pack. */
 @Serializable
@@ -60,67 +55,48 @@ data class PackGame(
     val home: String,
     val away: String,
     val neutral: Boolean = false,
-    val conference: Boolean = false,
     val venue: String = "",
     val city: String = "",
     val date: String = "",
-    val label: String = "",
-    val fcsName: String = "",
-    /**
-     * A regular-season game played after the conference title games (Army-Navy, the second Saturday of December).
-     * The game sits on the calendar the week after title weekend, so its teams can still play for a league title.
-     */
-    val afterTitleGames: Boolean = false,
-    /** Real kickoff time in UTC ("2026-09-05T19:00Z"), when known. */
-    val kickoff: String = "",
+    /** Real kickoff time, US Eastern ("20:20"). */
+    val time: String = "",
 )
 
 @Serializable
-data class PackChampionship(val conference: String, val venue: String = "", val city: String = "", val date: String = "", val neutral: Boolean = true)
+data class PackSchedule(val season: Int, val regularWeeks: Int, val games: List<PackGame>)
 
-@Serializable
-data class PackSchedule(val season: Int, val regularWeeks: Int, val games: List<PackGame>, val championships: List<PackChampionship> = emptyList())
-
-/** A real non-conference game already signed for a future season (datapack/future_games.json). */
-@Serializable
-data class PackFutureGame(
-    val season: Int,
-    val home: String,
-    val away: String,
-    val neutral: Boolean = false,
-    val venue: String = "",
-    val city: String = "",
-    /** Real date (yyyy-mm-dd) when announced. */
-    val date: String = "",
-    val label: String = "",
-    /** Name of an FCS opponent (away is "fcs"). */
-    val fcsName: String = "",
-)
-
-/**
- * Real future non-conference schedules: every game already signed in real life (locked in the game), and the
- * non-conference rivalries played every year.
- */
-@Serializable
-data class PackFuture(
-    val asOf: String = "",
-    val games: List<PackFutureGame> = emptyList(),
-    /** Non-conference pairs that meet every season (Florida-Florida State, Army-Navy...). */
-    val annual: List<List<String>> = emptyList(),
-)
-
-/** A real roster entry: name, position, class, size, hometown. Ratings are generated by the game. */
+/** A real roster entry: name, position, size, college, experience, contract and the game's rating. */
 @Serializable
 data class PackPlayer(
     val f: String,
     val l: String,
     val pos: String,
-    val yr: String? = null,
     val ht: Int = 0,
     val wt: Int = 0,
-    val st: String = "",
-    val no: String = "",
+    val no: Int = 0,
+    val col: String = "",
+    val age: Int = 25,
+    val exp: Int = 0,
+    /** Overall draft pick (0 = undrafted). */
+    val pick: Int = 0,
+    val ovr: Int = 60,
+    val pot: Int = 60,
+    /** Yearly cap cost in thousands, the last season of the deal, and guaranteed money still owed (thousands). */
+    val apy: Int = 0,
+    val end: Int = 0,
+    val gtd: Int = 0,
+    /** Exact spot when the listed position is broader (OT, OG, C, EDGE, DT). */
+    val spot: String = "",
+    /** "P" = practice squad, "R" = injured reserve. */
+    val sq: String = "",
 )
+
+/** A real head coach (datapack/coaches.json). */
+@Serializable
+data class PackCoach(val team: String, val name: String, val since: Int = 0)
+
+@Serializable
+data class PackCoaches(val coaches: List<PackCoach> = emptyList())
 
 /** Typical weather for one month at a stadium, averaged over recent seasons (Open-Meteo archive). */
 @Serializable
@@ -161,18 +137,14 @@ data class VenueInfo(
 data class PackVenues(val venues: List<VenueInfo>)
 
 @Serializable
-data class PackBowl(val name: String, val fullName: String = "", val kind: String, val venue: String = "", val city: String = "", val date: String = "")
-
-@Serializable
-data class PackBowls(val season: Int, val bowls: List<PackBowl>)
-
-@Serializable
 data class DataPack(
     val season: Int,
     val note: String = "",
-    val conferences: List<ConferenceInfo>,
     val teams: List<TeamInfo>,
-)
+) {
+    /** The eight divisions, AFC first. */
+    val divisions: List<String> by lazy { teams.map { it.division }.distinct().sorted() }
+}
 
 @Serializable
 enum class Role(val label: String, val longLabel: String) {
@@ -184,22 +156,6 @@ enum class Role(val label: String, val longLabel: String) {
     val callsDefenseByDefault get() = this == DC
 }
 
-/** A pro team from the data pack's nfl.json (draft night and simulated pro careers). */
-@Serializable
-data class ProTeamInfo(
-    val id: String,
-    val city: String,
-    val name: String,
-    val conference: String,
-    val division: String,
-    val primaryColor: String,
-    val secondaryColor: String,
-) {
-    val fullName get() = "$city $name"
-}
-
-@Serializable
-data class ProLeaguePack(val league: String = "NFL", val note: String = "", val teams: List<ProTeamInfo> = emptyList())
 /** A real rivalry from datapack/rivalries.json: series record through [PackRivalries.lastSeason]. teams[0] is "A". */
 @Serializable
 data class PackRivalry(
@@ -232,34 +188,10 @@ data class PackRivalry(
 @Serializable
 data class PackMeeting(val season: Int, val scoreA: Int, val scoreB: Int, val home: String = "")
 
-/** A trophy shared by more than two schools (Commander-in-Chief's Trophy). */
+/** A trophy shared by more than two clubs. */
 @Serializable
 data class PackTrophyGroup(val id: String, val name: String, val teams: List<String>, val holder: String = "")
 
 @Serializable
 data class PackRivalries(val lastSeason: Int, val rivalries: List<PackRivalry>, val groups: List<PackTrophyGroup> = emptyList())
 
-/** Real program history through [PackPrograms.lastSeason] from datapack/programs.json. */
-@Serializable
-data class PackProgram(
-    val id: String,
-    val wins: Int = 0,
-    val losses: Int = 0,
-    val ties: Int = 0,
-    val nationalTitles: List<Int> = emptyList(),
-    val confTitles: List<Int> = emptyList(),
-    val bowlWins: Int = 0,
-    val bowlLosses: Int = 0,
-    val bowlTies: Int = 0,
-    val cfpWins: Int = 0,
-    val cfpLosses: Int = 0,
-    val cfpYears: List<Int> = emptyList(),
-    val firstSeason: Int = 0,
-    /** Win (positive) or losing (negative) streak going into the next season, and the season it began. */
-    val streak: Int = 0,
-    val streakStart: Int = 0,
-    val homeStreak: Int = 0,
-)
-
-@Serializable
-data class PackPrograms(val lastSeason: Int, val programs: List<PackProgram>)

@@ -173,7 +173,7 @@ object OpponentFilm {
             val options = (listOf(f) + other + third).shuffled(rng)
             FilmClip(
                 theirOffense = true, situation = s.label, question = FilmQuestion.FORMATION,
-                prompt = "${opp.info.school} on ${s.label}. What formation is this?",
+                prompt = "${opp.info.club} on ${s.label}. What formation is this?",
                 options = options.map { it.label }, correct = options.indexOf(f),
                 reveal = listOf(
                     "${f.label}: ${formationTell(f)}",
@@ -189,7 +189,7 @@ object OpponentFilm {
             val options = (listOf(concept) + wrong).shuffled(rng)
             FilmClip(
                 theirOffense = true, situation = s.label, question = FilmQuestion.PLAY_TYPE,
-                prompt = "${opp.info.school} on ${s.label}. Read the routes: what kind of play is it?",
+                prompt = "${opp.info.club} on ${s.label}. Read the routes: what kind of play is it?",
                 options = options.map { it.label }, correct = options.indexOf(concept),
                 reveal = listOf(
                     "${play.name}: ${concept.label.lowercase()}. ${conceptTell(concept)}",
@@ -222,7 +222,7 @@ object OpponentFilm {
             val options = (listOf(call) + wrong).shuffled(rng)
             FilmClip(
                 theirOffense = false, situation = s.label, question = FilmQuestion.COVERAGE,
-                prompt = "${opp.info.school}'s defense on ${s.label}. What are they playing?",
+                prompt = "${opp.info.club}'s defense on ${s.label}. What are they playing?",
                 options = options.map { ClinicDrills.callName(it) }, correct = options.indexOf(call),
                 reveal = reveal, habit = habit, dots = dots, offenseInfo = me.info, defenseInfo = opp.info, play = stand,
                 defPlayId = defPlay.id, showRoutes = false, concept = null, call = call,
@@ -231,7 +231,7 @@ object OpponentFilm {
             val options = listOf("None", "One", "Two")
             FilmClip(
                 theirOffense = false, situation = s.label, question = FilmQuestion.SAFETIES,
-                prompt = "${opp.info.school}'s defense on ${s.label}. How many safeties are deep?",
+                prompt = "${opp.info.club}'s defense on ${s.label}. How many safeties are deep?",
                 options = options, correct = look.deepSafeties.coerceIn(0, 2),
                 reveal = listOf(safetyLesson(look.deepSafeties)) + reveal, habit = habit, dots = dots,
                 offenseInfo = me.info, defenseInfo = opp.info, play = stand,

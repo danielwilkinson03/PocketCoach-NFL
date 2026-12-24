@@ -52,7 +52,7 @@ fun RetirementCard(vm: AppViewModel, c: Career) {
             1 -> {
                 Gap(6.dp)
                 Text("Make $target your last season? You can't take it back. Your players rally around you (team chemistry up), " +
-                    "but recruits shy away from a coach on his way out, and no other school will call.", style = FoType.body)
+                    "but recruits shy away from a coach on his way out, and no other club will call.", style = FoType.body)
                 Gap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton("Not yet", Modifier.weight(1f)) { confirm = 0 }
@@ -148,7 +148,7 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
             HGap()
             Column(Modifier.weight(1f)) {
                 Text(if (fresh) "Thanks for the memories, Coach" else yb.title, style = FoType.title)
-                Text("${yb.years} · ${plural(yb.totals.seasons, "season")} · ${plural(yb.totals.schools, "school")}", style = FoType.small)
+                Text("${yb.years} · ${plural(yb.totals.seasons, "season")} · ${plural(yb.totals.clubs, "club")}", style = FoType.small)
             }
         }
         Gap(8.dp)
@@ -160,7 +160,7 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
         KeyValue("Record", "${t.record} (${Retirement.pctText(t.pct)})")
         if (t.hcSeasons > 0) KeyValue("As head coach", "${t.hcRecord} in ${plural(t.hcSeasons, "season")}")
         KeyValue("National titles", "${t.nationalTitles}")
-        KeyValue("Conference titles", "${t.confTitles}")
+        KeyValue("Division titles", "${t.divTitles}")
         KeyValue("Playoff trips", "${t.playoffs}")
         KeyValue("Postseason seasons", "${t.postseasons}")
         KeyValue("10-win seasons", "${t.tenWinSeasons}")
@@ -170,7 +170,7 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
         KeyValue("All-Americans coached", "${t.allAmericans}")
         KeyValue("NFL draft picks", "${t.draftPicks}" + if (t.firstRounders > 0) " (${t.firstRounders} in round 1)" else "")
         KeyValue("Reputation", "${t.reputationFinal} (peak ${t.reputationPeak})")
-        KeyValue("Career earnings", com.pocketcoach.engine.season.Recruiting.money(t.earningsK))
+        KeyValue("Career earnings", com.pocketcoach.engine.season.FrontOffice.money(t.earningsK))
         KeyValue("Mode", "${yb.mode.label} · ${yb.difficulty.label}")
     }
     if (yb.farewellTour.isNotEmpty()) {
@@ -207,13 +207,13 @@ private fun SeasonsTab(yb: Yearbook) {
         yb.stops.forEach { s ->
             val extra = listOfNotNull(
                 if (s.nationalTitles > 0) plural(s.nationalTitles, "national title") else null,
-                if (s.confTitles > 0) plural(s.confTitles, "conference title") else null,
+                if (s.divTitles > 0) plural(s.divTitles, "division title") else null,
             ).joinToString(", ")
             Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TeamBadge(yb.info(s.teamId), size = 28.dp)
                 HGap(8.dp)
                 Column(Modifier.weight(1f)) {
-                    Text("${yb.info(s.teamId).school} · ${s.role.label}", style = FoType.bodyStrong)
+                    Text("${yb.info(s.teamId).club} · ${s.role.label}", style = FoType.bodyStrong)
                     Text(s.years + (if (extra.isNotEmpty()) " · $extra" else ""), style = FoType.small)
                 }
                 Text(s.record, style = FoType.bodyStrong)
@@ -290,6 +290,6 @@ private fun RivalsTab(yb: Yearbook) {
     SectionLabel("Head to head (most played)")
     PcCard(Modifier.fillMaxWidth()) {
         if (yb.rivals.isEmpty()) Text("No games on record.", style = FoType.small)
-        yb.rivals.forEach { r -> KeyValue("vs ${yb.info(r.teamId).school}", "${r.wins}-${r.losses}") }
+        yb.rivals.forEach { r -> KeyValue("vs ${yb.info(r.teamId).club}", "${r.wins}-${r.losses}") }
     }
 }

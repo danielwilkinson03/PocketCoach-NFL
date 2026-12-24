@@ -72,7 +72,7 @@ fun UniformFigure(u: Uniform, modifier: Modifier = Modifier, number: String = "7
     }
 }
 
-/** A row of a school's uniform sets to pick from; sets that clash with the home team are dimmed and can't be picked. */
+/** A row of a club's uniform sets to pick from; sets that clash with the home team are dimmed and can't be picked. */
 @Composable
 fun UniformPicker(options: List<UniformOption>, selected: Int, onPick: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

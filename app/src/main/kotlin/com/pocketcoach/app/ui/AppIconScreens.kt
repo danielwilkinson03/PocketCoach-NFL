@@ -82,19 +82,19 @@ fun AppIconRow(vm: AppViewModel, back: Screen = Screen.Title) {
             HGap(12.dp)
             Column(Modifier.weight(1f)) {
                 Text("App icon", style = FoType.bodyStrong)
-                Text(team?.let { "${it.school} colors" } ?: "Default colors", style = FoType.small)
+                Text(team?.let { "${it.club} colors" } ?: "Default colors", style = FoType.small)
             }
             LineIcon(LineIcons.Chevron, Fo.Muted, 16.dp)
         }
     }
 }
 
-/** Pick a school; the home-screen icon takes its colors. */
+/** Pick a club; the home-screen icon takes its colors. */
 @Composable
 fun AppIconScreen(vm: AppViewModel, back: Screen) {
     var picked by remember { mutableStateOf(vm.prefs.iconTeam) }
-    var conf by rememberSaveable { mutableStateOf(vm.career?.userTeam?.conference ?: topConference(vm.pack)) }
-    val confs = remember { vm.pack.teams.map { it.conference }.distinct() }
+    var div by rememberSaveable { mutableStateOf(vm.career?.userTeam?.division ?: topDivision(vm.pack)) }
+    val divs = remember { vm.pack.teams.map { it.division }.distinct() }
     fun choose(id: String?) {
         picked = id
         vm.prefs.iconTeam = id
@@ -106,7 +106,7 @@ fun AppIconScreen(vm: AppViewModel, back: Screen) {
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Gap(10.dp)
             Text(
-                "Pick a school and the home-screen icon takes its colors. Your phone can take a few seconds to show the new icon, " +
+                "Pick a club and the home-screen icon takes its colors. Your phone can take a few seconds to show the new icon, " +
                     "and some home screens move the shortcut when it changes; the app list always has it.",
                 style = FoType.small,
             )
@@ -123,16 +123,16 @@ fun AppIconScreen(vm: AppViewModel, back: Screen) {
             }
             vm.career?.userTeam?.let { mine ->
                 Gap(6.dp)
-                IconChoice(mine.school, "Your school", TeamTheme.of(mine), picked == mine.id) { choose(mine.id) }
+                IconChoice(mine.club, "Your club", TeamTheme.of(mine), picked == mine.id) { choose(mine.id) }
             }
-            SectionLabel("Any school")
+            SectionLabel("Any club")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                confs.forEach { cf -> SmallButton(cf, selected = conf == cf) { conf = cf } }
+                divs.forEach { cf -> SmallButton(cf, selected = div == cf) { div = cf } }
             }
             Gap(6.dp)
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(vm.pack.teams.filter { it.conference == conf }.sortedBy { it.school }, key = { it.id }) { t ->
-                    IconChoice(t.school, t.nickname, TeamTheme.of(t), picked == t.id) { choose(t.id) }
+                items(vm.pack.teams.filter { it.division == div }.sortedBy { it.club }, key = { it.id }) { t ->
+                    IconChoice(t.club, t.nickname, TeamTheme.of(t), picked == t.id) { choose(t.id) }
                 }
                 item { Gap(12.dp) }
             }

@@ -26,7 +26,7 @@ class OpponentFilmTest {
     private fun career(role: Role = Role.HC, team: String = "tulane", seed: Long = 7) =
         SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, team, role, Difficulty.NORMAL, seed)
 
-    /** Week with a game for the user (week 0 may be a bye for some schools). */
+    /** Week with a game for the user (week 0 may be a bye for some clubs). */
     private fun gameWeek(c: Career): Career {
         while (c.userGameThisWeek() == null) c.week++
         return c

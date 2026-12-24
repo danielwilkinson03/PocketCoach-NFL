@@ -39,7 +39,7 @@ object GameDay {
         val date = g.date.ifBlank { "${c.season}-${"%02d".format(monthForWeek(g.week, c.regularWeeks))}-15" }
         return Weather.forGame(
             venue = venue,
-            homeState = c.info(g.homeId).state,
+            college = c.info(g.homeId).state,
             date = date,
             kickoffUtc = kickoffFor(c, g),
             seed = seedFor(c, g),
@@ -89,7 +89,7 @@ object GameDay {
             cupcake = g.awayId == "fcs" || gap >= 15,
             lateSeason = g.week >= 9,
         )
-        val (bigPts, bigWhy) = Atmosphere.crowdBoost(Atmosphere.forGame(c, g), home.school)
+        val (bigPts, bigWhy) = Atmosphere.crowdBoost(Atmosphere.forGame(c, g), home.club)
         if (extraBonus <= 0.0 && bigPts == 0 && bigWhy.isEmpty()) return base
         val total = base.base + bigPts + (extraBonus * 100).toInt()
         val why = bigWhy + base.reasons + (if (extraBonus > 0.0) listOf("Upgraded stadium") else emptyList())

@@ -14,7 +14,7 @@ enum class TeamColumn(val label: String, val short: String, val perGame: Boolean
 }
 
 /** One FBS team's season in the league stats table. */
-class TeamStatLine(val teamId: String, val conference: String, val ts: TeamSeason, val totals: TeamTotals?) {
+class TeamStatLine(val teamId: String, val division: String, val ts: TeamSeason, val totals: TeamTotals?) {
     val games get() = ts.wins + ts.losses
 
     /** The raw number a column sorts by. */
@@ -45,30 +45,30 @@ class TeamStatLine(val teamId: String, val conference: String, val ts: TeamSeaso
 
 /**
  * League-wide stats for the Stats tab of Awards & history: player leaders and the team table for all of FBS or one
- * conference. Read-only: built from [NationalStats.table], never changes the career.
+ * division. Read-only: built from [NationalStats.table], never changes the career.
  */
 object LeagueStats {
-    /** Conferences with FBS teams, the user's first, then A to Z. Independents are listed last. */
-    fun conferences(c: Career): List<String> {
-        val all = c.teams.map { c.info(it.id).conference }.filter { it.isNotBlank() }.distinct()
-        val mine = c.userTeam.conference
+    /** Divisions with FBS teams, the user's first, then A to Z. Independents are listed last. */
+    fun divisions(c: Career): List<String> {
+        val all = c.teams.map { c.info(it.id).division }.filter { it.isNotBlank() }.distinct()
+        val mine = c.userTeam.division
         val rest = all.filter { it != mine }.sortedWith(compareBy({ it == "Independent" }, { it }))
         return listOfNotNull(mine.takeIf { it in all }) + rest
     }
 
-    private fun inScope(c: Career, teamId: String, conference: String?) = conference == null || c.info(teamId).conference == conference
+    private fun inScope(c: Career, teamId: String, division: String?) = division == null || c.info(teamId).division == division
 
-    /** The top [n] players in a category, nationally ([conference] null) or in one conference. */
-    fun playerLeaders(c: Career, stat: Stat, conference: String?, n: Int = 25, table: SeasonTable = NationalStats.table(c)): List<StatRow> =
-        table.rows.values.filter { it[stat] > 0 && c.ts(it.teamId) != null && inScope(c, it.teamId, conference) }
+    /** The top [n] players in a category, nationally ([division] null) or in one division. */
+    fun playerLeaders(c: Career, stat: Stat, division: String?, n: Int = 25, table: SeasonTable = NationalStats.table(c)): List<StatRow> =
+        table.rows.values.filter { it[stat] > 0 && c.ts(it.teamId) != null && inScope(c, it.teamId, division) }
             .sortedWith(compareByDescending<StatRow> { it[stat] }.thenBy { it.games }.thenBy { it.name })
             .take(n)
 
     /** Every team in scope, best first by [col]. */
-    fun teams(c: Career, col: TeamColumn, conference: String?, table: SeasonTable = NationalStats.table(c)): List<TeamStatLine> {
-        val lines = c.teams.filter { inScope(c, it.id, conference) }
-            .map { TeamStatLine(it.id, c.info(it.id).conference, it, table.teamTotals[it.id]) }
+    fun teams(c: Career, col: TeamColumn, division: String?, table: SeasonTable = NationalStats.table(c)): List<TeamStatLine> {
+        val lines = c.teams.filter { inScope(c, it.id, division) }
+            .map { TeamStatLine(it.id, c.info(it.id).division, it, table.teamTotals[it.id]) }
         val byValue = if (col.higherIsBetter) compareByDescending<TeamStatLine> { it.value(col) } else compareBy { it.value(col) }
-        return lines.sortedWith(byValue.thenBy { c.info(it.teamId).school })
+        return lines.sortedWith(byValue.thenBy { c.info(it.teamId).club })
     }
 }

@@ -1,7 +1,7 @@
 package com.pocketcoach.engine.season
 
 import com.pocketcoach.engine.data.RosterGen
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
 import com.pocketcoach.engine.model.Personality
 import com.pocketcoach.engine.model.personality
@@ -200,7 +200,7 @@ object Media {
                 c.hotSeat = (c.hotSeat + p.winHotSeat).coerceIn(0, 100)
                 Reputation.nudge(c, p.winReputation)
                 boostRecruits(c, p.winRecruiting, 0)
-                c.news.add(0, "Promise kept: \"${p.text}\" ${c.userTeam.school} delivered.")
+                c.news.add(0, "Promise kept: \"${p.text}\" ${c.userTeam.club} delivered.")
             } else {
                 c.hotSeat = (c.hotSeat + p.loseHotSeat).coerceIn(0, 100)
                 Reputation.nudge(c, p.loseReputation)
@@ -216,7 +216,7 @@ object Media {
     fun pressAfterGame(c: Career, ctx: GameContext) {
         if (c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON) return
         val rng = Random(c.worldSeed + c.season * 331L + c.week * 17L)
-        val opp = c.info(ctx.oppId).school
+        val opp = c.info(ctx.oppId).club
         val questions = mutableListOf(resultQuestion(c, ctx, opp))
         // Rivalry week starts at this podium: the rivalry question always comes up.
         val rivalryNext = c.userGameThisWeek()?.let { it.rivalry.isNotBlank() && it.label.isEmpty() } == true
@@ -310,7 +310,7 @@ object Media {
         val oppId = next.opponentOf(c.userTeamId)
         val oppRank = c.ts(oppId)?.rank ?: 0
         if (next.rivalry.isBlank() && oppRank !in 1..10) return null
-        val opp = c.info(oppId).school
+        val opp = c.info(oppId).club
         val boast = Pledge(
             "We're going to beat $opp.",
             winHotSeat = -5, winReputation = 4, winRecruiting = 20,
@@ -330,7 +330,7 @@ object Media {
     /** Hate week at the podium: the question is about the real series, the streak or the trophy. */
     private fun rivalryQuestion(c: Career, next: ScheduledGame, oppId: String, boast: Pledge): PressQuestion {
         val us = c.userTeamId
-        val opp = c.info(oppId).school
+        val opp = c.info(oppId).club
         val s = Rivalries.series(c, us, oppId)
         val text = when {
             s != null && s.trophy.isNotEmpty() && s.holder == oppId -> "It's ${next.rivalry} week, and the ${s.trophy} is in $opp's trophy case. What's the message?"
@@ -358,7 +358,7 @@ object Media {
             listOf(
                 PressAnswer("I'm focused on the team", "Nothing changes.", quote = "I'm focused on this team and this week."),
                 PressAnswer("I'm the right coach for this job", "Players rally. Win next week: heat drops. Lose: it rises.", chemistry = 2, pledge = pledge, quote = pledge.text),
-                PressAnswer("Ask the athletic director", "Sounds like you've checked out. Hot seat up.", hotSeat = 4, reputation = -2, quote = "You'd have to ask the AD."),
+                PressAnswer("Ask the general manager", "Sounds like you've checked out. Hot seat up.", hotSeat = 4, reputation = -2, quote = "You'd have to ask the GM."),
             ),
         )
     }
@@ -394,9 +394,9 @@ object Media {
         if (a.firesUpOpponent) c.media.firedUpGame = c.season * 100 +
             (c.schedule.filter { it.involves(c.userTeamId) && !it.played && it.week >= c.week }.minOfOrNull { it.week } ?: c.week)
         if (a.quote.isNotBlank()) {
-            c.news.add(0, "${c.userTeam.school} ${c.role.label}: \"${a.quote}\"")
+            c.news.add(0, "${c.userTeam.club} ${c.role.label}: \"${a.quote}\"")
             Fans.onQuote(c, a)
-            News.yourTeam(c, "\"${a.quote}\"", "${c.userTeam.school}'s ${c.role.longLabel.lowercase()} at the podium, asked: ${q.text}")
+            News.yourTeam(c, "\"${a.quote}\"", "${c.userTeam.club}'s ${c.role.longLabel.lowercase()} at the podium, asked: ${q.text}")
         }
         if (press.done) c.media.press = null
     }
@@ -437,7 +437,7 @@ object Media {
         // Senior Day: the last regular-season home game.
         val lastHome = c.schedule.filter { it.homeId == c.userTeamId && it.week <= c.regularWeeks && !it.neutral }.maxByOrNull { it.week }
         if (game != null && game === lastHome && m.storylines.none { it.kind == StoryKind.SENIOR_DAY && it.season == c.season }) {
-            c.roster.filter { it.year == ClassYear.SR && it.id !in starters && it.id !in busy && !it.injured && it.position.side != Side.SPECIAL }
+            c.roster.filter { it.year == Stage.VETERAN && it.id !in starters && it.id !in busy && !it.injured && it.position.side != Side.SPECIAL }
                 .maxByOrNull { it.overall }?.let { sr ->
                     candidates += {
                         story(c, StoryKind.SENIOR_DAY, sr, "Senior Day. ${sr.name} has waited four years behind the starters. Teammates want to see him start.").apply {
@@ -452,13 +452,13 @@ object Media {
         // Homecoming: a starter plays a road game in his home state.
         if (game != null && game.awayId == c.userTeamId && game.homeId != "fcs") {
             val state = c.info(game.homeId).state
-            c.roster.filter { it.id in starters && it.homeState == state && it.id !in busy && (StoryKind.HOMECOMING to it.id) !in had && state != c.userTeam.state }
+            c.roster.filter { it.id in starters && it.college == state && it.id !in busy && (StoryKind.HOMECOMING to it.id) !in had && state != c.userTeam.state }
                 .maxByOrNull { it.overall }?.let { p ->
-                    candidates += { story(c, StoryKind.HOMECOMING, p, "${p.name} goes home to $state to face ${c.info(game.homeId).school}. Family and old coaches will fill a section.", detail = state) }
+                    candidates += { story(c, StoryKind.HOMECOMING, p, "${p.name} goes home to $state to face ${c.info(game.homeId).club}. Family and old coaches will fill a section.", detail = state) }
                 }
         }
         // Transfer rumors: an unhappy good player.
-        c.roster.filter { it.morale == Morale.UPSET && it.overall >= 68 && it.id !in busy && (StoryKind.TRANSFER_RUMOR to it.id) !in had && it.year != ClassYear.SR }
+        c.roster.filter { it.morale == Morale.UPSET && it.overall >= 68 && it.id !in busy && (StoryKind.TRANSFER_RUMOR to it.id) !in had && it.year != Stage.VETERAN }
             .maxByOrNull { it.overall }?.let { p ->
                 candidates += {
                     story(c, StoryKind.TRANSFER_RUMOR, p, "Word is ${p.name} (${p.position.label}, ${p.overall}) is unhappy and eyeing the transfer portal.").apply {
@@ -476,7 +476,7 @@ object Media {
                 candidates += { story(c, StoryKind.COMEBACK, p, "${p.name} begins the road back from injury. Doctors say ${plural(p.injuryWeeks, "week")}.") }
             }
         // Breakout watch: a young player with a lot of room to grow who's getting snaps.
-        if (m.storylines.count { it.kind == StoryKind.BREAKOUT && it.season == c.season } < 2) c.roster.filter { it.year in setOf(ClassYear.FR, ClassYear.SO) && it.id in starters && it.potential - it.overall >= 8 && it.id !in busy && (StoryKind.BREAKOUT to it.id) !in had && it.position.side != Side.SPECIAL }
+        if (m.storylines.count { it.kind == StoryKind.BREAKOUT && it.season == c.season } < 2) c.roster.filter { it.year in setOf(Stage.ROOKIE, Stage.YOUNG) && it.id in starters && it.potential - it.overall >= 8 && it.id !in busy && (StoryKind.BREAKOUT to it.id) !in had && it.position.side != Side.SPECIAL }
             .maxByOrNull { it.potential }?.let { p ->
                 candidates += { story(c, StoryKind.BREAKOUT, p, "Coaches can't stop talking about ${p.year.label} ${p.position.label} ${p.name} in practice.") }
             }
@@ -548,7 +548,7 @@ object Media {
                             s.active = false
                             improve(c, p.id, 3)
                             s.chapters += "${p.name} has broken out. His ratings jumped (+3)."
-                            report(c, "Breakout: ${p.name} is the real deal for ${c.userTeam.school}", s.chapters.last())
+                            report(c, "Breakout: ${p.name} is the real deal for ${c.userTeam.club}", s.chapters.last())
                         }
                     } else s.quietWeeks++
                 }

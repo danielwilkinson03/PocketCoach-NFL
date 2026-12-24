@@ -20,7 +20,7 @@ enum class MoveFit(val label: String, val gap: Int, val learn: Int) {
     STRETCH("Big change", 11, 15),
 }
 
-/** A position change made this offseason (kept so it can be undone until spring practice ends). */
+/** A position change made this offseason (kept so it can be undone until training camp ends). */
 @Serializable
 class PositionMove(
     val season: Int,
@@ -52,7 +52,7 @@ data class MovePreview(
  * Real staffs move players every winter: a safety bulks up into a linebacker, a corner slides to safety, a big
  * receiver becomes a tight end. A move is only allowed in the offseason (from "keep your players" through spring
  * practice), between positions that use similar skills. The player keeps his body (speed, strength, size); the new
- * position's techniques start from his football talent minus a fit gap, and he has a learning curve: spring practice
+ * position's techniques start from his football talent minus a fit gap, and he has a learning curve: training camp
  * teaches most of it, and the rest comes in the first weeks of the season.
  *
  * Two-way players (offense and defense) are rare, like real life: only a head coach can make one, only one per
@@ -74,7 +74,7 @@ object PositionChanges {
         Position.P to mapOf(Position.K to MoveFit.NATURAL),
     )
 
-    /** Technique points learned in spring practice (more when the spring focus covers the new spot). */
+    /** Technique points learned in training camp (more when the spring focus covers the new spot). */
     const val SPRING_LEARN = 6
     const val SPRING_FOCUS_LEARN = 3
     /** Technique points learned per game week of practice (half when rested). */
@@ -145,7 +145,7 @@ object PositionChanges {
     // ---------- when moves are allowed ----------
 
     fun windowOpen(c: Career): Boolean =
-        c.phase == SeasonPhase.OFFSEASON && c.offseasonStep in setOf(OffseasonStep.PORTAL_KEEP, OffseasonStep.PORTAL, OffseasonStep.SIGNING, OffseasonStep.SPRING)
+        c.phase == SeasonPhase.OFFSEASON && c.offseasonStep in setOf(OffseasonStep.PORTAL_KEEP, OffseasonStep.PORTAL, OffseasonStep.SIGNING, OffseasonStep.CAMP)
 
     /** You can only move players you coach (the head coach can move anyone, even across the ball). */
     fun controls(role: Role, from: Position, to: Position): Boolean = when (role) {
@@ -158,7 +158,7 @@ object PositionChanges {
     fun blocker(c: Career, p: Player): String? {
         val st = Recruiting.state(c)
         return when {
-            !windowOpen(c) -> "Position changes happen in the offseason, before spring practice ends."
+            !windowOpen(c) -> "Position changes happen in the offseason, before training camp ends."
             !FifthYears.hasYearLeft(p, FifthYears.movingOn(c)) -> "He's out of eligibility and moving on."
             p.id in st.departing -> "He's in the transfer portal."
             p.id in Pros.declaredJuniorIds(c) -> "He's leaving for the NFL Draft."
@@ -316,15 +316,15 @@ object PositionChanges {
         return p.copy(ratings = shiftTechniques(p.ratings, p.position, n), learning = p.learning - n)
     }
 
-    /** Spring practice: moved players learn most of their new position. Returns news lines. */
-    fun springLearning(c: Career, focus: Focus): List<String> {
+    /** training camp: moved players learn most of their new position. Returns news lines. */
+    fun campLearning(c: Career, focus: Focus): List<String> {
         val news = mutableListOf<String>()
         c.roster = c.roster.map { p ->
             if (p.learning <= 0) return@map p
             val n = SPRING_LEARN + (if (focus != Focus.FUNDAMENTALS && p.position.group in focus.groups) SPRING_FOCUS_LEARN else 0)
             val l = learn(p, n)
-            news += if (l.learning == 0) "Spring practice: ${p.name} has the ${p.position.label} job down (${l.overall})."
-            else "Spring practice: ${p.name} is still learning ${p.position.label} (${l.overall} now, ${learnedOverall(l)} once he has it)."
+            news += if (l.learning == 0) "training camp: ${p.name} has the ${p.position.label} job down (${l.overall})."
+            else "training camp: ${p.name} is still learning ${p.position.label} (${l.overall} now, ${learnedOverall(l)} once he has it)."
             l
         }.toMutableList()
         return news

@@ -141,7 +141,7 @@ class SaveStore(context: Context) {
 
     private fun metaText(c: Career): String {
         val us = c.userSeason
-        val title = "${c.userTeam.school} · ${c.role.longLabel}"
+        val title = "${c.userTeam.club} · ${c.role.longLabel}"
         val detail = "${c.season} · ${us.record}" + when {
             c.liveGame != null -> " · game in progress"
             c.offseasonStep.name != "NONE" -> " · ${c.offseasonStep.label}"

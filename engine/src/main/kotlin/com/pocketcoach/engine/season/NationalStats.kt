@@ -1,6 +1,6 @@
 package com.pocketcoach.engine.season
 
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.sim.GameSim
@@ -66,14 +66,14 @@ class GameLine(
     val week: Int,
     val key: String,
     val pos: Position,
-    val year: ClassYear,
+    val year: Stage,
     val ovr: Int,
     val oppId: String,
     val v: IntArray,
 )
 
 /** A player's season so far. Key is "teamId|First Last|POS" so the same real player is recognised every season. */
-class StatRow(val key: String, val pos: Position, var year: ClassYear, var ovr: Int) {
+class StatRow(val key: String, val pos: Position, var year: Stage, var ovr: Int) {
     val v = IntArray(Stat.entries.size)
     var games = 0
     val teamId get() = PlayerKeys.team(key)

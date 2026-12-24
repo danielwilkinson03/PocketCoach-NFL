@@ -163,7 +163,7 @@ object Logos {
 fun TeamBadge(info: TeamInfo, size: Dp = 40.dp, onDark: Boolean = true) {
     val logo = remember(info.id, onDark) { Logos.forTeam(info, onDark) }
     if (logo != null) {
-        Image(logo, contentDescription = info.school, modifier = Modifier.size(size), contentScale = ContentScale.Fit)
+        Image(logo, contentDescription = info.club, modifier = Modifier.size(size), contentScale = ContentScale.Fit)
     } else {
         val color = teamColor(info.primaryColor)
         Box(Modifier.size(size).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {

@@ -77,7 +77,7 @@ class AppPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_CB, on).apply()
     }
 
-    /** The school whose colors the home-screen icon wears (null = default icon). */
+    /** The club whose colors the home-screen icon wears (null = default icon). */
     var iconTeam: String?
         get() = prefs.getString(KEY_ICON, null)
         set(v) { prefs.edit().putString(KEY_ICON, v).apply() }

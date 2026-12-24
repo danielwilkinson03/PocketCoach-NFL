@@ -76,7 +76,7 @@ fun ColumnScope.SigningShowBody(vm: AppViewModel, c: Career, show: SigningShow, 
         if (target <= now) return
         val batch = events.subList(now, target)
         when {
-            batch.any { it.involvesYou && (it.school == c.userTeamId) } -> vm.haptics.touchdown()
+            batch.any { it.involvesYou && (it.club == c.userTeamId) } -> vm.haptics.touchdown()
             batch.any { it.kind == SigningKind.FLIP && it.from == c.userTeamId } -> vm.haptics.turnoverAgainst()
             else -> vm.haptics.tick()
         }
@@ -90,12 +90,12 @@ fun ColumnScope.SigningShowBody(vm: AppViewModel, c: Career, show: SigningShow, 
             PcCard(Modifier.fillMaxWidth()) {
                 Text(if (show.national) "National Signing Day is on the air" else "The early signing period opens today", style = FoType.title)
                 Text(
-                    if (show.national) "Everyone still uncommitted picks a school today. Watch for hat ceremonies and late flips."
+                    if (show.national) "Everyone still uncommitted picks a club today. Watch for hat ceremonies and late flips."
                     else "Commits sign this morning, the top uncommitted recruits announce live, and a few commitments flip. Recruits without a clear favorite wait until February.",
                     style = FoType.small,
                 )
                 Gap(4.dp)
-                Text("${events.size} moments to watch · ${events.count { it.involvesYou }} involve ${c.userTeam.school}", style = FoType.small.copy(color = Fo.Gold))
+                Text("${events.size} moments to watch · ${events.count { it.involvesYou }} involve ${c.userTeam.club}", style = FoType.small.copy(color = Fo.Gold))
             }
         } else {
             MomentHero(c, latest)
@@ -119,7 +119,7 @@ fun ColumnScope.SigningShowBody(vm: AppViewModel, c: Career, show: SigningShow, 
                         Text(SigningDay.summary(c, show), style = FoType.small)
                         val top = events.lastOrNull()?.top ?: show.startTop
                         Gap(4.dp)
-                        Text("Top classes: " + top.mapIndexed { i, id -> "${i + 1}. ${c.info(id).school}" }.joinToString("  "), style = FoType.small.copy(color = Fo.Text2))
+                        Text("Top classes: " + top.mapIndexed { i, id -> "${i + 1}. ${c.info(id).club}" }.joinToString("  "), style = FoType.small.copy(color = Fo.Text2))
                     }
                 }
             }
@@ -154,11 +154,11 @@ private fun RankingTicker(c: Career, top: List<String>, yourRank: Int, startRank
     }
 }
 
-/** The newest moment, big and in the school's colors, with the hats on the table. */
+/** The newest moment, big and in the club's colors, with the hats on the table. */
 @Composable
 private fun MomentHero(c: Career, e: SigningEvent) {
-    val school = e.school?.let { c.info(it) }
-    val color = teamColor(school?.primaryColor ?: "#2A2F36")
+    val club = e.club?.let { c.info(it) }
+    val color = teamColor(club?.primaryColor ?: "#2A2F36")
     val on = onColor(color)
     Column(Modifier.fillMaxWidth().background(color, PanelShape).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,17 +167,17 @@ private fun MomentHero(c: Career, e: SigningEvent) {
         }
         Gap(4.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (school != null) { TeamBadge(school, 40.dp); HGap(8.dp) }
+            if (club != null) { TeamBadge(club, 40.dp); HGap(8.dp) }
             Column(Modifier.weight(1f)) {
                 Text("${e.position.label} ${e.name}", style = FoType.title.copy(color = on))
-                Text("${"★".repeat(e.stars)} · No. ${e.rank} nationally · ${e.homeState}", style = FoType.small.copy(color = on))
+                Text("${"★".repeat(e.stars)} · No. ${e.rank} nationally · ${e.college}", style = FoType.small.copy(color = on))
             }
         }
         if (e.hats.isNotEmpty()) {
             Gap(6.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 e.hats.forEach { id ->
-                    val picked = id == e.school
+                    val picked = id == e.club
                     Box(
                         Modifier.weight(1f).background(if (picked) on.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent, PanelShape)
                             .border(BorderStroke(if (picked) 2.dp else 1.dp, on.copy(alpha = if (picked) 1f else 0.4f)), PanelShape).padding(6.dp),
@@ -202,16 +202,16 @@ private fun MomentRow(c: Career, e: SigningEvent) {
     PcCard(Modifier.fillMaxWidth(), highlight = e.involvesYou) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(SigningDay.clock(e.minute).removeSuffix(" ET"), style = FoType.data.copy(fontSize = 11.sp, color = Fo.Muted), modifier = Modifier.width(62.dp))
-            val sch = e.school?.let { c.info(it) }
+            val sch = e.club?.let { c.info(it) }
             if (sch != null) TeamBadge(sch, 24.dp) else HGap(24.dp)
             HGap(8.dp)
             Column(Modifier.weight(1f)) {
                 Text("${e.stars}★ ${e.position.label} ${e.name}", style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val line = when (e.kind) {
-                    SigningKind.FLIP -> "Flipped from ${c.info(e.from!!).school} to ${sch!!.school}"
+                    SigningKind.FLIP -> "Flipped from ${c.info(e.from!!).club} to ${sch!!.club}"
                     SigningKind.WAIT -> "Waiting until February"
-                    SigningKind.HAT -> "Announced live: ${sch!!.school}" + if (e.surprise) " (surprise)" else ""
-                    SigningKind.SIGNED -> "Signed with ${sch!!.school}"
+                    SigningKind.HAT -> "Announced live: ${sch!!.club}" + if (e.surprise) " (surprise)" else ""
+                    SigningKind.SIGNED -> "Signed with ${sch!!.club}"
                 }
                 Text(line, style = FoType.small.copy(color = if (e.kind == SigningKind.FLIP) (if (e.from == c.userTeamId) Fo.Bad else Fo.Gold) else Fo.Text2), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

@@ -1,7 +1,7 @@
 package com.pocketcoach.engine
 
 import com.pocketcoach.engine.data.DataPackLoader
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
@@ -52,7 +52,7 @@ class DisciplineTest {
         val avg = c.roster.map { it.gpa }.average()
         assertTrue(avg in 270.0..320.0, "average GPA $avg")
         // Returning players start out meeting their class's NCAA minimum.
-        assertTrue(c.roster.filter { it.year != ClassYear.FR }.all { it.gpa >= Discipline.minimumGpa(it.year) })
+        assertTrue(c.roster.filter { it.year != Stage.ROOKIE }.all { it.gpa >= Discipline.minimumGpa(it.year) })
         assertTrue(c.roster.none { it.suspended || it.academicHold })
     }
 
@@ -98,7 +98,7 @@ class DisciplineTest {
         }
     }
 
-    /** Several seasons at several schools: frequencies stay realistic. */
+    /** Several seasons at several clubs: frequencies stay realistic. */
     @Test
     fun frequenciesAreRealistic() {
         var seasons = 0

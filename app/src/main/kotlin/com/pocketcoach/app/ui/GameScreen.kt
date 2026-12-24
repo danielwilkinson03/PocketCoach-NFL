@@ -386,7 +386,7 @@ fun GameScreen(vm: AppViewModel) {
             return@LaunchedEffect
         }
         delay(if (fast) 250 else 550)
-        // Spring game "Watch it": the user calls neither side whatever his job, so every snap is watched.
+        // Preseason scrimmage "Watch it": the user calls neither side whatever his job, so every snap is watched.
         val springWatch = vm.springGame && !sim.callsOffense && !sim.callsDefense
         val watch = !sim.userCallsCurrentSide && sim.mode == PlayMode.FULL && (isHc || springWatch)
         doSnap(user = false) { sim.simNext(withAnimation = watch) }
@@ -726,8 +726,8 @@ fun GameScreen(vm: AppViewModel) {
                 onResume = { paused = false },
                 onFullGame = { sim.changeMode(PlayMode.FULL); vm.recordGame(); paused = false; refreshPending() },
                 onSimRest = { paused = false; vm.simRestOfGame() },
-                onQuit = if (vm.exhibition != null) ({ paused = false; vm.quitExhibition() }) else if (vm.springGame) ({ paused = false; vm.quitSpringGame() }) else null,
-                quitLabel = if (vm.springGame) "Leave the spring game" else "Quit to menu",
+                onQuit = if (vm.exhibition != null) ({ paused = false; vm.quitExhibition() }) else if (vm.springGame) ({ paused = false; vm.quitCampGame() }) else null,
+                quitLabel = if (vm.springGame) "Leave the preseason scrimmage" else "Quit to menu",
                 onDepth = { depthStart = null; depthOpen = true },
             )
             if (depthOpen) {
@@ -888,13 +888,13 @@ internal fun FieldView(
         // Absolute yard (0 = offense's own goal line) to screen y.
         fun ay(abs: Float) = sy(abs - ballOn)
 
-        // The home team's field: both end zones in their colors, school name and nickname painted in.
+        // The home team's field: both end zones in their colors, club name and nickname painted in.
         val ownGoalY = ay(0f)
         val oppGoalY = ay(100f)
         drawRect(homeColor, Offset(0f, oppGoalY - 10 * scale), Size(size.width, 10 * scale))
         drawRect(homeColor, Offset(0f, ownGoalY), Size(size.width, 10 * scale))
-        val topText = if (homeOnOffense) home.nickname else home.school
-        val bottomText = if (homeOnOffense) home.school else home.nickname
+        val topText = if (homeOnOffense) home.nickname else home.club
+        val bottomText = if (homeOnOffense) home.club else home.nickname
         endZoneText(measurer, topText.uppercase(), oppGoalY - 5 * scale, if (homeAlt == homeColor) Color.White else homeAlt)
         endZoneText(measurer, bottomText.uppercase(), ownGoalY + 5 * scale, if (homeAlt == homeColor) Color.White else homeAlt)
 
@@ -1165,7 +1165,7 @@ internal fun HalftimeOverlay(
             Gap(10.dp)
             SelfScoutCard(remember { com.pocketcoach.engine.sim.SelfScout.report(sim) })
         }
-        // Only when the head coach makes the game's calls: in a watched spring game nobody's chair can change.
+        // Only when the head coach makes the game's calls: in a watched preseason scrimmage nobody's chair can change.
         if (isHc && sim.setup.userBigDecisions) {
             SectionLabel("Who calls the plays in the second half")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

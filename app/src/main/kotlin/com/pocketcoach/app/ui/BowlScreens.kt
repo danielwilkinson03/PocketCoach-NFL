@@ -93,7 +93,7 @@ fun BowlPrepContent(c: Career, act: HubActions, modifier: Modifier = Modifier) {
                     pitches.forEach { pitch ->
                         val problem = BowlSeason.pitchProblem(c, case, pitch)
                         val odds = BowlSeason.chanceWords(BowlSeason.pitchChance(c, case, pitch))
-                        val cost = if (pitch == OptOutPitch.INSURANCE) " (${Recruiting.money(BowlSeason.insuranceCostK(case))})" else ""
+                        val cost = if (pitch == OptOutPitch.INSURANCE) " (${FrontOffice.money(BowlSeason.insuranceCostK(case))})" else ""
                         SmallButton("${pitch.label}$cost · $odds", Modifier.fillMaxWidth().padding(vertical = 3.dp), enabled = problem == null) {
                             act.tick()
                             act.update { cc -> BowlSeason.state(cc)?.cases?.firstOrNull { it.playerId == case.playerId }?.let { BowlSeason.pitch(cc, it, pitch) } }
@@ -108,7 +108,7 @@ fun BowlPrepContent(c: Career, act: HubActions, modifier: Modifier = Modifier) {
         val game = c.userGameThisWeek()
         if (game != null) {
             val oppId = game.opponentOf(c.userTeamId)
-            SectionLabel("${c.info(oppId).school} opt-outs")
+            SectionLabel("${c.info(oppId).club} opt-outs")
             val notes = st.cpuNotes[oppId].orEmpty()
             PcCard(Modifier.fillMaxWidth()) {
                 if (notes.isEmpty()) Text("Their whole team is playing.", style = FoType.body)

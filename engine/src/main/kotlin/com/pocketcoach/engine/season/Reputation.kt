@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * Coach reputation and school prestige, built like the real thing.
+ * Coach reputation and club prestige, built like the real thing.
  *
  * Reputation (0-100) is what the country thinks of you right now. It is not a running total: each season gets a
  * grade (0-100) from the size of the job, how far you beat what the program should win, and what you won. Your
@@ -13,7 +13,7 @@ import kotlin.random.Random
  * plus a little career legacy for titles. So a solid coach settles where their resume says they belong, gains slow
  * down near the top (only titles keep you in the 90s), and a bad year costs you.
  *
- * Prestige (5-99) is the program's national standing. Each offseason every school is graded by where it finished
+ * Prestige (5-99) is the program's national standing. Each offseason every club is graded by where it finished
  * nationally, and its prestige drifts toward that grade and its long-term brand. Blue bloods stay near the top
  * through a bad year, a rising program climbs a few points a year, and it takes years of winning to become elite.
  */
@@ -36,7 +36,7 @@ object Reputation {
 
     /**
      * The season's grade for the user's coaching, 0-100. 50 is a solid year at a mid-sized program;
-     * 100 takes a national title (or a run like it at a big school).
+     * 100 takes a national title (or a run like it at a big club).
      */
     fun seasonGrade(c: Career, goalsMet: Int, goalsTotal: Int): Int {
         val us = c.userSeason
@@ -47,7 +47,7 @@ object Reputation {
         val record = us.wins.toDouble() / games * 25
         val inPlayoff = c.userTeamId in c.playoffSeeds
         var won = 0.0
-        if (us.confChampion) won += 8
+        if (us.divChampion) won += 8
         if (inPlayoff) won += 8 + playoffWins(c, c.userTeamId) * 4
         if (c.champion == c.userTeamId) won += 14
         won += when (us.rank) { in 1..10 -> 5; in 11..25 -> 2; else -> 0 }
@@ -61,11 +61,11 @@ object Reputation {
         return grade.roundToInt().coerceIn(0, cap)
     }
 
-    /** Career legacy: national and conference titles keep a coach's name warm even after a down year. */
+    /** Career legacy: national and division titles keep a coach's name warm even after a down year. */
     fun legacy(c: Career): Int {
         val titles = c.history.count { it.finish == "National champion" }
-        val confTitles = c.history.count { it.finish == "Conference champion" }
-        return (titles * 4).coerceAtMost(12) + confTitles.coerceAtMost(4)
+        val divTitles = c.history.count { it.finish == "Division champion" }
+        return (titles * 4).coerceAtMost(12) + divTitles.coerceAtMost(4)
     }
 
     /** What the user's resume says their reputation should be. Old saves without grades lean on today's reputation. */
@@ -107,9 +107,9 @@ object Reputation {
     }
 
     /**
-     * Every school's season grade on the prestige scale. Schools are ordered by their national power score
-     * (record, strength, schedule, titles) and each gets the prestige of the school at that spot today,
-     * so the spread of prestige across the country stays the same while schools trade places.
+     * Every club's season grade on the prestige scale. Clubs are ordered by their national power score
+     * (record, strength, schedule, titles) and each gets the prestige of the club at that spot today,
+     * so the spread of prestige across the country stays the same while clubs trade places.
      */
     fun programGrades(c: Career): Map<String, Int> {
         val order = SeasonEngine.powerScores(c).map { it.first.id }
@@ -122,7 +122,7 @@ object Reputation {
 
     /**
      * Offseason: every program's prestige drifts toward this season's grade and its long-term brand. The new
-     * order is then laid back onto the real country's prestige ladder, so schools trade places but the nation
+     * order is then laid back onto the real country's prestige ladder, so clubs trade places but the nation
      * keeps its shape: a handful of blue bloods, a broad middle and a real bottom (averaging alone would squeeze
      * everyone toward the middle over a long career).
      */

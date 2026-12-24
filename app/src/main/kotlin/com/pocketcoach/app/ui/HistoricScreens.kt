@@ -51,7 +51,7 @@ fun DailyMomentCard(vm: AppViewModel) {
     }
 }
 
-private fun teamName(pack: DataPack, id: String) = pack.teams.firstOrNull { it.id == id }?.school ?: id
+private fun teamName(pack: DataPack, id: String) = pack.teams.firstOrNull { it.id == id }?.club ?: id
 
 @Composable
 fun HistoricListScreen(vm: AppViewModel) {
@@ -125,8 +125,8 @@ fun HistoricBriefScreen(vm: AppViewModel, id: String, daily: Boolean) {
                         TeamBadge(me)
                         HGap()
                         Column(Modifier.weight(1f)) {
-                            Text("${g.season} ${me.school}", style = FoType.bodyStrong)
-                            Text("OVR ${g.ratings[me.id] ?: me.overall} · vs ${g.season} ${opp.school} (OVR ${g.ratings[opp.id] ?: opp.overall})", style = FoType.small)
+                            Text("${g.season} ${me.club}", style = FoType.bodyStrong)
+                            Text("OVR ${g.ratings[me.id] ?: me.overall} · vs ${g.season} ${opp.club} (OVR ${g.ratings[opp.id] ?: opp.overall})", style = FoType.small)
                         }
                     }
                 }

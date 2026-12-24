@@ -42,7 +42,7 @@ enum class SubMode(val label: String) {
 }
 
 /**
- * How a computer head coach calls a game: his 4th-down [boldness] (null = the school's old built-in style), how often
+ * How a computer head coach calls a game: his 4th-down [boldness] (null = the club's old built-in style), how often
  * he runs trick plays and fakes, and whether he keeps scoring in a blowout. Set from his personality and any feud.
  */
 class CoachStyle(val boldness: Double? = null, val trickiness: Double = 1.0, val noMercy: Boolean = false) {

@@ -30,10 +30,10 @@ object SimAhead {
         val where = if (g.neutral) "vs" else if (g.homeId == c.userTeamId) "vs" else "at"
         val rank = c.ts(opp.id)?.rank ?: 0
         return when {
-            c.phase == SeasonPhase.CONF_CHAMP -> "Conference title game $where ${opp.school} is up next."
-            c.phase == SeasonPhase.POSTSEASON -> "${g.label.ifBlank { g.rivalry.ifBlank { "Postseason game" } }} $where ${opp.school} is up next."
-            g.rivalry.isNotBlank() -> "Rivalry week: ${g.rivalry} $where ${opp.school}."
-            rank in 1..25 -> "Big game: $where No. $rank ${opp.school}."
+            c.phase == SeasonPhase.CONF_CHAMP -> "Division title game $where ${opp.club} is up next."
+            c.phase == SeasonPhase.POSTSEASON -> "${g.label.ifBlank { g.rivalry.ifBlank { "Postseason game" } }} $where ${opp.club} is up next."
+            g.rivalry.isNotBlank() -> "Rivalry week: ${g.rivalry} $where ${opp.club}."
+            rank in 1..25 -> "Big game: $where No. $rank ${opp.club}."
             else -> null
         }
     }
@@ -53,7 +53,7 @@ object SimAhead {
         val opp = c.info(game.opponentOf(c.userTeamId))
         val us = if (home) sim.homeScore else sim.awayScore
         val them = if (home) sim.awayScore else sim.homeScore
-        val line = "${if (us > them) "W" else "L"} $us-$them ${if (game.neutral) "vs" else if (home) "vs" else "at"} ${opp.school}"
+        val line = "${if (us > them) "W" else "L"} $us-$them ${if (game.neutral) "vs" else if (home) "vs" else "at"} ${opp.club}"
         SeasonEngine.finishUserGame(c, sim)
         return line
     }

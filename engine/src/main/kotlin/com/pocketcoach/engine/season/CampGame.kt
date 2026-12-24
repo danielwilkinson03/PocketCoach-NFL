@@ -24,19 +24,19 @@ import kotlin.random.Random
 
 /** One spring position battle: the player holding the job against the one chasing it. */
 @Serializable
-data class SpringBattle(
+data class CampBattle(
     val position: Position,
     val incumbentId: Int,
     val challengerId: Int,
-    /** Set after the spring game. */
+    /** Set after the preseason scrimmage. */
     var winnerId: Int? = null,
     /** What decided it, in plain words ("Smith: 14 of 20, 212 yards, 2 TD"). */
     var note: String = "",
 )
 
-/** The spring game in progress: how it was started and every input, replayed on load like a season game. */
+/** The preseason scrimmage in progress: how it was started and every input, replayed on load like a season game. */
 @Serializable
-data class SpringLive(
+data class CampLive(
     val mode: PlayMode,
     val callsOffense: Boolean,
     val callsDefense: Boolean,
@@ -45,11 +45,11 @@ data class SpringLive(
 )
 
 /**
- * The spring game for the offseason of [season]: the returning roster split into two squads named for the school's
+ * The preseason scrimmage for the offseason of [season]: the returning roster split into two squads named for the club's
  * colors, the position battles to settle, and (once played) the result. Battles decide the starters for next season.
  */
 @Serializable
-data class SpringGameState(
+data class CampGameState(
     val season: Int,
     val seed: Long,
     val nameA: String,
@@ -57,10 +57,10 @@ data class SpringGameState(
     /** Player ids on each squad (a few players can be on both when a position is thin). */
     val squadA: List<Int>,
     val squadB: List<Int>,
-    val battles: MutableList<SpringBattle> = mutableListOf(),
+    val battles: MutableList<CampBattle> = mutableListOf(),
     /** Which squad you coach: 0 = A, 1 = B. */
     var userSquad: Int = 0,
-    var live: SpringLive? = null,
+    var live: CampLive? = null,
     var played: Boolean = false,
     /** Played by the staff (quick result) rather than called or watched by you. */
     var staffRan: Boolean = false,
@@ -72,7 +72,7 @@ data class SpringGameState(
     var applied: Boolean = false,
 )
 
-object SpringGame {
+object CampGame {
     /** Ids of the second copy of a player who plays for both squads. */
     const val CLONE = 500_000_000
     /** Ids of spring-only walk-ons who fill out a thin position. */
@@ -86,11 +86,11 @@ object SpringGame {
     /** Biggest overall gap that still counts as a battle. */
     const val BATTLE_GAP = 5
 
-    /** This offseason's spring game, set up the first time it is asked for. */
-    fun state(c: Career): SpringGameState {
-        val s = c.spring
+    /** This offseason's preseason scrimmage, set up the first time it is asked for. */
+    fun state(c: Career): CampGameState {
+        val s = c.camp
         if (s != null && s.season == c.season) return s
-        return create(c).also { c.spring = it }
+        return create(c).also { c.camp = it }
     }
 
     /** Players who will be back next season (fifth-year seniors included) and are healthy enough to play in April. */
@@ -106,10 +106,10 @@ object SpringGame {
         .filter { it.transfer || Recruiting.isEarlyEnrollee(c, it) }
         .map { it.player.copy(id = NEWCOMER + it.id) }
 
-    /** Everyone who can play in the spring game, by id. */
+    /** Everyone who can play in the preseason scrimmage, by id. */
     fun pool(c: Career): Map<Int, Player> = (c.roster + newcomers(c)).associateBy { it.id }
 
-    private fun create(c: Career): SpringGameState {
+    private fun create(c: Career): CampGameState {
         val seed = c.worldSeed * 13 + c.season * 7919L + 4
         val rng = Random(seed)
         val vets = returning(c).filter { !it.injured }.ifEmpty { returning(c) }
@@ -130,7 +130,7 @@ object SpringGame {
             // A coin flip picks which squad drafts first at each position.
             val aFirst = rng.nextBoolean()
             list.forEachIndexed { i, p -> if ((i % 4 == 0 || i % 4 == 3) == aFirst) a += p.id else b += p.id }
-            // Too few at a position: the best ones play for both squads, like a real spring game.
+            // Too few at a position: the best ones play for both squads, like a real preseason scrimmage.
             val need = max(1, RosterGen.startersAt(pos))
             fun fill(mine: MutableList<Int>, other: List<Int>) {
                 val have = players.filter { it.position == pos && it.id in mine }.size
@@ -141,12 +141,12 @@ object SpringGame {
             fill(a, b.toList()); fill(b, a.toList())
         }
         val (nameA, nameB) = squadNames(c.userTeam)
-        return SpringGameState(c.season, seed, nameA, nameB, a, b, battles.toMutableList())
+        return CampGameState(c.season, seed, nameA, nameB, a, b, battles.toMutableList())
     }
 
     /** The closest battles for the last starting spot at each position (up to [MAX_BATTLES], quarterback first). */
-    fun findBattles(players: List<Player>): List<SpringBattle> {
-        val found = mutableListOf<Pair<Int, SpringBattle>>()
+    fun findBattles(players: List<Player>): List<CampBattle> {
+        val found = mutableListOf<Pair<Int, CampBattle>>()
         for (pos in BATTLE_POSITIONS) {
             val list = players.filter { it.position == pos }.sortedByDescending { it.overall }
             val s = RosterGen.startersAt(pos)
@@ -154,14 +154,14 @@ object SpringGame {
             val inc = list[s - 1]; val ch = list[s]
             val gap = inc.overall - ch.overall
             if (gap > BATTLE_GAP) continue
-            found += (if (pos == Position.QB) -10 else gap) to SpringBattle(pos, inc.id, ch.id)
+            found += (if (pos == Position.QB) -10 else gap) to CampBattle(pos, inc.id, ch.id)
         }
         return found.sortedBy { it.first }.take(MAX_BATTLES).map { it.second }
     }
 
     // ---------- squad names and colors ----------
 
-    /** Squads named for the school's colors, like "Crimson" and "White". */
+    /** Squads named for the club's colors, like "Crimson" and "White". */
     fun squadNames(info: TeamInfo): Pair<String, String> {
         val a = colorName(info.primaryColor)
         var b = colorName(info.secondaryColor)
@@ -202,8 +202,8 @@ object SpringGame {
     }
 
     private fun squadInfo(info: TeamInfo, name: String, first: Boolean): TeamInfo = info.copy(
-        id = info.id + if (first) "-spring1" else "-spring2",
-        school = "Team $name",
+        id = info.id + if (first) "-camp1" else "-camp2",
+        club = "Team $name",
         nickname = name,
         abbr = name.take(4).uppercase(),
         primaryColor = if (first) info.primaryColor else info.secondaryColor,
@@ -212,7 +212,7 @@ object SpringGame {
 
     // ---------- the game ----------
 
-    /** Who the user calls for in the spring game: the same chairs as in a season game. */
+    /** Who the user calls for in the preseason scrimmage: the same chairs as in a season game. */
     fun calls(c: Career, watch: Boolean): Pair<Boolean, Boolean> = when {
         watch -> false to false
         c.role == Role.OC -> true to false
@@ -220,7 +220,7 @@ object SpringGame {
         else -> (c.settings.hcCallsOffense || !c.settings.hcCallsDefense) to c.settings.hcCallsDefense
     }
 
-    fun setup(c: Career, s: SpringGameState, mode: PlayMode, callsOffense: Boolean, callsDefense: Boolean): GameSetup {
+    fun setup(c: Career, s: CampGameState, mode: PlayMode, callsOffense: Boolean, callsDefense: Boolean): GameSetup {
         val info = c.userTeam
         val byId = pool(c)
         fun squad(ids: List<Int>, other: List<Int>, first: Boolean): GameTeam {
@@ -279,17 +279,17 @@ object SpringGame {
         )
     }
 
-    /** Kick off the spring game (or restart it) and remember it so it can be resumed after the app closes. */
+    /** Kick off the preseason scrimmage (or restart it) and remember it so it can be resumed after the app closes. */
     fun start(c: Career, mode: PlayMode, callsOffense: Boolean, callsDefense: Boolean): GameSim {
         val s = state(c)
-        s.live = SpringLive(mode, callsOffense, callsDefense)
+        s.live = CampLive(mode, callsOffense, callsDefense)
         return GameSim(setup(c, s, mode, callsOffense, callsDefense))
     }
 
-    /** Rebuild the spring game in progress, or null if there is none. */
+    /** Rebuild the preseason scrimmage in progress, or null if there is none. */
     fun resume(c: Career): GameSim? {
-        if (c.phase != SeasonPhase.OFFSEASON || c.offseasonStep != OffseasonStep.SPRING) return null
-        val s = c.spring?.takeIf { it.season == c.season && !it.played } ?: return null
+        if (c.phase != SeasonPhase.OFFSEASON || c.offseasonStep != OffseasonStep.CAMP) return null
+        val s = c.camp?.takeIf { it.season == c.season && !it.played } ?: return null
         val live = s.live ?: return null
         if (live.rules != GameSim.RULES_VERSION) { s.live = null; return null }
         return runCatching { GameSim.replay(setup(c, s, live.mode, live.callsOffense, live.callsDefense), live.actions) }.getOrNull()
@@ -297,15 +297,15 @@ object SpringGame {
     }
 
     fun record(c: Career, sim: GameSim) {
-        val live = c.spring?.live ?: return
+        val live = c.camp?.live ?: return
         live.actions.clear()
         live.actions += sim.actions
     }
 
-    /** Leave the spring game unfinished: it can be played again or left to the staff. */
-    fun abandon(c: Career) { c.spring?.live = null }
+    /** Leave the preseason scrimmage unfinished: it can be played again or left to the staff. */
+    fun abandon(c: Career) { c.camp?.live = null }
 
-    /** The staff run the spring game (a quick result). */
+    /** The staff run the preseason scrimmage (a quick result). */
     fun simByStaff(c: Career) {
         val s = state(c)
         if (s.played) return
@@ -315,20 +315,20 @@ object SpringGame {
     }
 
     /**
-     * No spring game this year (the staff's game could not be played): spring ends with no result, the battles stay
+     * No preseason scrimmage this year (the staff's game could not be played): spring ends with no result, the battles stay
      * undecided and the depth chart is left as it is, so the offseason can always go on.
      */
     fun callOff(c: Career) {
-        val s = c.spring?.takeIf { it.season == c.season && !it.played } ?: return
+        val s = c.camp?.takeIf { it.season == c.season && !it.played } ?: return
         s.live = null
         s.played = true
         s.staffRan = true
         s.battles.clear()
         s.standouts.clear()
-        c.news.add(0, "Spring game: called off. The staff keep the depth chart as it is.")
+        c.news.add(0, "Preseason scrimmage: called off. The staff keep the depth chart as it is.")
     }
 
-    /** Settle the battles from a finished spring game and write the story. */
+    /** Settle the battles from a finished preseason scrimmage and write the story. */
     fun finish(c: Career, sim: GameSim, staffRan: Boolean = false) {
         val s = state(c)
         if (s.played) return
@@ -350,20 +350,20 @@ object SpringGame {
             ?.let { (p, l) -> s.standouts += "Defensive MVP: ${p.position.label} ${p.name} (${line(p.position, l)})" }
         val a = "Team ${s.nameA}"; val bName = "Team ${s.nameB}"
         val score = if (s.scoreA >= s.scoreB) "$a ${s.scoreA}, $bName ${s.scoreB}" else "$bName ${s.scoreB}, $a ${s.scoreA}"
-        c.news.add(0, "Spring game: $score.")
+        c.news.add(0, "Preseason scrimmage: $score.")
         for (b in s.battles) {
             val w = byId[b.winnerId] ?: continue
             val other = byId[if (b.winnerId == b.incumbentId) b.challengerId else b.incumbentId] ?: continue
-            c.news.add(0, if (w.id == b.challengerId) "Spring game: ${w.position.label} ${w.name} wins the job over ${other.lastName.removeSuffix(".")}."
-                else "Spring game: ${w.position.label} ${w.name} holds off ${other.lastName} and keeps the job.")
+            c.news.add(0, if (w.id == b.challengerId) "Preseason scrimmage: ${w.position.label} ${w.name} wins the job over ${other.lastName.removeSuffix(".")}."
+                else "Preseason scrimmage: ${w.position.label} ${w.name} holds off ${other.lastName} and keeps the job.")
         }
     }
 
     /**
-     * Who wins each battle in a finished spring game (copies; the state is not changed). Mostly how they played,
+     * Who wins each battle in a finished preseason scrimmage (copies; the state is not changed). Mostly how they played,
      * a little what the staff saw all spring (overall), and a little luck.
      */
-    fun judge(c: Career, sim: GameSim): List<SpringBattle> {
+    fun judge(c: Career, sim: GameSim): List<CampBattle> {
         val s = state(c)
         val rng = Random(s.seed + 99)
         val byId = c.roster.associateBy { it.id }
@@ -409,7 +409,7 @@ object SpringGame {
         }
     }
 
-    /** A short stat line for a player's spring game. */
+    /** A short stat line for a player's preseason scrimmage. */
     fun line(pos: Position, l: StatLine?): String {
         if (l == null) return "no stats"
         val parts = mutableListOf<String>()
@@ -429,7 +429,7 @@ object SpringGame {
      * When spring ends: battle winners get a small confidence boost (once). Call before the roster turns over.
      */
     fun applyBoosts(c: Career) {
-        val s = c.spring?.takeIf { it.season == c.season && it.played && !it.applied } ?: return
+        val s = c.camp?.takeIf { it.season == c.season && it.played && !it.applied } ?: return
         s.applied = true
         val winners = s.battles.mapNotNull { it.winnerId }.toSet()
         c.roster = c.roster.map { p ->
@@ -438,7 +438,7 @@ object SpringGame {
     }
 
     /** Last spring's battles, for the season that follows it. */
-    fun battlesFor(c: Career): List<SpringBattle> = c.spring?.takeIf { it.season == c.season - 1 || it.season == c.season }?.battles.orEmpty()
+    fun battlesFor(c: Career): List<CampBattle> = c.camp?.takeIf { it.season == c.season - 1 || it.season == c.season }?.battles.orEmpty()
 
     /**
      * Battle winners start for the season that follows spring: the winner goes right ahead of the player he beat,

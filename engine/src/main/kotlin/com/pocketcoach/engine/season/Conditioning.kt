@@ -1,6 +1,6 @@
 package com.pocketcoach.engine.season
 
-import com.pocketcoach.engine.model.ClassYear
+import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.InjuryType
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.PositionGroup
@@ -42,7 +42,7 @@ class SummerState(
 )
 
 /**
- * Summer strength and conditioning (June and July, after the NFL Draft and before fall camp). Every school runs one,
+ * Summer strength and conditioning (June and July, after the NFL Draft and before fall camp). Every club runs one,
  * and the yearly growth in [SeasonEngine.advanceRoster] already includes a normal summer. Choosing a focus per
  * position group moves ratings on top of that: real tradeoffs (speed costs a little strength, size costs a step),
  * scaled by class year (freshmen change the most in their first college weight program) and the weight room.
@@ -90,7 +90,7 @@ object Conditioning {
     }
 
     /** Class-year scale: a freshman's first college weight program changes him most, a senior's least. */
-    fun yearScale(y: ClassYear): Double = when (y) { ClassYear.FR -> 1.3; ClassYear.SO -> 1.1; ClassYear.JR -> 0.9; ClassYear.SR -> 0.7 }
+    fun yearScale(y: Stage): Double = when (y) { Stage.ROOKIE -> 1.3; Stage.YOUNG -> 1.1; Stage.PRIME -> 0.9; Stage.VETERAN -> 0.7 }
 
     /** Weight room level 1..5 -> 0.9..1.1. */
     fun weightRoomScale(c: Career): Double =

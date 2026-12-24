@@ -40,7 +40,7 @@ fun RivalryBanner(c: Career, us: String, them: String, name: String) {
 
 private enum class LegacyTab(val label: String) { TROPHIES("Trophy case"), RIVALRIES("Rivalries"), PROGRAM("Program") }
 
-/** Trophy case, rivalry series records and program history for your school. */
+/** Trophy case, rivalry series records and program history for your club. */
 @Composable
 fun LegacyScreen(vm: AppViewModel) {
     val c = vm.career ?: return
@@ -68,17 +68,17 @@ private fun TrophyCase(c: Career) {
     val user = c.userTeamId
     val held = st.series.filter { it.trophy.isNotEmpty() && it.holder == user }
     val groups = st.groups.filter { it.holder == user }
-    SectionLabel("In ${c.userTeam.school}'s case now")
+    SectionLabel("In ${c.userTeam.club}'s case now")
     PcCard(Modifier.fillMaxWidth()) {
         if (held.isEmpty() && groups.isEmpty()) Text("No rivalry trophies right now. Win one back!", style = FoType.small)
-        held.forEach { s -> KeyValue("${s.trophy}", "vs ${c.info(s.other(user)).school}") }
+        held.forEach { s -> KeyValue("${s.trophy}", "vs ${c.info(s.other(user)).club}") }
         groups.forEach { g -> KeyValue("${g.name}", "service academies") }
     }
     val chasing = st.series.filter { it.trophy.isNotEmpty() && it.involves(user) && it.holder != user }
     if (chasing.isNotEmpty()) {
         SectionLabel("Trophies to win back")
         PcCard(Modifier.fillMaxWidth()) {
-            chasing.forEach { s -> KeyValue(s.trophy, if (s.holder.isNotEmpty()) "held by ${c.info(s.holder).school}" else "up for grabs") }
+            chasing.forEach { s -> KeyValue(s.trophy, if (s.holder.isNotEmpty()) "held by ${c.info(s.holder).club}" else "up for grabs") }
         }
     }
     SectionLabel("Your career trophy wins")
@@ -93,7 +93,7 @@ private fun TrophyCase(c: Career) {
     PcCard(Modifier.fillMaxWidth()) {
         val p = Rivalries.program(c, user)
         if (p != null) {
-            KeyValue("${c.userTeam.school} right now", Rivalries.streakText(p.streak))
+            KeyValue("${c.userTeam.club} right now", Rivalries.streakText(p.streak))
             KeyValue("Home win streak", "${p.homeStreak}")
             if (p.longestWinStreak > 0) KeyValue("Longest win streak in this career", "${p.longestWinStreak} (${p.longestWinYears})")
         }
@@ -103,7 +103,7 @@ private fun TrophyCase(c: Career) {
         if (hot.isNotEmpty()) {
             Gap(6.dp)
             Text("Longest active win streaks in the country", style = FoType.small.copy(color = Fo.Muted))
-            hot.forEach { KeyValue(c.info(it.id).school, "${it.streak} straight") }
+            hot.forEach { KeyValue(c.info(it.id).club, "${it.streak} straight") }
         }
     }
 }
@@ -114,14 +114,14 @@ private fun RivalryList(c: Career) {
     val list = Rivalries.seriesFor(c, user)
     if (list.isEmpty()) {
         Gap(8.dp)
-        Text("${c.userTeam.school} has no named rivalries in the data pack. Your record against every opponent is below.", style = FoType.small)
+        Text("${c.userTeam.club} has no named rivalries in the data pack. Your record against every opponent is below.", style = FoType.small)
     }
     list.forEach { s -> SeriesCard(c, s, user) }
     val others = Rivalries.state(c).coachVs.filter { cv -> list.none { it.involves(cv.teamId) } }.sortedByDescending { it.wins + it.losses }
     if (others.isNotEmpty()) {
         SectionLabel("Your record as a coach")
         PcCard(Modifier.fillMaxWidth()) {
-            others.forEach { KeyValue("vs ${c.info(it.teamId).school}", "${it.wins}-${it.losses}") }
+            others.forEach { KeyValue("vs ${c.info(it.teamId).club}", "${it.wins}-${it.losses}") }
         }
     }
 }
@@ -135,7 +135,7 @@ private fun SeriesCard(c: Career, s: SeriesState, user: String) {
             HGap()
             Column(Modifier.weight(1f)) {
                 Text(s.name.uppercase(), style = FoType.label.copy(color = Fo.Gold))
-                Text("vs ${c.info(opp).school}", style = FoType.bodyStrong)
+                Text("vs ${c.info(opp).club}", style = FoType.bodyStrong)
             }
         }
         Gap(4.dp)
@@ -158,12 +158,12 @@ private fun SeriesCard(c: Career, s: SeriesState, user: String) {
 @Composable
 private fun ProgramHistory(c: Career) {
     val p = Rivalries.program(c, c.userTeamId) ?: return
-    SectionLabel("${c.userTeam.school} ${c.userTeam.nickname}")
+    SectionLabel("${c.userTeam.club} ${c.userTeam.nickname}")
     PcCard(Modifier.fillMaxWidth()) {
         KeyValue(if (p.allTime) "All-time record" else "Record since ${p.firstSeason}", p.record)
         if (p.allTime && p.firstSeason > 0) KeyValue("First season", "${p.firstSeason}")
         KeyValue("National titles", "${p.nationalTitles.size}")
-        KeyValue("Conference titles", "${p.confTitles.size}")
+        KeyValue("Division titles", "${p.divTitles.size}")
         KeyValue("Bowl record", p.bowlRecord)
         if (p.cfpWins + p.cfpLosses > 0 || p.cfpYears.isNotEmpty()) KeyValue("Playoff", "${p.cfpYears.size} trips, ${p.cfpWins}-${p.cfpLosses}")
     }
@@ -171,15 +171,15 @@ private fun ProgramHistory(c: Career) {
         SectionLabel("National championships")
         Text(p.nationalTitles.sorted().joinToString(", "), style = FoType.body)
     }
-    if (p.confTitles.isNotEmpty()) {
-        SectionLabel("Conference championships")
-        Text(p.confTitles.sorted().joinToString(", "), style = FoType.body)
+    if (p.divTitles.isNotEmpty()) {
+        SectionLabel("Division championships")
+        Text(p.divTitles.sorted().joinToString(", "), style = FoType.body)
     }
     SectionLabel("Most national titles (FBS)")
     PcCard(Modifier.fillMaxWidth()) {
         Rivalries.state(c).programs.values.filter { it.nationalTitles.isNotEmpty() }
-            .sortedWith(compareBy({ -it.nationalTitles.size }, { c.info(it.id).school })).take(10)
-            .forEach { KeyValue(c.info(it.id).school, "${it.nationalTitles.size}") }
+            .sortedWith(compareBy({ -it.nationalTitles.size }, { c.info(it.id).club })).take(10)
+            .forEach { KeyValue(c.info(it.id).club, "${it.nationalTitles.size}") }
     }
     Gap(6.dp)
     Text("Real history through the 2025 season (Wikipedia); every season you play is added.", style = FoType.small.copy(color = Fo.Muted))

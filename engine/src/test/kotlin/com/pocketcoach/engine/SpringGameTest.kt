@@ -9,7 +9,7 @@ import com.pocketcoach.engine.season.Difficulty
 import com.pocketcoach.engine.season.OffseasonStep
 import com.pocketcoach.engine.season.SeasonEngine
 import com.pocketcoach.engine.season.SeasonPhase
-import com.pocketcoach.engine.season.SpringGame
+import com.pocketcoach.engine.season.CampGame
 import com.pocketcoach.engine.season.WeekPlanner
 import com.pocketcoach.engine.sim.GameSim
 import com.pocketcoach.engine.sim.Pending
@@ -38,11 +38,11 @@ class SpringGameTest {
         if (c.phase != SeasonPhase.REVIEW) SeasonEngine.reviewSeason(c)
     }
 
-    /** A career sitting at spring practice, without playing a season first. */
+    /** A career sitting at training camp, without playing a season first. */
     private fun atSpring(team: String, role: Role, seed: Long): Career {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, team, role, Difficulty.NO_FIRING, seed)
         c.phase = SeasonPhase.OFFSEASON
-        c.offseasonStep = OffseasonStep.SPRING
+        c.offseasonStep = OffseasonStep.CAMP
         return c
     }
 
@@ -50,7 +50,7 @@ class SpringGameTest {
     fun squadsAreFairAndOnlyReturningPlayersPlay() {
         for ((team, seed) in listOf("alabama" to 1L, "texas" to 2L, "boise-state" to 3L, "michigan" to 4L)) {
             val c = atSpring(team, Role.HC, seed)
-            val s = SpringGame.state(c)
+            val s = CampGame.state(c)
             val byId = c.roster.associateBy { it.id }
             val all = s.squadA + s.squadB
             val gone = com.pocketcoach.engine.season.FifthYears.movingOn(c)
@@ -59,30 +59,30 @@ class SpringGameTest {
             assertTrue(s.nameA != s.nameB, "$team squads have two names: ${s.nameA} / ${s.nameB}")
             for (b in s.battles) {
                 assertTrue(b.incumbentId in s.squadA && b.challengerId in s.squadB, "battlers play for opposite squads")
-                assertTrue(byId[b.incumbentId]!!.overall - byId[b.challengerId]!!.overall <= SpringGame.BATTLE_GAP)
+                assertTrue(byId[b.incumbentId]!!.overall - byId[b.challengerId]!!.overall <= CampGame.BATTLE_GAP)
             }
             // Both squads field a full team.
-            val sim = GameSim(SpringGame.setup(c, s, PlayMode.QUICK_SIM, false, false))
+            val sim = GameSim(CampGame.setup(c, s, PlayMode.QUICK_SIM, false, false))
             sim.simToEnd()
             assertTrue(sim.isOver)
-            assertTrue(sim.homeScore + sim.awayScore in 3..120, "$team spring game score ${sim.homeScore}-${sim.awayScore}")
+            assertTrue(sim.homeScore + sim.awayScore in 3..120, "$team preseason scrimmage score ${sim.homeScore}-${sim.awayScore}")
         }
     }
 
     @Test
     fun colorNames() {
-        assertEquals("Crimson", SpringGame.colorName("#9E1B32"))
-        assertEquals("White", SpringGame.colorName("#FFFFFF"))
-        assertEquals("Orange", SpringGame.colorName("#FF8200"))
-        assertEquals("Navy", SpringGame.colorName("#00274C"))
-        assertEquals("Black", SpringGame.colorName("#000000"))
+        assertEquals("Crimson", CampGame.colorName("#9E1B32"))
+        assertEquals("White", CampGame.colorName("#FFFFFF"))
+        assertEquals("Orange", CampGame.colorName("#FF8200"))
+        assertEquals("Navy", CampGame.colorName("#00274C"))
+        assertEquals("Black", CampGame.colorName("#000000"))
     }
 
     @Test
     fun aSpringGameInProgressResumesAndSettlesBattles() {
         val c = atSpring("alabama", Role.OC, 11)
-        val s = SpringGame.state(c)
-        val sim = SpringGame.start(c, PlayMode.FULL, true, false)
+        val s = CampGame.state(c)
+        val sim = CampGame.start(c, PlayMode.FULL, true, false)
         // Play a few user snaps, save, and load.
         var n = 0
         while (!sim.isOver && n < 20) {
@@ -99,18 +99,18 @@ class SpringGameTest {
                 Pending.Over -> {}
             }
         }
-        SpringGame.record(c, sim)
+        CampGame.record(c, sim)
         val loaded = SaveCodec.decode(SaveCodec.encode(c))
-        val resumed = SpringGame.resume(loaded)
-        assertNotNull(resumed, "the spring game resumes")
+        val resumed = CampGame.resume(loaded)
+        assertNotNull(resumed, "the preseason scrimmage resumes")
         assertEquals(sim.homeScore, resumed.homeScore)
         assertEquals(sim.plays.size, resumed.plays.size, "same snap")
         sim.simToEnd()
-        SpringGame.finish(c, sim)
+        CampGame.finish(c, sim)
         assertTrue(s.played)
         assertNull(s.live)
         assertTrue(s.battles.all { it.winnerId != null }, "every battle has a winner")
-        assertTrue(c.news.any { it.startsWith("Spring game:") })
+        assertTrue(c.news.any { it.startsWith("Preseason scrimmage:") })
     }
 
     @Test
@@ -118,10 +118,10 @@ class SpringGameTest {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "georgia", Role.HC, Difficulty.NO_FIRING, 21)
         simSeason(c)
         SeasonEngine.beginOffseason(c, null)
-        while (c.offseasonStep != OffseasonStep.SPRING) SeasonEngine.advanceOffseason(c)
-        val s = SpringGame.state(c)
+        while (c.offseasonStep != OffseasonStep.CAMP) SeasonEngine.advanceOffseason(c)
+        val s = CampGame.state(c)
         assertTrue(s.battles.isNotEmpty(), "a big roster has a close battle somewhere")
-        SeasonEngine.advanceOffseason(c) // the staff run the spring game
+        SeasonEngine.advanceOffseason(c) // the staff run the preseason scrimmage
         assertTrue(s.played && s.staffRan)
         while (c.offseasonStep != OffseasonStep.NONE) SeasonEngine.advanceOffseason(c)
         assertEquals(SeasonPhase.REGULAR, c.phase)
@@ -137,11 +137,11 @@ class SpringGameTest {
     }
 
     @Test
-    fun oldSavesLoadWithNoSpringGame() {
+    fun oldSavesLoadWithNoCampGame() {
         val text = javaClass.classLoader!!.getResource("saves/v12-before-roster-ageing.json")!!.readText()
         val c = SaveCodec.decode(text)
         assertEquals(Career.CURRENT_SAVE_VERSION, c.saveVersion)
-        assertNull(c.spring)
-        assertNull(SpringGame.resume(c))
+        assertNull(c.camp)
+        assertNull(CampGame.resume(c))
     }
 }
