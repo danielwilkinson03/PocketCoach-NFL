@@ -43,7 +43,7 @@ internal object ExpansionLessons {
                     "Taking the new job",
                     listOf(
                         "In the season review before they start, one of the new clubs may call you for an interview. As its head coach you make the expansion draft picks yourself.",
-                        "You also pick at the very top of the NFL Draft and have more cap room than anyone. Expect a rough first year anyway: most new clubs win about four games.",
+                        "You also pick at the very top of the NFL Draft and have more cap room than anyone. Expect a rough first year anyway: most new clubs win five or six games.",
                     ),
                 ),
             ),
