@@ -26,6 +26,7 @@ object ClinicLessons {
     val all: List<ClinicLesson> by lazy {
         lessons.toMutableList().apply {
             add(indexOf(shortcuts) + 1, personalities)
+            addAll(indexOf(reSigning) + 1, ContractLessons.all)
             addAll(indexOf(nflDraft) + 1, DraftLessons.all)
         }
     }
@@ -1901,7 +1902,7 @@ object ClinicLessons {
             ClinicPage(
                 "Cutting players",
                 listOf(
-                    "Release a player and you save his salary minus whatever is still guaranteed. A bad contract with a big guarantee can be more expensive to cut than to keep.",
+                    "Release a player and you save his cap cost minus whatever is still guaranteed. A bad contract with a big guarantee can be more expensive to cut than to keep.",
                     "Dead money comes off your books when the next league year opens, so a rebuilding club can take the pain all at once.",
                 ),
             ),

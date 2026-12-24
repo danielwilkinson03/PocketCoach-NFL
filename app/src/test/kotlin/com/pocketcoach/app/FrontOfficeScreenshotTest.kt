@@ -169,6 +169,25 @@ class FrontOfficeScreenshotTest {
         shot("cuts") { CutsStep(c, act, 0) {} }
     }
 
+    /** Restructuring a deal, the player's contract after it, fifth-year options, and compensatory picks on the way. */
+    @Test
+    fun capMoves() {
+        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "chi", Role.HC, Difficulty.NO_FIRING, 8)
+        val moves = com.pocketcoach.engine.season.CapMoves
+        val star = c.roster.filter { moves.restructureProblem(c, it) == null }.maxBy { it.salaryK }
+        paparazzi.snapshot("restructure") { Studio(c) { Column(Modifier.padding(16.dp).background(Fo.Card).padding(16.dp)) { com.pocketcoach.app.ui.RestructureBody(c, star, {}, {}) } } }
+        moves.restructure(c, star.id, 100)
+        paparazzi.snapshot("restructured") { Studio(c) { Column(Modifier.padding(16.dp)) { com.pocketcoach.app.ui.ContractPanel(c, c.roster.first { it.id == star.id }, act) } } }
+        c.phase = com.pocketcoach.engine.season.SeasonPhase.OFFSEASON
+        c.offseasonStep = com.pocketcoach.engine.season.OffseasonStep.RESIGN
+        FrontOffice.openOffseason(c)
+        paparazzi.snapshot("fifth_year") { Studio(c) { Column(Modifier.fillMaxSize()) { ReSignStep(c, act, 0, {}, {}) } } }
+        listOf("gb" to 24_000, "det" to 6_500).forEachIndexed { i, (to, pay) ->
+            c.office.moves += com.pocketcoach.engine.season.FreeAgentMove(listOf("Jaylon Johnson", "Cole Kmet")[i], listOf("CB", "TE")[i], "chi", to, pay, c.season + 1)
+        }
+        paparazzi.snapshot("comp_picks") { Studio(c) { Column(Modifier.padding(16.dp)) { com.pocketcoach.app.ui.CompPickPanel(c) } } }
+    }
+
     /** Summer conditioning, with the offensive line pushed on strength work. */
     @Test
     fun summerConditioning() {

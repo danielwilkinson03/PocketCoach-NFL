@@ -36,5 +36,10 @@ Everything can be handed to the staff, and every screen works one-handed.
 - 300 generated prospects a year from the colleges NFL players really come from.
 - An unscouted player shows wide ranges; each trip narrows them and the third is exact. The combine gives everyone invited one free look.
 
+## Cap tricks (`season/CapMoves.kt`, `ui/CapMovesScreens.kt`)
+- **Restructure**: once a year per deal with at least two years left, salary above the minimum becomes a bonus spread over the years left (five at most). During the season only the unpaid part can move. `Player.prorateK` is the yearly charge, `bonusLeftK` what is still to be charged, `reliefK` what came off this year. A cut or trade charges the rest at once; a retirement charges it the next year.
+- **Fifth-year options**: first-round picks after their third season, answered by the end of draft weekend, fully guaranteed (`Player.optionK` holds the option year's pay until it starts). Price tiers follow the league's: franchise-tag level with two Pro Bowls, the ten biggest deals with one, else the middle of the position's market.
+- **Compensatory picks**: only players whose contract ran out and who sign in the three waves count. Signings cancel losses. The new salary as a share of the cap sets the round (3 to 7), four per club, one round's worth league-wide. Awarded when the next league year opens and tradeable from then. The first draft of a career has none, because the 2026 signings happened before it starts.
+
 ## Left out for now
-Compensatory picks, fifth-year options, restructures and void years, rookie-year holdouts, waiver priority and offset language.
+Void years and offset language.

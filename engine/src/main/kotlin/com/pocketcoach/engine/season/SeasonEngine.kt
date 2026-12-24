@@ -675,6 +675,7 @@ object SeasonEngine {
         // Careers end first: yours, then around the league.
         val done = c.roster.filter { League.retires(c, it) }
         for (p in done) {
+            CapMoves.retired(c, c.userTeamId, p)
             c.roster.removeAll { it.id == p.id }
             c.depth.values.forEach { it.remove(p.id) }
             Honors.playerRetired(c, c.userTeamId, p)?.let { c.news.add(0, it) }
@@ -712,6 +713,7 @@ object SeasonEngine {
             }
             OffseasonStep.DRAFT -> {
                 Draft.finishAll(c)
+                CapMoves.closeOptions(c)
                 Fans.draftPosts(c)
                 c.offseasonStep = OffseasonStep.SUMMER
             }
