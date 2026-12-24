@@ -58,7 +58,7 @@ fun CoachingTreeContent(c: Career, onBack: () -> Unit) {
                 KeyValue("Became head coaches", "${s.headCoaches} (${s.activeHeadCoaches} now)")
                 KeyValue("Their head coaching record", "${s.hcWins}-${s.hcLosses}")
                 KeyValue("Division titles", "${s.divTitles}")
-                KeyValue("National titles", "${s.natTitles}")
+                KeyValue("Super Bowls", "${s.superBowls}")
                 Text(
                     "Assistants who coach at least part of a season on your staff join your tree when they leave: hired away, fired, or left behind when you change jobs. " +
                         "Their careers keep going, and their own assistants branch off. As head coach, anyone in your tree who isn't a head coach can be hired back after the season, a little cheaper than the market.",
@@ -105,7 +105,7 @@ private fun TreeRow(c: Career, t: TreeCoach, depth: Int, expanded: Boolean, onTa
                 val extras = listOfNotNull(
                     "${t.divTitles} div. title${if (t.divTitles == 1) "" else "s"}".takeIf { t.divTitles > 0 },
                     "${t.playoffTrips} playoff${if (t.playoffTrips == 1) "" else "s"}".takeIf { t.playoffTrips > 0 },
-                    "${t.natTitles} national title${if (t.natTitles == 1) "" else "s"}".takeIf { t.natTitles > 0 },
+                    "${t.superBowls} Super Bowl${if (t.superBowls == 1) "" else "s"}".takeIf { t.superBowls > 0 },
                 )
                 Text("Head coach record ${t.hcWins}-${t.hcLosses}${if (extras.isEmpty()) "" else " · " + extras.joinToString(" · ")}", style = FoType.small)
             }

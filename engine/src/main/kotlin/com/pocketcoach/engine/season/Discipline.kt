@@ -1,13 +1,10 @@
 package com.pocketcoach.engine.season
 
 import com.pocketcoach.engine.data.RosterGen
-import com.pocketcoach.engine.model.Stage
 import com.pocketcoach.engine.model.Morale
 import com.pocketcoach.engine.model.Player
 import com.pocketcoach.engine.model.Role
 import kotlinx.serialization.Serializable
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -16,7 +13,6 @@ import kotlin.random.Random
 enum class CaseKind(val label: String) {
     TEAM_RULE("Team rules"),
     ARREST("Legal trouble"),
-    ACADEMIC("Academics"),
 }
 
 /** One answer to a discipline case. */
@@ -27,8 +23,6 @@ class DisciplineChoice(
     /** Games he sits; [Discipline.INDEFINITE] = until the legal case is settled. */
     val games: Int = 0,
     val dismiss: Boolean = false,
-    /** Mandatory tutoring: he skips Thursday practice for the rest of the semester, his grades go up. */
-    val tutoring: Boolean = false,
     /** Team chemistry change. */
     val chemistry: Int = 0,
     /** -1 upsets him, +1 makes him happy, 0 no change. */
@@ -49,7 +43,7 @@ class DisciplineCase(
     val serious: Boolean = false,
 )
 
-/** A line in the season's discipline and academics log. */
+/** A line in the season's discipline log. */
 @Serializable
 class DisciplineEntry(val season: Int, val week: Int, val text: String, val playerId: Int = 0)
 
@@ -57,41 +51,32 @@ class DisciplineEntry(val season: Int, val week: Int, val text: String, val play
 @Serializable
 class LegalCase(val playerId: Int, var weeksLeft: Int, val serious: Boolean)
 
-/** Discipline and academics for your team (save version 25+). */
+/** Discipline for your team. */
 @Serializable
 class DisciplineState(
     var case: DisciplineCase? = null,
     val log: MutableList<DisciplineEntry> = mutableListOf(),
     /** Team-rule strikes this season, by player id (repeat offenders get harsher choices). */
     val strikes: MutableMap<Int, Int> = mutableMapOf(),
-    /** Classes missed this semester, by player id. */
-    val missedClasses: MutableMap<Int, Int> = mutableMapOf(),
-    /** Players in mandatory tutoring this semester (they skip Thursday practice). */
-    val tutoring: MutableSet<Int> = mutableSetOf(),
-    /** Players who passed fewer than 9 credit hours in the fall: they sit the first 4 games next season unless they catch up. */
-    val nineHourRule: MutableSet<Int> = mutableSetOf(),
     val legal: MutableList<LegalCase> = mutableListOf(),
-    /** Season of the last fall grades and midterm reports (so each happens once). */
-    var fallGradesSeason: Int = 0,
-    var midtermSeason: Int = 0,
 )
 
 /**
- * Discipline, suspensions and academics. Realistic frequencies for a roster of about 85: a few team-rule
- * problems a season, an arrest every couple of seasons, a division suspension for fighting now and then, an
- * NCAA sports-betting case very rarely, and one to three players academically ineligible a year.
+ * Discipline and suspensions. Realistic frequencies for one club: a couple of team-rule problems a season, an arrest
+ * every few seasons, a performance-enhancing drug suspension every few seasons, a fine or a one-game ban for a fight
+ * or a dirty hit now and then, and a gambling case very rarely.
  *
- * Real rules used: the NCAA's progress-toward-degree GPA minimums (90% of the 2.0 needed to graduate after year
- * one = 1.8, 95% after year two = 1.9, 2.0 after that); football's 9-hour rule (pass fewer than 9 hours in the
- * fall and you miss the first 4 games of next season unless you catch up); the NCAA's ban on betting on any sport
- * it runs or any pro sport, with suspensions of 10-30% of a season; fighting ejections reviewed by the division.
- * Suspended players still practice; they just don't dress on game day.
+ * Real rules used: the league (not the club) hands out bans under its personal conduct policy (six games is the
+ * starting point for violent conduct) and its drug policy (two games for a masking agent, six for a first positive
+ * test, eight games for a stimulant or steroid offense with an aggravating factor); betting on other sports at work
+ * costs two games, and betting on league games costs at least a year. A club can suspend a player for conduct
+ * detrimental to the team, for four games at most. Suspended players are not paid and don't dress on game day.
  */
 object Discipline {
     const val INDEFINITE = 99
 
-    /** Study hall is automatic (staff) for freshmen and anyone under this GPA, like at real clubs. */
-    const val STUDY_HALL_GPA = 250
+    /** The longest ban a club itself can hand out for conduct detrimental to the team. */
+    const val CLUB_MAX_GAMES = 4
 
     fun state(c: Career): DisciplineState = c.discipline
 
@@ -105,47 +90,7 @@ object Discipline {
         return (62 + gauss(r) * 18).toInt().coerceIn(5, 99)
     }
 
-    /** His natural GPA level, x100. Hidden. */
-    fun aptitude(c: Career, p: Player): Int {
-        val r = hash(c, p, 29)
-        return (282 + gauss(r) * 48).toInt().coerceIn(150, 400)
-    }
-
-    /** NCAA progress-toward-degree minimum GPA for his class (x100). Freshmen have no minimum yet. */
-    fun minimumGpa(year: Stage): Int = when (year) {
-        Stage.ROOKIE -> 0
-        Stage.YOUNG -> 180
-        Stage.PRIME -> 190
-        Stage.VETERAN -> 200
-    }
-
-    fun inStudyHall(c: Career, p: Player): Boolean =
-        p.year == Stage.ROOKIE || (p.gpa in 1 until STUDY_HALL_GPA) || (state(c).missedClasses[p.id] ?: 0) >= 3 || p.id in state(c).tutoring
-
-    fun gpaText(gpa: Int): String = if (gpa <= 0) "-" else "%d.%02d".format(gpa / 100, gpa % 100)
-
-    /** Players flagged by the academic staff: below the study-hall line, missing classes, or ineligible. */
-    fun academicWatch(c: Career): List<Player> {
-        ensure(c)
-        return c.roster.filter { it.academicHold || it.id in state(c).nineHourRule || it.gpa < STUDY_HALL_GPA || (state(c).missedClasses[it.id] ?: 0) >= 2 }
-            .sortedBy { it.gpa }
-    }
-
-    fun unavailable(c: Career): List<Player> = c.roster.filter { it.suspended || it.academicHold }
-
-    /** Give every player without a GPA one (new careers, recruits, a new club's roster). */
-    fun ensure(c: Career) {
-        if (c.roster.none { it.gpa <= 0 }) return
-        c.roster = c.roster.map { p ->
-            if (p.gpa > 0) p else {
-                val r = hash(c, p, 41)
-                val start = aptitude(c, p) + (gauss(r) * 20).toInt() + when (p.year) { Stage.ROOKIE -> 10; else -> 0 }
-                // A returning player who is already on the roster has stayed eligible so far.
-                val floor = minimumGpa(p.year) + if (p.year == Stage.ROOKIE) 0 else 8
-                p.copy(gpa = max(start, floor).coerceIn(150, 400))
-            }
-        }.toMutableList()
-    }
+    fun unavailable(c: Career): List<Player> = c.roster.filter { it.suspended }
 
     private fun log(c: Career, text: String, playerId: Int = 0) {
         val st = state(c)
@@ -161,26 +106,11 @@ object Discipline {
 
     // ---------- weekly ----------
 
-    /** Between weeks of the season: class attendance, team rules, legal trouble, rare NCAA cases, midterms. */
+    /** Between weeks of the season: team rules, legal trouble, drug tests and rare gambling cases. */
     fun weekly(c: Career) {
-        ensure(c)
         val st = state(c)
         val rng = Random(c.worldSeed + c.season * 4_441L + c.week * 37L)
         settleLegal(c)
-        // Class attendance: each missed class drags the semester's grades.
-        val warned = mutableListOf<Player>()
-        for (p in c.roster) {
-            val risk = 0.004 + (100 - character(c, p)) * 0.00012 + if (p.year == Stage.ROOKIE) 0.002 else 0.0
-            if (rng.nextDouble() < risk) {
-                val n = (st.missedClasses[p.id] ?: 0) + 1
-                st.missedClasses[p.id] = n
-                if (n == 3) warned += p
-            }
-        }
-        for (p in warned) {
-            log(c, "Class checker: ${p.name} (${p.position.label}) has missed 3 classes. He's now in mandatory study hall.", p.id)
-        }
-        if (c.phase == SeasonPhase.REGULAR && c.week == MIDTERM_WEEK && st.midtermSeason != c.season) midterms(c, rng)
         // One new case at a time; the staff (or the head coach) answers any you leave before kickoff.
         if (st.case == null) {
             val roll = rng.nextDouble()
@@ -191,20 +121,21 @@ object Discipline {
             }
             if (st.case != null && c.role != Role.HC) headCoachDecides(c)
         }
+        if (rng.nextDouble() < DRUG_CHANCE) drugCase(c, rng)
         if (rng.nextDouble() < BETTING_CHANCE) bettingCase(c, rng)
     }
 
-    /** After your game: a fight can get a player ejected, and the division adds a suspension. */
+    /** After your game: a fight or a dirty hit can cost a player a league suspension. */
     fun afterGame(c: Career, starters: Set<Int>) {
         val rng = Random(c.worldSeed + c.season * 6_007L + c.week * 53L)
         if (rng.nextDouble() >= FIGHT_CHANCE) return
         val p = c.roster.filter { it.id in starters }.minByOrNull { character(c, it) + rng.nextInt(40) } ?: return
         setPlayer(c, p.id) { it.copy(suspendedGames = it.suspendedGames + 1) }
-        val div = c.userTeam.division
-        val text = "${p.name} (${p.position.label}) was ejected for fighting. After review, the ${if (div.isBlank() || div == "Independent") "NCAA" else div} suspended him for the next game."
+        val what = if (rng.nextBoolean()) "throwing punches after the whistle" else "repeated illegal hits to the head"
+        val text = "The league suspended ${p.name} (${p.position.label}) one game without pay for $what."
         log(c, text, p.id)
         c.news.add(0, text)
-        News.yourTeam(c, "${p.lastName} suspended one game for fighting", text)
+        News.yourTeam(c, "${p.lastName} suspended one game", text)
     }
 
     /** At the end of each week your team played: suspended players have served one more game. */
@@ -225,10 +156,10 @@ object Discipline {
     private fun pickRisky(c: Career, rng: Random): Player? {
         val pool = c.roster.filter { it.available }
         if (pool.isEmpty()) return null
-        // Weighted toward players with poor habits; underclassmen a little more.
+        // Weighted toward players with poor habits; young ones a little more.
         val weights = pool.map { p ->
             val risk = (100 - character(c, p)).toDouble()
-            risk * risk * (if (p.year == Stage.ROOKIE || p.year == Stage.YOUNG) 1.3 else 1.0)
+            risk * risk * (if (p.age <= 25) 1.3 else 1.0)
         }
         var x = rng.nextDouble() * weights.sum()
         for ((i, w) in weights.withIndex()) { x -= w; if (x <= 0) return pool[i] }
@@ -240,24 +171,24 @@ object Discipline {
         val strikes = state(c).strikes[p.id] ?: 0
         val what = listOf(
             "missed curfew on the road trip", "skipped a team meeting", "was late to practice twice this week",
-            "missed a morning workout", "skipped a study hall session", "got into a shoving match with a teammate in practice",
-            "missed a team flight and had to be driven", "broke the team's social media rule",
+            "missed a morning workout", "skipped his rehab appointments", "got into a shoving match with a teammate in practice",
+            "missed the team flight", "broke the team's social media rule",
         ).random(rng)
         val star = isStarter(c, p)
         val prior = if (strikes == 0) "It's his first problem." else "It's his ${ordinal(strikes + 1)} problem this season."
         val choices = mutableListOf(
             DisciplineChoice(
-                "Handle it in-house", "Early-morning running. He plays Saturday." + if (strikes > 0) " Teammates notice he got another pass." else "",
+                "Handle it in-house", "A fine and a talk. He plays Sunday." + if (strikes > 0) " Teammates notice he got another pass." else "",
                 chemistry = if (strikes > 0) -3 else 0,
             ),
             DisciplineChoice("Suspend him one game", "He sits the next game. The team sees the rules apply to everyone.", games = 1, chemistry = if (star) 3 else 2, morale = -1),
         )
         if (strikes >= 1) choices += DisciplineChoice("Suspend him two games", "A stronger message for a repeat offender.", games = 2, chemistry = 3, morale = -1)
-        if (strikes >= 2) choices += DisciplineChoice("Dismiss him from the team", "He's gone for good. The locker room knows where the line is.", dismiss = true, chemistry = 2, heat = -1)
+        if (strikes >= 2) choices += DisciplineChoice("Release him", "He's gone, and his guaranteed money is void. The locker room knows where the line is.", dismiss = true, chemistry = 2, heat = -1)
         return DisciplineCase(
             CaseKind.TEAM_RULE, p.id,
             "${p.name} broke team rules",
-            "The ${p.year.label} ${p.position.label} (${p.overall} overall${if (star) ", a starter" else ""}) $what. $prior",
+            "The ${p.age}-year-old ${p.position.label} (${p.overall} overall${if (star) ", a starter" else ""}) $what. $prior",
             choices,
         )
     }
@@ -266,37 +197,49 @@ object Discipline {
         val p = pickRisky(c, rng) ?: return null
         val serious = rng.nextDouble() < 0.3
         val charge = if (serious) listOf("a felony assault charge", "a felony theft charge", "a felony charge after a fight downtown").random(rng)
-        else listOf("a misdemeanor after a bar fight", "a misdemeanor for disorderly conduct", "reckless driving", "a misdemeanor marijuana possession charge", "driving with a suspended license").random(rng)
+        else listOf("a misdemeanor after a bar fight", "a misdemeanor for disorderly conduct", "reckless driving", "driving under the influence", "driving with a suspended license").random(rng)
         val choices = mutableListOf(
             DisciplineChoice(
-                "Suspend him indefinitely", "He sits until the legal case is settled (a few weeks). The usual move.",
+                "Make him inactive", "He sits out while the league and the courts look into it (a few weeks). The usual move.",
                 games = INDEFINITE, chemistry = 1, morale = -1,
             ),
         )
         if (!serious) choices += DisciplineChoice("Suspend him one game", "A quick, firm answer. Most fans accept it.", games = 1, chemistry = 1, morale = -1)
-        choices += DisciplineChoice("Dismiss him from the team", "He's gone for good. The general manager appreciates it.", dismiss = true, chemistry = if (serious) 2 else -1, heat = -2)
+        choices += DisciplineChoice("Release him", "He's gone, and his guaranteed money is void. The owner appreciates it.", dismiss = true, chemistry = if (serious) 2 else -1, heat = -2)
         choices += DisciplineChoice(
-            "Let him play while it plays out", "He plays Saturday. Expect criticism from the media and the general manager.",
+            "Let him play while it plays out", "He plays Sunday. Expect criticism from the media and the general manager.",
             chemistry = -1, morale = 1, heat = if (serious) 10 else 4,
         )
         return DisciplineCase(
             CaseKind.ARREST, p.id,
             "${p.name} arrested",
-            "The ${p.year.label} ${p.position.label} (${p.overall} overall) was arrested and faces $charge.",
+            "The ${p.age}-year-old ${p.position.label} (${p.overall} overall) was arrested and faces $charge.",
             choices, serious = serious,
         )
     }
 
+    /** A failed drug test: the league suspends him under its performance-enhancing substances policy. */
+    private fun drugCase(c: Career, rng: Random) {
+        val p = c.roster.filter { it.available }.randomOrNull(rng) ?: return
+        val (games, why) = listOf(6 to "a first positive test", 6 to "a first positive test", 2 to "a banned masking agent", 8 to "trying to beat a drug test").random(rng)
+        ban(c, p, games, "The league suspended ${p.name} (${p.position.label}) ${plural(games, "game")} without pay for $why under its performance-enhancing drug policy.", "${p.lastName} suspended ${plural(games, "game")}")
+    }
+
     private fun bettingCase(c: Career, rng: Random) {
         val p = c.roster.filter { it.available }.randomOrNull(rng) ?: return
-        // NCAA reinstatement guidelines: the more wagered, the bigger share of the season.
-        val share = listOf(10, 20, 30).random(rng)
-        val games = max(1, (12 * share + 50) / 100)
+        // Betting on other sports inside the building: two games. Betting on league games: at least a full year.
+        val leagueGames = rng.nextInt(100) < 25
+        val games = if (leagueGames) 17 else 2
+        val text = if (leagueGames) "The league suspended ${p.name} (${p.position.label}) for a full season (17 games) for betting on league games."
+        else "The league suspended ${p.name} (${p.position.label}) two games for betting on another sport from the team facility."
+        ban(c, p, games, text, "${p.lastName} suspended for gambling")
+    }
+
+    private fun ban(c: Career, p: Player, games: Int, text: String, headline: String) {
         setPlayer(c, p.id) { it.copy(suspendedGames = it.suspendedGames + games) }
-        val text = "The NCAA suspended ${p.name} (${p.position.label}) ${plural(games, "game")} ($share% of a season) for betting on pro sports, which NCAA rules ban."
         log(c, text, p.id)
         c.news.add(0, text)
-        News.yourTeam(c, "NCAA suspends ${p.lastName} for sports betting", text, big = p.overall >= 75)
+        News.yourTeam(c, headline, text, big = p.overall >= 78)
         WeekPlanner.bestLineupIfStarterHurt(c)
     }
 
@@ -309,7 +252,6 @@ object Discipline {
         val idx = when (case.kind) {
             CaseKind.TEAM_RULE -> when (state(c).strikes[case.playerId] ?: 0) { 0 -> 0; 1 -> 1; else -> case.choices.indexOfFirst { it.dismiss } }
             CaseKind.ARREST -> if (case.serious) 0 else 1
-            CaseKind.ACADEMIC -> 0
         }
         answer(c, idx.coerceAtLeast(0), byHeadCoach = true)
     }
@@ -320,7 +262,6 @@ object Discipline {
         val idx = when (case.kind) {
             CaseKind.TEAM_RULE -> if ((state(c).strikes[case.playerId] ?: 0) == 0) 0 else 1
             CaseKind.ARREST -> 0
-            CaseKind.ACADEMIC -> 0
         }
         answer(c, idx, byHeadCoach = c.role != Role.HC)
     }
@@ -338,15 +279,13 @@ object Discipline {
         c.hotSeat = (c.hotSeat + ch.heat).coerceIn(0, 100)
         when {
             ch.dismiss -> {
-                c.roster = c.roster.filter { it.id != p.id }.toMutableList()
-                c.depth.values.forEach { it.remove(p.id) }
-                val text = "$who dismissed ${p.name} (${p.position.label}) from the team."
+                FrontOffice.releaseForConduct(c, p.id)
+                val text = "$who released ${p.name} (${p.position.label}) for his conduct."
                 log(c, text, p.id)
                 c.news.add(0, text)
-                News.yourTeam(c, "${p.lastName} dismissed from the team", text, big = p.overall >= 75)
+                News.yourTeam(c, "${p.lastName} released", text, big = p.overall >= 75)
             }
             else -> {
-                if (ch.tutoring) st.tutoring += p.id
                 setPlayer(c, p.id) {
                     it.copy(
                         suspendedGames = if (ch.games >= INDEFINITE) INDEFINITE else it.suspendedGames + ch.games,
@@ -360,12 +299,12 @@ object Discipline {
                 if (case.kind == CaseKind.ARREST || ch.games > 0) News.yourTeam(c, case.title, "${case.body} $who chose to ${ch.label.replaceFirstChar { it.lowercase() }}.", big = case.kind == CaseKind.ARREST && p.overall >= 75)
             }
         }
-        if (case.kind != CaseKind.ACADEMIC) c.prep.lockerSet = true
+        c.prep.lockerSet = true
         WeekPlanner.bestLineupIfStarterHurt(c)
         SeasonEngine.refreshUserRatings(c)
     }
 
-    /** Legal cases settle after a few weeks: charges dropped (he's reinstated) or not (more games, or dismissal for a felony). */
+    /** Legal cases settle after a few weeks: charges dropped (he's reinstated) or not (a league suspension, or his release for a felony). */
     private fun settleLegal(c: Career) {
         val st = state(c)
         val rng = Random(c.worldSeed + c.season * 811L + c.week * 3L)
@@ -382,146 +321,31 @@ object Discipline {
                     log(c, "Charges against ${p.name} were dropped.${if (indefinite) " He's reinstated." else ""}", p.id)
                 }
                 lc.serious -> {
-                    c.roster = c.roster.filter { it.id != p.id }.toMutableList()
-                    c.depth.values.forEach { it.remove(p.id) }
-                    val text = "${p.name} pleaded guilty to a felony and was dismissed from the team."
+                    FrontOffice.releaseForConduct(c, p.id)
+                    val text = "${p.name} pleaded guilty to a felony and was released."
                     log(c, text, p.id)
                     c.news.add(0, text)
                 }
                 else -> {
-                    if (indefinite) setPlayer(c, p.id) { it.copy(suspendedGames = 1) }
-                    log(c, "${p.name} accepted a plea deal on a misdemeanor.${if (indefinite) " He'll sit one more game, then he's back." else ""}", p.id)
+                    val games = if (indefinite) 2 else 3
+                    setPlayer(c, p.id) { it.copy(suspendedGames = games) }
+                    val text = "${p.name} took a plea deal, and the league suspended him ${plural(games, "game")} under its personal conduct policy."
+                    log(c, text, p.id)
+                    c.news.add(0, text)
+                    WeekPlanner.bestLineupIfStarterHurt(c)
                 }
             }
         }
     }
 
-    // ---------- academics ----------
-
-    /** A semester GPA this low means he passed fewer than 9 credit hours (about 1 player a season). */
-    const val FAILED_SEMESTER = 140
-
-    /** Week of midterm progress reports in the fall. */
-    const val MIDTERM_WEEK = 7
-
-    private fun semesterGpa(c: Career, p: Player, rng: Random, inSeason: Boolean): Int {
-        val st = state(c)
-        val missed = if (inSeason) st.missedClasses[p.id] ?: 0 else 0
-        val support = (if (inStudyHall(c, p)) 10 else 0) + (if (p.id in st.tutoring) 25 else 0) + Facilities.academicBonus(c)
-        return (aptitude(c, p) + gauss(rng) * 38 - missed * 9 + support - (if (inSeason) 8 else 0)).toInt().coerceIn(0, 400)
-    }
-
-    private fun midterms(c: Career, rng: Random) {
-        val st = state(c)
-        st.midtermSeason = c.season
-        val probe = Random(rng.nextLong())
-        val failing = c.roster.filter { p -> p.id !in st.tutoring && semesterGpa(c, p, Random(probe.nextLong()), true) < 170 }
-        if (failing.isEmpty()) {
-            log(c, "Midterm progress reports: nobody is failing a class.")
-            return
-        }
-        log(c, "Midterm progress reports: ${failing.joinToString { it.name }} ${if (failing.size == 1) "is" else "are"} failing at least one class.")
-        // The best of them becomes a decision; the staff put the rest in tutoring.
-        val top = failing.maxByOrNull { it.overall }!!
-        failing.filter { it.id != top.id }.forEach { st.tutoring += it.id }
-        if (st.case == null) {
-            st.case = DisciplineCase(
-                CaseKind.ACADEMIC, top.id,
-                "${top.name} is failing a class",
-                "Midterm reports are in. The ${top.year.label} ${top.position.label} (${top.overall} overall, GPA ${gpaText(top.gpa)}) is failing a class. " +
-                    "If his fall grades are bad he can miss the bowl, and passing under 9 hours costs him the first 4 games next season.",
-                listOf(
-                    DisciplineChoice("Mandatory tutoring", "He skips Thursday practice for the rest of the semester (a little less growth) and his grades should come up.", tutoring = true),
-                    DisciplineChoice("Leave it to him", "He keeps practicing every day. His grades are his own business.", morale = 1),
-                ),
-            )
-            if (c.role != Role.HC) headCoachDecides(c)
-        } else st.tutoring += top.id
-    }
-
-    /** Players who skip Thursday practice for tutoring. */
-    fun skipsThursday(c: Career, p: Player): Boolean = p.id in c.discipline.tutoring
-
-    /**
-     * Fall grades come out after the division title games: semester GPAs post, anyone who failed most of his
-     * classes is ruled ineligible for the bowl or playoff, and anyone under 9 hours is flagged for the 9-hour rule.
-     */
-    fun fallGrades(c: Career) {
-        val st = state(c)
-        if (st.fallGradesSeason == c.season) return
-        st.fallGradesSeason = c.season
-        ensure(c)
-        val rng = Random(c.worldSeed + c.season * 9_173L)
-        val out = mutableListOf<Player>()
-        c.roster = c.roster.map { p ->
-            val sem = semesterGpa(c, p, rng, true)
-            val gpa = ((p.gpa * 3 + sem) / 4).coerceIn(0, 400)
-            if (sem < FAILED_SEMESTER) {
-                st.nineHourRule += p.id
-                out += p
-                p.copy(gpa = gpa, academicHold = true)
-            } else p.copy(gpa = gpa)
-        }.toMutableList()
-        st.missedClasses.clear()
-        st.tutoring.clear()
-        if (out.isEmpty()) {
-            log(c, "Fall grades are in. Everyone on the roster stays eligible.")
-        } else {
-            val names = out.joinToString { "${it.position.label} ${it.name}" }
-            val text = "Fall grades: $names passed fewer than 9 credit hours and ${if (out.size == 1) "is" else "are"} academically ineligible for the postseason. " +
-                "Under football's 9-hour rule ${if (out.size == 1) "he also misses" else "they also miss"} the first 4 games next season unless ${if (out.size == 1) "he catches" else "they catch"} up in spring and summer club."
-            log(c, text)
-            c.news.add(0, text)
-            News.yourTeam(c, "${plural(out.size, "player")} academically ineligible for the postseason", text, big = out.any { it.overall >= 75 })
-            WeekPlanner.bestLineupIfStarterHurt(c)
-        }
-    }
-
-    /**
-     * Start of a new season (after spring semester and summer club): spring grades post, the NCAA's
-     * progress-toward-degree minimums are checked for each class, and the 9-hour rule's suspensions start.
-     */
+    /** A new season: clean slate for team rules, and open-ended suspensions from last season's cases become a set number of games. */
     fun seasonStart(c: Career) {
         val st = state(c)
-        ensure(c)
-        val rng = Random(c.worldSeed + c.season * 7_717L)
-        val first = c.history.isEmpty() && st.fallGradesSeason == 0
-        val ineligible = mutableListOf<Player>()
-        val nineHour = mutableListOf<Player>()
-        val caughtUp = mutableListOf<Player>()
-        c.roster = c.roster.map { p ->
-            if (first || p.year == Stage.ROOKIE) return@map p.copy(academicHold = false)
-            val spring = semesterGpa(c, p, rng, false)
-            var gpa = ((p.gpa * 3 + spring) / 4).coerceIn(0, 400)
-            val min = minimumGpa(p.year)
-            // Summer club saves most players who are close.
-            if (gpa < min && min - gpa <= 15 && rng.nextDouble() < 0.6) gpa = min
-            var games = p.suspendedGames
-            if (p.id in st.nineHourRule) {
-                // Real rule: passing 27 hours over the year (spring + summer) restores eligibility.
-                if (spring >= 230 || rng.nextDouble() < 0.35) caughtUp += p else { nineHour += p; games = min(INDEFINITE - 1, games + 4) }
-            }
-            val hold = gpa < min
-            if (hold) ineligible += p
-            p.copy(gpa = gpa, academicHold = hold, suspendedGames = games)
-        }.toMutableList()
-        st.nineHourRule.clear()
         st.strikes.clear()
-        st.missedClasses.clear()
-        st.tutoring.clear()
         st.legal.clear()
-        // Indefinite suspensions from last season's legal cases end with the new season.
-        c.roster = c.roster.map { if (it.suspendedGames >= INDEFINITE) it.copy(suspendedGames = 2) else it }.toMutableList()
         st.case = null
-        if (first) return
-        for (p in caughtUp) log(c, "${p.name} caught up in summer club and is eligible from week 1.", p.id)
-        for (p in nineHour) log(c, "9-hour rule: ${p.name} (${p.position.label}) sits the first 4 games.", p.id)
-        if (ineligible.isNotEmpty()) {
-            val text = "Academically ineligible for the ${c.season} season: " + ineligible.joinToString { "${it.position.label} ${it.name} (GPA ${gpaText(it.gpa)}, needs ${gpaText(minimumGpa(it.year))})" } + "."
-            log(c, text)
-            c.news.add(0, text)
-            News.yourTeam(c, "${plural(ineligible.size, "player")} academically ineligible this season", text, big = ineligible.any { it.overall >= 78 })
-        } else log(c, "Summer eligibility check: everyone meets the NCAA's progress-toward-degree rules.")
+        c.roster = c.roster.map { if (it.suspendedGames >= INDEFINITE) it.copy(suspendedGames = 2) else it }.toMutableList()
+        if (c.history.isEmpty()) return
         c.depth = com.pocketcoach.engine.sim.TeamFactory.bestDepth(c.roster).mapValues { it.value.toMutableList() }.toMutableMap()
         // Preseason scrimmage battle winners keep the job they won.
         CampGame.honorBattles(c, c.depth)
@@ -530,13 +354,15 @@ object Discipline {
     // ---------- tuning (per week, team-wide) ----------
 
     /** About 2 team-rule problems a season. */
-    const val TEAM_RULE_CHANCE = 0.15
-    /** About one arrest every two seasons. */
-    const val ARREST_CHANCE = 0.035
-    /** Very rare: about once in 20 seasons. */
+    const val TEAM_RULE_CHANCE = 0.12
+    /** About one arrest every three seasons. */
+    const val ARREST_CHANCE = 0.02
+    /** About one failed drug test every three seasons. */
+    const val DRUG_CHANCE = 0.02
+    /** Very rare: about once in 15 seasons. */
     const val BETTING_CHANCE = 0.004
-    /** A fight ejection after about 1 game in 60. */
-    const val FIGHT_CHANCE = 0.017
+    /** A suspension for a fight or a dirty hit after about 1 game in 80. */
+    const val FIGHT_CHANCE = 0.012
 
     private fun ordinal(n: Int) = when (n) { 2 -> "second"; 3 -> "third"; 4 -> "fourth"; else -> "${n}th" }
 

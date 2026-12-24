@@ -91,7 +91,7 @@ fun RivalryWeekScreen(vm: AppViewModel, back: Screen) {
                         TeamBadge(c.info(them), 24.dp)
                     }
                     Gap(4.dp)
-                    Text(if (cd.thisWeek) "This Saturday" else "${RivalryWeek.countdownText(cd)} away · week ${cd.game.week}", style = FoType.small)
+                    Text(if (cd.thisWeek) "This Sunday" else "${RivalryWeek.countdownText(cd)} away · week ${cd.game.week}", style = FoType.small)
                     RivalryBanner(c, us, them, "")
                 }
             }

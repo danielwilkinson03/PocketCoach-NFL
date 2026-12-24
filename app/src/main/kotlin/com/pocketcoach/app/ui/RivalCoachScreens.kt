@@ -168,7 +168,7 @@ fun RivalCoachScreen(vm: AppViewModel, id: Int, back: Screen) {
                 KeyValue("Head coaching record", h.record)
                 if (h.divTitles > 0) KeyValue("Division titles", "${h.divTitles}")
                 if (h.playoffTrips > 0) KeyValue("Playoff trips", "${h.playoffTrips}")
-                if (h.natTitles > 0) KeyValue("National titles", "${h.natTitles}")
+                if (h.superBowls > 0) KeyValue("Super Bowls", "${h.superBowls}")
                 if (h.active && h.teamId != c.userTeamId) KeyValue("Job security", RivalCoaches.seatLabel(h))
                 Gap(4.dp)
                 h.stops.reversed().forEach { s ->

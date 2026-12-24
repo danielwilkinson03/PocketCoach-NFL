@@ -59,7 +59,7 @@ class CoachProfileTest {
         val post = CoachProfile.postseason(c)
         assertEquals(games.count { it.kind == CoachGameKind.BOWL }, post.first { it.label == "Bowl games" }.games)
         // Georgia plays ranked teams in a 3-season run.
-        assertTrue(games.any { it.oppRank in 1..25 }, "ranked opponents are logged")
+        assertTrue(games.any { it.oppRank in 1..10 }, "ranked opponents are logged")
         val opps = CoachProfile.opponents(c)
         assertEquals(games.size, opps.sumOf { it.games })
         assertEquals(1, CoachProfile.stints(c).size)

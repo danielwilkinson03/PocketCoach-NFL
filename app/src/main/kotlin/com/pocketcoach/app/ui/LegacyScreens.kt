@@ -38,9 +38,9 @@ fun RivalryBanner(c: Career, us: String, them: String, name: String) {
     }
 }
 
-private enum class LegacyTab(val label: String) { TROPHIES("Trophy case"), RIVALRIES("Rivalries"), PROGRAM("Program") }
+private enum class LegacyTab(val label: String) { TROPHIES("Trophy case"), RIVALRIES("Rivalries"), CLUB("Club") }
 
-/** Trophy case, rivalry series records and program history for your club. */
+/** Trophy case, rivalry series records and club history for your club. */
 @Composable
 fun LegacyScreen(vm: AppViewModel) {
     val c = vm.career ?: return
@@ -55,7 +55,7 @@ fun LegacyScreen(vm: AppViewModel) {
             when (tab) {
                 LegacyTab.TROPHIES -> TrophyCase(c)
                 LegacyTab.RIVALRIES -> RivalryList(c)
-                LegacyTab.PROGRAM -> ProgramHistory(c)
+                LegacyTab.CLUB -> ProgramHistory(c)
             }
             Gap(20.dp)
         }
@@ -91,7 +91,7 @@ private fun TrophyCase(c: Career) {
     }
     SectionLabel("Streaks")
     PcCard(Modifier.fillMaxWidth()) {
-        val p = Rivalries.program(c, user)
+        val p = Rivalries.club(c, user)
         if (p != null) {
             KeyValue("${c.userTeam.club} right now", Rivalries.streakText(p.streak))
             KeyValue("Home win streak", "${p.homeStreak}")
@@ -99,10 +99,10 @@ private fun TrophyCase(c: Career) {
         }
         KeyValue("Your coaching streak", Rivalries.streakText(st.coachStreak))
         KeyValue("Your longest win streak", "${st.coachLongest}")
-        val hot = st.programs.values.filter { it.streak >= 5 }.sortedByDescending { it.streak }.take(5)
+        val hot = st.clubs.values.filter { it.streak >= 5 }.sortedByDescending { it.streak }.take(5)
         if (hot.isNotEmpty()) {
             Gap(6.dp)
-            Text("Longest active win streaks in the country", style = FoType.small.copy(color = Fo.Muted))
+            Text("Longest active win streaks in the league", style = FoType.small.copy(color = Fo.Muted))
             hot.forEach { KeyValue(c.info(it.id).club, "${it.streak} straight") }
         }
     }
@@ -157,29 +157,29 @@ private fun SeriesCard(c: Career, s: SeriesState, user: String) {
 
 @Composable
 private fun ProgramHistory(c: Career) {
-    val p = Rivalries.program(c, c.userTeamId) ?: return
+    val p = Rivalries.club(c, c.userTeamId) ?: return
     SectionLabel("${c.userTeam.club} ${c.userTeam.nickname}")
     PcCard(Modifier.fillMaxWidth()) {
         KeyValue(if (p.allTime) "All-time record" else "Record since ${p.firstSeason}", p.record)
         if (p.allTime && p.firstSeason > 0) KeyValue("First season", "${p.firstSeason}")
-        KeyValue("National titles", "${p.nationalTitles.size}")
+        KeyValue("Super Bowls", "${p.superBowls.size}")
         KeyValue("Division titles", "${p.divTitles.size}")
         KeyValue("Bowl record", p.bowlRecord)
         if (p.cfpWins + p.cfpLosses > 0 || p.cfpYears.isNotEmpty()) KeyValue("Playoff", "${p.cfpYears.size} trips, ${p.cfpWins}-${p.cfpLosses}")
     }
-    if (p.nationalTitles.isNotEmpty()) {
-        SectionLabel("National championships")
-        Text(p.nationalTitles.sorted().joinToString(", "), style = FoType.body)
+    if (p.superBowls.isNotEmpty()) {
+        SectionLabel("Super Bowls")
+        Text(p.superBowls.sorted().joinToString(", "), style = FoType.body)
     }
     if (p.divTitles.isNotEmpty()) {
         SectionLabel("Division championships")
         Text(p.divTitles.sorted().joinToString(", "), style = FoType.body)
     }
-    SectionLabel("Most national titles (FBS)")
+    SectionLabel("Most Super Bowls (FBS)")
     PcCard(Modifier.fillMaxWidth()) {
-        Rivalries.state(c).programs.values.filter { it.nationalTitles.isNotEmpty() }
-            .sortedWith(compareBy({ -it.nationalTitles.size }, { c.info(it.id).club })).take(10)
-            .forEach { KeyValue(c.info(it.id).club, "${it.nationalTitles.size}") }
+        Rivalries.state(c).clubs.values.filter { it.superBowls.isNotEmpty() }
+            .sortedWith(compareBy({ -it.superBowls.size }, { c.info(it.id).club })).take(10)
+            .forEach { KeyValue(c.info(it.id).club, "${it.superBowls.size}") }
     }
     Gap(6.dp)
     Text("Real history through the 2025 season (Wikipedia); every season you play is added.", style = FoType.small.copy(color = Fo.Muted))

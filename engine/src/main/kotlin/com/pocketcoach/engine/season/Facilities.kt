@@ -6,17 +6,17 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * The five parts of a football program's facilities. Each has a level (1 = bare bones, 5 = best in the country)
+ * The five parts of a club's facilities. Each has a level (1 = bare bones, 5 = best in the league)
  * and a condition that wears down every year, so facilities need upkeep to stay current (the "arms race").
- * [costM] is the price in $M of each level step at a Power 4 club (level x costM); smaller programs build smaller.
+ * [costM] is the price in $M of each level step (level x costM).
  */
 @Serializable
 enum class FacilityArea(
     val label: String,
     val blurb: String,
     val effect: String,
-    /** How much recruits weigh this area when they judge your facilities. */
-    val recruitWeight: Int,
+    /** How much free agents weigh this area when they judge your facilities. */
+    val appeal: Int,
     val costM: Double,
     /** Offseasons an upgrade takes to build. */
     val buildYears: Int,
@@ -24,8 +24,8 @@ enum class FacilityArea(
     WEIGHT_ROOM("Weight room", "Strength and conditioning center", "More growth every offseason and fewer game injuries", 1, 3.0, 1),
     MEDICAL("Training room", "Sports medicine, rehab and recovery", "Injured players heal faster and fewer get hurt in practice", 1, 3.0, 1),
     INDOOR("Indoor practice facility", "Full indoor field for bad-weather days", "Players improve more from weekly practice", 1, 8.0, 1),
-    FOOTBALL_BUILDING("Football building", "Locker room, players' lounge, academic center and recruiting suite", "Recruits care about this most, official visits go better, and the academic center helps grades", 3, 10.0, 1),
-    STADIUM("Stadium", "Seating, video board and premium suites", "More donor money each year and better game-day visits", 2, 18.0, 2),
+    FOOTBALL_BUILDING("Headquarters", "Locker room, meeting rooms, dining and family rooms", "Free agents care about this most: they ask for a little less to come here", 3, 10.0, 1),
+    STADIUM("Stadium", "Seating, video board and premium suites", "More money for the fund each year and a louder crowd", 2, 18.0, 2),
 }
 
 @Serializable
@@ -47,18 +47,18 @@ class FacilityState(
     var fundK: Int,
     val projects: MutableList<FacilityProject> = mutableListOf(),
     /** The general manager decides upgrades (always, when you're a coordinator). */
-    var adHandles: Boolean = false,
-    /** Season of the last donor campaign (one a year). */
+    var gmHandles: Boolean = false,
+    /** Season you last asked the owner for money (once a year). */
     var lastCampaignSeason: Int = 0,
-    /** Season whose yearly upkeep and donations were already applied. */
+    /** Season whose yearly upkeep and budget were already applied. */
     var lastYearlySeason: Int = 0,
 )
 
 /**
- * Facility upgrades (approved feature, December 2026). As head coach you spend the facilities fund (yearly donor
- * money, more after winning and with a bigger stadium, plus a once-a-year donor campaign) on upgrades and
- * renovations. They finish over the offseason and have real effects: recruiting (the Facilities motive and visits),
- * offseason growth, weekly practice growth, injuries and healing. As OC or DC the general manager decides.
+ * Facility upgrades. As head coach you spend the facilities fund (the owner's yearly budget, more after winning and
+ * with a bigger stadium, a share of ticket money, plus one ask of the owner a year) on upgrades and renovations. They
+ * finish over the offseason and have real effects: free agents' asking prices, offseason growth, weekly practice
+ * growth, injuries and healing. As OC or DC the general manager decides.
  */
 object Facilities {
     const val MAX_LEVEL = 5
@@ -81,7 +81,7 @@ object Facilities {
                 .roundToInt().coerceIn(1, MAX_LEVEL)
             FacilityLevel(a, lvl, rng.nextInt(60, 96))
         }.toMutableList()
-        return FacilityState(info.id, areas, fundK = yearlyIncomeK(c, areas) / 2, adHandles = c.role != Role.HC,
+        return FacilityState(info.id, areas, fundK = yearlyIncomeK(c, areas) / 2, gmHandles = c.role != Role.HC,
             lastYearlySeason = c.season, lastCampaignSeason = 0)
     }
 
@@ -90,10 +90,10 @@ object Facilities {
     /** 0..99 score for one area: level sets the ceiling, worn-down condition takes up to a fifth off. */
     fun score(f: FacilityLevel): Int = ((15 + f.level * 16) * (0.8 + 0.2 * f.condition / 100.0)).roundToInt().coerceIn(1, 99)
 
-    /** Your facilities grade 1..99 as recruits see it (the same scale as other clubs' data pack grade). */
+    /** Your facilities grade 1..99 as free agents see it (the same scale as other clubs' data pack grade). */
     fun grade(c: Career): Int {
         val areas = state(c).areas
-        return (areas.sumOf { score(it) * it.area.recruitWeight }.toDouble() / areas.sumOf { it.area.recruitWeight }).roundToInt()
+        return (areas.sumOf { score(it) * it.area.appeal }.toDouble() / areas.sumOf { it.area.appeal }).roundToInt()
     }
 
     fun gradeLetter(g: Int): String = when {
@@ -101,39 +101,34 @@ object Facilities {
         g >= 53 -> "C+"; g >= 47 -> "C"; g >= 41 -> "C-"; g >= 33 -> "D"; else -> "F"
     }
 
-    /** Where your facilities rank nationally among the other clubs' grades (1 = best). */
-    fun nationalRank(c: Career): Int {
+    /** Where your facilities rank in the league around the league (1 = best). */
+    fun leagueRank(c: Career): Int {
         val mine = grade(c)
         return 1 + c.teamInfo.count { it.id != c.userTeamId && it.id in c.teams.map { t -> t.id } && it.facilities > mine }
     }
 
     // ---------- money ----------
 
-    private fun power4(c: Career) = c.userTeam.division in Postseason.POWER4
-
-    /** Smaller programs build smaller (and cheaper) buildings. */
-    private fun costScale(c: Career) = if (power4(c)) 1.0 else 0.45
-
-    /** Yearly donations to the facilities fund ($K): program size, last season's wins, and stadium size. */
+    /** The owner's yearly facilities budget ($K): market size, last season's wins, and stadium size. */
     fun yearlyIncomeK(c: Career, areas: List<FacilityLevel> = state(c).areas): Int {
         val info = c.userTeam
-        val nil = if (info.nilBudget > 0) info.nilBudget else 2.0 + c.userSeason.prestige * 0.15
-        val wins = c.history.lastOrNull { it.teamId == c.userTeamId }?.wins ?: 6
-        val winFactor = (1.0 + (wins - 6) * 0.05).coerceIn(0.7, 1.4)
+        val market = 9.0 + info.brand * 0.09
+        val wins = c.history.lastOrNull { it.teamId == c.userTeamId }?.wins ?: 8
+        val winFactor = (1.0 + (wins - 8) * 0.04).coerceIn(0.7, 1.4)
         val stadium = areas.firstOrNull { it.area == FacilityArea.STADIUM }?.level ?: 2
-        val ad = if (c.gm?.teamId == c.userTeamId) GeneralManagers.facilitiesFactor(c) else 1.0
-        return ((nil * 1000 * 1.0 + 2500) * winFactor * (0.92 + stadium * 0.04) * ad).roundToInt()
+        val gm = if (c.gm?.teamId == c.userTeamId) GeneralManagers.facilitiesFactor(c) else 1.0
+        return (market * 1000 * winFactor * (0.92 + stadium * 0.04) * gm).roundToInt()
     }
 
     fun upgradeCostK(c: Career, a: FacilityArea): Int {
         val next = level(c, a).level + 1
-        return (a.costM * next * costScale(c) * 1000).roundToInt()
+        return (a.costM * next * 1000).roundToInt()
     }
 
     /** A renovation brings condition back to 100 for about a quarter of an upgrade's price. */
     fun renovateCostK(c: Career, a: FacilityArea): Int {
         val f = level(c, a)
-        return (a.costM * f.level * costScale(c) * 1000 * 0.25 * (100 - f.condition) / 50.0).roundToInt().coerceAtLeast(100)
+        return (a.costM * f.level * 1000 * 0.25 * (100 - f.condition) / 50.0).roundToInt().coerceAtLeast(100)
     }
 
     fun costK(c: Career, a: FacilityArea, kind: ProjectKind) = if (kind == ProjectKind.UPGRADE) upgradeCostK(c, a) else renovateCostK(c, a)
@@ -146,7 +141,7 @@ object Facilities {
         val f = level(c, a)
         if (c.role != Role.HC) return "The general manager and head coach decide facilities"
         if (projectFor(c, a) != null) return "Already under construction"
-        if (kind == ProjectKind.UPGRADE && f.level >= MAX_LEVEL) return "Already the best in the country"
+        if (kind == ProjectKind.UPGRADE && f.level >= MAX_LEVEL) return "Already the best in the league"
         if (kind == ProjectKind.RENOVATE && f.condition >= 90) return "In great shape already"
         if (costK(c, a, kind) > st.fundK) return "Not enough in the fund"
         return null
@@ -158,10 +153,10 @@ object Facilities {
         return build(c, a, kind, "You approved")
     }
 
-    /** Once a year the head coach can hit the road with the boosters. Bigger after winning and with a better reputation. */
+    /** Once a year the head coach can ask the owner for extra. Bigger after winning and with a better reputation. */
     fun canCampaign(c: Career): String? {
-        if (c.role != Role.HC) return "Only the head coach leads donor campaigns"
-        if (state(c).lastCampaignSeason >= c.season) return "You already held one this year"
+        if (c.role != Role.HC) return "Only the head coach asks the owner"
+        if (state(c).lastCampaignSeason >= c.season) return "You already asked this year"
         return null
     }
 
@@ -170,11 +165,11 @@ object Facilities {
         val st = state(c)
         val rng = Random(c.worldSeed + c.season * 53L + c.userTeamId.hashCode())
         val us = c.userSeason
-        val momentum = 0.7 + c.reputation / 100.0 + (us.wins - us.losses).coerceIn(-6, 10) * 0.03 + (if (us.rank in 1..25) 0.15 else 0.0)
+        val momentum = 0.7 + c.reputation / 100.0 + (us.wins - us.losses).coerceIn(-6, 10) * 0.03 + (if (us.rank in 1..8) 0.15 else 0.0)
         val raised = (yearlyIncomeK(c) * 0.35 * momentum * rng.nextDouble(0.75, 1.3)).roundToInt().coerceAtLeast(200)
         st.fundK += raised
         st.lastCampaignSeason = c.season
-        val line = "Donor campaign raised ${FrontOffice.money(raised)} for facilities."
+        val line = "The owner put another ${FrontOffice.money(raised)} into the facilities fund."
         c.news.add(0, line)
         return line
     }
@@ -197,17 +192,17 @@ object Facilities {
         }
         st.projects.removeAll(done.toSet())
         st.fundK += yearlyIncomeK(c)
-        if (st.adHandles || c.role != Role.HC) adSpends(c)
+        if (st.gmHandles || c.role != Role.HC) gmSpends(c)
     }
 
-    /** The general manager's plan: fix anything badly worn, then upgrade what recruits care about most. */
-    fun adSpends(c: Career) {
+    /** The general manager's plan: fix anything badly worn, then upgrade what players care about most. */
+    fun gmSpends(c: Career) {
         val st = state(c)
         val byNeed = st.areas.filter { projectFor(c, it.area) == null }
         val worn = byNeed.filter { it.condition < 55 }.minByOrNull { it.condition }
         if (worn != null && renovateCostK(c, worn.area) <= st.fundK) build(c, worn.area, ProjectKind.RENOVATE, "The general manager approved")
         val up = byNeed.filter { it.level < MAX_LEVEL && projectFor(c, it.area) == null }
-            .sortedWith(compareBy<FacilityLevel> { it.level }.thenByDescending { it.area.recruitWeight })
+            .sortedWith(compareBy<FacilityLevel> { it.level }.thenByDescending { it.area.appeal })
             .firstOrNull { upgradeCostK(c, it.area) <= st.fundK * 0.8 }
         if (up != null) build(c, up.area, ProjectKind.UPGRADE, "The general manager approved")
     }
@@ -243,17 +238,9 @@ object Facilities {
     /** Multiplier on weekly practice growth (indoor facility): 0.95 at level 1, 1.15 at level 5. */
     fun practiceGrowthFactor(c: Career): Double = 0.9 + 0.05 * lvl(c, FacilityArea.INDOOR)
 
-    /** Multiplier on official visits: the football building always matters, the stadium on home game days. */
-    fun visitFactor(c: Career, homeGame: Boolean): Double {
-        val building = score(level(c, FacilityArea.FOOTBALL_BUILDING))
-        val stadium = score(level(c, FacilityArea.STADIUM))
-        val s = if (homeGame) (building + stadium) / 2.0 else building.toDouble()
-        return 0.85 + 0.3 * s / 100.0
-    }
+    /** Multiplier on a free agent's asking price here: 1.03 with run-down facilities, 0.97 with the best. */
+    fun askFactor(c: Career): Double = 1.03 - 0.06 * grade(c) / 100.0
 
     /** Home crowd boost 0..0.15 from the stadium, for the game-day crowd model. */
-    /** Academic center in the football building: a small lift to every player's semester grades (GPA x100). */
-    fun academicBonus(c: Career): Int = (lvl(c, FacilityArea.FOOTBALL_BUILDING) - 1) * 3
-
     fun stadiumCrowdBonus(c: Career): Double = (lvl(c, FacilityArea.STADIUM) - 1) * 0.0375
 }

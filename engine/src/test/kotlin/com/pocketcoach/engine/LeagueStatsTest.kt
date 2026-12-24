@@ -72,7 +72,7 @@ class LeagueStatsTest {
         println("Yards leader ${c.info(teams.first().teamId).club} ${teams.first().shown(TeamColumn.YARDS)}, user ${teams.first { it.teamId == c.userTeamId }.shown(TeamColumn.YARDS)}")
 
         // The division book: every mark belongs to a member club and is the best of its clubs' books.
-        val book = RecordMark.division(sec)
+        val book = RecordMark.conference(sec)
         val lines = Honors.book(c, book, RecordScope.SEASON)
         assertTrue(lines.any { it.label == TeamStat.WINS.label }, lines.joinToString { it.label })
         val st = Honors.state(c)
@@ -81,12 +81,12 @@ class LeagueStatsTest {
         divMarks.forEach { m ->
             assertEquals(sec, c.info(m.holderTeam).division)
             val best = st.records.filter { it.book in divMarks.map { x -> x.holderTeam } || c.info(it.book).division == sec }
-                .filter { it.book != book && it.book != RecordMark.FBS && it.scope == m.scope && it.stat == m.stat && it.teamStat == m.teamStat }
+                .filter { it.book != book && it.book != RecordMark.NFL && it.scope == m.scope && it.stat == m.stat && it.teamStat == m.teamStat }
                 .maxOfOrNull { it.value } ?: 0
             assertTrue(m.value >= best, "${m.stat ?: m.teamStat} ${m.value} vs club best $best")
         }
         assertEquals(sec, Honors.bookName(c, book))
-        assertTrue(Honors.divisionBooks(c).none { it == "Independent" })
+        assertTrue(Honors.conferenceBooks(c).none { it == "Independent" })
     }
 
     @Test
@@ -94,9 +94,9 @@ class LeagueStatsTest {
         val text = javaClass.getResource("/saves/v48-offseason-hc.json")!!.readText()
         val c = SaveCodec.decode(text)
         val st = Honors.state(c)
-        assertTrue(st.divBooks)
-        val club = st.records.filter { it.book != RecordMark.FBS && !RecordMark.isDivision(it.book) }
-        if (club.isNotEmpty()) assertTrue(st.records.any { RecordMark.isDivision(it.book) }, "division books seeded")
+        assertTrue(st.confBooks)
+        val club = st.records.filter { it.book != RecordMark.NFL && !RecordMark.isConference(it.book) }
+        if (club.isNotEmpty()) assertTrue(st.records.any { RecordMark.isConference(it.book) }, "division books seeded")
         // The flag is saved, so a second load doesn't change anything.
         val again = SaveCodec.decode(SaveCodec.encode(c))
         assertEquals(st.records.size, Honors.state(again).records.size)

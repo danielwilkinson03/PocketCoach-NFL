@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Computer teams keep real rosters that their signing classes and transfers join; programs rise and fall. */
+/** Computer teams keep real rosters that their signing classes and transfers join; clubs rise and fall. */
 class LeagueTest {
     private val pack = DataPackLoader.load()
 
@@ -33,7 +33,7 @@ class LeagueTest {
     fun oldSaveBuildsTheSameComputerRosters() {
         val text = javaClass.classLoader!!.getResource("saves/v12-before-roster-ageing.json")!!.readText()
         val c = SaveCodec.decode(text)
-        assertTrue(c.league.programs.isEmpty(), "no league in a version 12 save")
+        assertTrue(c.league.clubs.isEmpty(), "no league in a version 12 save")
         for (id in listOf("alabama", "memphis", "kent-state")) {
             val ts = c.ts(id)!!
             val weeks = c.schedule.count { it.involves(id) && it.week <= c.week }
@@ -48,7 +48,7 @@ class LeagueTest {
 
     /**
      * One full offseason: recruits who signed with computer clubs, and portal transfers between them, are on those
-     * rosters next season; drafted players and seniors are gone; rosters stay full.
+     * rosters next season; drafted players and veterans are gone; rosters stay full.
      */
     @Test
     fun signeesAndTransfersJoinTheirNewClubs() {
@@ -63,8 +63,8 @@ class LeagueTest {
         assertTrue(signed.size >= 150, "most of the national pool signed with computer clubs (${signed.size})")
         assertTrue(moved.size >= 20, "transfers moved between computer clubs (${moved.size})")
         assertTrue(League.topClasses(c, 10).size == 10, "national class rankings")
-        // Fifth-year seniors always graduate; fourth-year seniors come back only as fifth-years (five seasons to play five).
-        val seniors = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == Stage.VETERAN && it.fifthYear }.map { it.name }.toSet() }
+        // Fifth-year veterans always graduate; fourth-year veterans come back only as fifth-years (five seasons to play five).
+        val veterans = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == Stage.VETERAN && it.fifthYear }.map { it.name }.toSet() }
         val fourthYear = c.teams.filter { it.id != c.userTeamId }.associate { t -> t.id to League.roster(c, t.id).players.filter { it.year == Stage.VETERAN && !it.fifthYear }.map { it.name }.toSet() }
         SeasonEngine.advanceOffseason(c) // after the draft: summer conditioning
         SeasonEngine.advanceOffseason(c) // next season
@@ -76,8 +76,8 @@ class LeagueTest {
         }
         for (p in moved) assertTrue(p.name + "|" + p.position in names(p.committedTo!!), "${p.name} transferred to ${p.committedTo}")
         for (p in left) assertTrue(p.name + "|" + p.position !in names(p.fromTeam), "${p.name} left ${p.fromTeam}")
-        for ((id, srs) in seniors) assertTrue(League.roster(c, id).players.none { it.name in srs && it.year != Stage.ROOKIE }, "$id seniors graduated")
-        for ((id, srs) in fourthYear) assertTrue(League.roster(c, id).players.filter { it.name in srs && it.year != Stage.ROOKIE }.all { it.fifthYear }, "$id fourth-year seniors return as fifth-years")
+        for ((id, srs) in veterans) assertTrue(League.roster(c, id).players.none { it.name in srs && it.year != Stage.ROOKIE }, "$id veterans graduated")
+        for ((id, srs) in fourthYear) assertTrue(League.roster(c, id).players.filter { it.name in srs && it.year != Stage.ROOKIE }.all { it.fifthYear }, "$id fourth-year veterans return as fifth-years")
         for (t in c.teams.filter { it.id != c.userTeamId }) {
             val players = League.roster(c, t.id).players
             assertTrue(players.size in League.MIN_ROSTER..League.MAX_ROSTER, "${t.id} roster size ${players.size}")
@@ -87,7 +87,7 @@ class LeagueTest {
     }
 
     /**
-     * Eight seasons: the country keeps its shape (no drift to the middle, no runaway), the top 25 turns over like the
+     * Eight seasons: the league keeps its shape (no drift to the middle, no runaway), the top 10 turns over like the
      * real one, head coaches come and go, and the save stays a sensible size.
      */
     @Test
@@ -100,11 +100,11 @@ class LeagueTest {
         assertTrue(bottom.all { it in 58.0..66.0 }, "the bottom stays the bottom: $bottom")
         // The country neither inflates nor squeezes to the middle: every season's average stays near the data pack's
         // (75.6). The spread (7.0) holds too: elite teams' backups are nearly as good as their starters, so losing
-        // juniors to the NFL draft no longer sinks them for three seasons (it used to dip to about 6.0 in season 3).
+        // third-year players to the NFL draft no longer sinks them for three seasons (it used to dip to about 6.0 in season 3).
         val spread = r.seasons.indices.map { r.ratingSpread(it) }
         assertTrue(spread.all { kotlin.math.abs(it.first - spread[0].first) <= 1.0 }, "the national average holds: ${spread.map { "%.1f".format(it.first) }}")
         assertTrue(spread.all { it.second - spread[0].second in -0.7..0.7 }, "the spread holds: ${spread.map { "%.1f".format(it.second) }}")
-        assertTrue(r.top25Overlap in 11.0..18.5, "about 14 of each final top 25 repeat (real: about 14): ${r.top25Overlap}")
+        assertTrue(r.top25Overlap in 11.0..18.5, "about 14 of each final top 10 repeat (real: about 14): ${r.top25Overlap}")
         assertTrue(r.seasons.flatMap { it.classTop.take(3) }.toSet().size >= 4, "different clubs land top classes")
     }
 
@@ -112,17 +112,17 @@ class LeagueTest {
     fun coachesComeAndGoAndGoodCoachesRecruitBetter() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NO_FIRING, 3)
         League.ensure(c)
-        val before = c.league.programs.mapValues { it.value.coachName }
+        val before = c.league.clubs.mapValues { it.value.coachName }
         val news = mutableListOf<String>()
         repeat(3) { i ->
-            c.teams.forEach { it.wins = 0; it.losses = 12 - i } // every program has a rough year
+            c.teams.forEach { it.wins = 0; it.losses = 12 - i } // every club has a rough year
             news += League.carousel(c)
             c.season++
             League.ensure(c)
         }
-        val changed = before.count { (id, name) -> id != c.userTeamId && c.league.programs[id]!!.coachName != name }
+        val changed = before.count { (id, name) -> id != c.userTeamId && c.league.clubs[id]!!.coachName != name }
         assertTrue(changed >= 10, "coaches change jobs over three years ($changed)")
-        val prog = c.league.programs["kansas"]!!
+        val prog = c.league.clubs["kansas"]!!
         prog.coach = 50
         val low = League.recruitPull(c, "kansas")
         prog.coach = 85

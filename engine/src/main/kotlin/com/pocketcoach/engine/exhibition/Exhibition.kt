@@ -106,7 +106,7 @@ data class Scenario(
     val oppTimeouts: Int = 3,
     val overtime: Boolean = false,
 ) {
-    val difficultyLabel get() = when (difficulty) { 1 -> "Rookie"; 2 -> "Pro"; 3 -> "All-American"; else -> com.pocketcoach.engine.season.Award.HEISMAN.short }
+    val difficultyLabel get() = when (difficulty) { 1 -> "Rookie"; 2 -> "Pro"; 3 -> "All-Pro"; else -> com.pocketcoach.engine.season.Award.MVP.short }
 
     /** Where the ball is, in plain words. */
     val spotText: String get() = when {
@@ -191,8 +191,8 @@ object Exhibition {
         val me = pack.teams.first { it.id == cfg.userTeamId }
         val opp = pack.teams.first { it.id == cfg.opponentId }
         val userHome = cfg.venue != Venue.AWAY
-        val meTeam = TeamFactory.aiTeam(me, cfg.seed, pack.season, idBase = 600_000)
-        val oppTeam = TeamFactory.aiTeam(opp, cfg.seed, pack.season, idBase = 700_000)
+        val meTeam = TeamFactory.packTeam(me, cfg.seed, idBase = 600_000)
+        val oppTeam = TeamFactory.packTeam(opp, cfg.seed, idBase = 700_000)
         val userSide = if (userHome) TeamSide.HOME else TeamSide.AWAY
         val sc = scenario(cfg.scenarioId)
         return GameSetup(

@@ -45,8 +45,8 @@ class QaFinalDataRegressionTest {
 
     @Test
     fun awardNamesComeFromTheDataPack() {
-        assertEquals("Heisman Trophy", Award.HEISMAN.label)
-        assertEquals("Heisman", Award.HEISMAN.short)
+        assertEquals("MVP award", Award.MVP.label)
+        assertEquals("MVP", Award.MVP.short)
         assertEquals("Biletnikoff Award", Award.BILETNIKOFF.label)
         assertEquals("Paul \"Bear\" Bryant Award", Award.BRYANT.label)
         assertTrue(Award.entries.all { it.label.isNotBlank() && it.blurb.isNotBlank() })

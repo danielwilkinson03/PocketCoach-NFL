@@ -44,7 +44,7 @@ fun GeneralManagerScreen(vm: AppViewModel) {
 @Composable
 fun GeneralManagerContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) -> Unit) {
     val s = GeneralManagers.state(c)
-    val ad = s.ad
+    val ad = s.gm
     val hc = c.role == Role.HC
     var msg by remember { mutableStateOf<String?>(null) }
     var confirmOwner by remember { mutableStateOf(false) }
@@ -134,12 +134,12 @@ fun GeneralManagerContent(c: Career, onBack: () -> Unit, update: ((Career) -> Un
                 }
                 SectionLabel("Go over the GM's head")
                 PcCard(Modifier.fillMaxWidth()) {
-                    val why = GeneralManagers.presidentProblem(c)
-                    Text("Ask the university owner to replace the GM. Once per job, after the season.", style = FoType.small)
+                    val why = GeneralManagers.ownerProblem(c)
+                    Text("Ask the owner to replace the GM. Once per job, after the season.", style = FoType.small)
                     Gap(6.dp)
                     if (why != null) Text(why + ".", style = FoType.small.copy(color = Fo.Muted))
                     else if (!confirmOwner) {
-                        SmallButton("Go to the owner (${GeneralManagers.presidentChance(c)}% chance)", Modifier.fillMaxWidth()) { confirmOwner = true }
+                        SmallButton("Go to the owner (${GeneralManagers.ownerChance(c)}% chance)", Modifier.fillMaxWidth()) { confirmOwner = true }
                     } else {
                         Text("If the owner sides with the GM, your hot seat jumps 20 and the GM's trust is gone. Go ahead?", style = FoType.bodyStrong)
                         Gap(6.dp)
@@ -148,7 +148,7 @@ fun GeneralManagerContent(c: Career, onBack: () -> Unit, update: ((Career) -> Un
                             HGap()
                             SmallButton("Do it", Modifier.weight(1f)) {
                                 confirmOwner = false
-                                update { msg = GeneralManagers.goToPresident(it).first() }
+                                update { msg = GeneralManagers.goToOwner(it).first() }
                             }
                         }
                     }

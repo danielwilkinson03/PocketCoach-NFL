@@ -53,11 +53,11 @@ class BowlSeasonTest {
     @Test
     fun optOutRatesFollowRealPatterns() {
         fun ch(r: Int, playoff: Boolean = false, y: Stage = Stage.VETERAN) = BowlSeason.optOutChance(r, y, playoff, 0, false)
-        assertTrue(ch(1) > 0.7, "most first-round seniors skip a minor bowl")
+        assertTrue(ch(1) > 0.7, "most first-round veterans skip a minor bowl")
         assertTrue(ch(1) > ch(2) && ch(2) > ch(3) && ch(3) > ch(4) && ch(4) > ch(6) && ch(6) > ch(8))
         assertTrue(ch(8) < 0.05, "undrafted players almost always play")
         assertTrue(ch(1, playoff = true) < 0.06, "almost nobody opts out of the playoff")
-        assertTrue(ch(3, y = Stage.PRIME) < ch(3), "juniors only sit out if they're turning pro")
+        assertTrue(ch(3, y = Stage.PRIME) < ch(3), "third-year players only sit out if they're turning pro")
     }
 
     @Test

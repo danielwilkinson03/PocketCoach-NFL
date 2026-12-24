@@ -6,7 +6,7 @@ import com.pocketcoach.engine.model.Uniforms
 import com.pocketcoach.engine.sim.KickoffSlot
 import kotlinx.serialization.Serializable
 
-/** One game's look for the user's team, kept so recruits (and the trophy case of looks) remember it. */
+/** One game's look for the user's team, kept so fans (and the trophy case of looks) remember it. */
 @Serializable
 data class WornUniform(val season: Int, val week: Int, val set: Int, val home: Boolean)
 
@@ -20,24 +20,24 @@ class UniformState(
 data class UniformOption(val uniform: Uniform, val legal: Boolean, val reason: String = "")
 
 /**
- * Choosing uniforms before a career game. The home team picks first (NCAA rule 1-4-3); the visitors must wear jerseys
+ * Choosing uniforms before a career game. The home team picks first; the visitors must wear jerseys
  * that contrast. When you are the visitor you see the home team's choice and pick around it; when you are home the
  * visitors adapt to you.
  */
 object UniformDay {
-    /** How many recent games keep an alternate "fresh" for recruits. */
+    /** How many recent games keep an alternate "fresh" for fans. */
     private const val FRESH_GAMES = 3
 
     fun occasion(c: Career, g: ScheduledGame): Uniforms.Occasion {
         val wx = GameDay.conditions(c, g)
-        val ranked = (c.ts(g.homeId)?.rank ?: 0) in 1..25 && (c.ts(g.awayId)?.rank ?: 0) in 1..25
+        val ranked = (c.ts(g.homeId)?.rank ?: 0) in 1..10 && (c.ts(g.awayId)?.rank ?: 0) in 1..10
         val big = Atmosphere.forGame(c, g)
         return Uniforms.Occasion(
             night = wx.kickoff == KickoffSlot.NIGHT || big.primeTime,
             rivalry = g.rivalry.isNotBlank(),
-            bigGame = ranked || big.showOnCampus || big.homecoming,
+            bigGame = ranked || big.showOnSite || big.legendsDay,
             blackout = big.colorOut == "Blackout",
-            postseason = g.week >= c.divChampWeek,
+            postseason = Postseason.isPlayoffGame(g),
         )
     }
 
@@ -85,15 +85,15 @@ object UniformDay {
     }
 
     /**
-     * Recruits notice a fresh alternate worn at home: a small interest bump for prospects on your board (smaller for
-     * the rest). Wearing the same alternate every week stops being news. Returns the bump, or 0.
+     * Fans notice a fresh alternate worn at home. Wearing the same alternate every week stops being news. Returns the
+     * lift to the fans' mood, or 0.
      */
-    fun recruitBuzz(c: Career): Pair<Int, String?> {
+    fun fanBuzz(c: Career): Pair<Int, String?> {
         val last = c.uniforms.worn.lastOrNull { it.season == c.season && it.week == c.week } ?: return 0 to null
         if (!last.home || last.set < 2) return 0 to null
         val u = Uniforms.forTeam(c.userTeam).getOrNull(last.set) ?: return 0 to null
         val earlier = c.uniforms.worn.dropLast(1).takeLast(FRESH_GAMES)
         if (earlier.any { it.set == last.set && it.season == c.season }) return 0 to null
-        return 4 to "Recruits on campus loved the ${u.name} uniforms."
+        return 1 to "Fans loved the ${u.name} uniforms."
     }
 }

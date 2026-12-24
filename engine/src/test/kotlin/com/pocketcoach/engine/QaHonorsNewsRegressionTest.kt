@@ -52,7 +52,7 @@ class QaHonorsNewsRegressionTest {
         val problems = mutableListOf<String>()
         var arrowCells = 0
         var arrowMoves = 0
-        var heismanCompared = 0
+        var mvpCompared = 0
         var pickWeeks = 0
         var seniorDayChecks = 0
         var ringPerSeason = mutableListOf<Int>()
@@ -87,16 +87,16 @@ class QaHonorsNewsRegressionTest {
                                 r.arrowMoves += seg.table.count { it.last() != "–" }
                             }
                         }
-                        show.segments.firstOrNull { it.title == "Heisman watch" }?.let { seg ->
-                            if (c.phase == SeasonPhase.POSTSEASON && Honors.state(c).announced >= c.season) r.problem("Heisman watch after the award, ${c.season} week ${c.week}")
+                        show.segments.firstOrNull { it.title == "MVP watch" }?.let { seg ->
+                            if (c.phase == SeasonPhase.POSTSEASON && Honors.state(c).announced >= c.season) r.problem("MVP watch after the award, ${c.season} week ${c.week}")
                             val leader = seg.table.first()[1].substringBeforeLast(",")
-                            val awardsTop = Honors.heismanWatch(c, 5).map { it.name }
-                            r.heismanCompared++
-                            if (leader != awardsTop.firstOrNull()) r.problem("show Heisman leader $leader vs awards screen $awardsTop")
+                            val awardsTop = Honors.mvpWatch(c, 5).map { it.name }
+                            r.mvpCompared++
+                            if (leader != awardsTop.firstOrNull()) r.problem("show MVP leader $leader vs awards screen $awardsTop")
                         }
-                        show.segments.firstOrNull { it.title == "The Heisman winner" }?.let { seg ->
-                            val winner = Honors.season(c, c.season)!!.awards.first { it.award == Award.HEISMAN }.winner
-                            if (!seg.table.first()[1].startsWith(winner.name)) r.problem("show Heisman winner ${seg.table.first()} vs ${winner.name}")
+                        show.segments.firstOrNull { it.title == "The MVP winner" }?.let { seg ->
+                            val winner = Honors.season(c, c.season)!!.awards.first { it.award == Award.MVP }.winner
+                            if (!seg.table.first()[1].startsWith(winner.name)) r.problem("show MVP winner ${seg.table.first()} vs ${winner.name}")
                         }
                         for (g in News.featuredGames(c).filter { !it.played }) {
                             val m = News.matchup(c, g)
@@ -104,7 +104,7 @@ class QaHonorsNewsRegressionTest {
                         }
                     }
                     val before = Analyst.panel.map { a -> c.desk.records[a.name]?.let { it.wins to it.losses } ?: (0 to 0) }
-                    // Senior Day: start the senior and check the automatic lineup doesn't bench him again.
+                    // Veteran Day: start the veteran and check the automatic lineup doesn't bench him again.
                     var seniorDay: Int? = null
                     for (s in c.media.storylines.filter { it.active && it.choices.isNotEmpty() }) {
                         if (s.kind == StoryKind.SENIOR_DAY) { Media.choose(c, s.id, 0); seniorDay = s.playerId }
@@ -122,8 +122,8 @@ class QaHonorsNewsRegressionTest {
                             val p = c.roster.first { it.id == pid }
                             r.seniorDayChecks++
                             val starters = WeekPlanner.ordered(c, p.position).take(RosterGen.startersAt(p.position)).map { it.id }
-                            // A hurt, suspended or academically ineligible senior can't start, Senior Day or not.
-                            if (pid !in starters && p.available) r.problem("Senior Day starter benched by the automatic lineup: ${p.name}")
+                            // A hurt, suspended or academically ineligible veteran can't start, Veteran Day or not.
+                            if (pid !in starters && p.available) r.problem("Veteran Day starter benched by the automatic lineup: ${p.name}")
                         }
                         val sim = GameSim(SeasonEngine.gameSetup(c, PlayMode.QUICK_SIM, true, true))
                         sim.simToEnd()
@@ -140,8 +140,8 @@ class QaHonorsNewsRegressionTest {
                         }
                         if (seniorDay != null) {
                             val story = c.media.storylines.last { it.kind == StoryKind.SENIOR_DAY }
-                            if (story.chapters.any { "started on Senior Day" in it } && seniorDay !in Media.context(c, game, sim).starters)
-                                r.problem("Senior Day story says he started but he didn't")
+                            if (story.chapters.any { "started on Veteran Day" in it } && seniorDay !in Media.context(c, game, sim).starters)
+                                r.problem("Veteran Day story says he started but he didn't")
                         }
                     }
                     // The panel's records grow by exactly the picks that were shown.
@@ -186,7 +186,7 @@ class QaHonorsNewsRegressionTest {
         private fun checkSeasonClose(c: Career, r: Run) {
             val st = Honors.state(c)
             val season = c.season
-            // One legacy per player, and a career only ends with his senior season or when he leaves the roster.
+            // One legacy per player, and a career only ends with his veteran season or when he leaves the roster.
             st.legacies.groupBy { it.key }.filter { it.value.size > 1 }.keys.take(3).forEach { r.problem("two legacies for $it") }
             for (l in st.legacies.filter { it.done && it.finalSeason == season }) {
                 val p = NationalStats.lineup(c, l.teamId)?.players?.firstOrNull { PlayerKeys.of(l.teamId, it) == l.key }
@@ -246,10 +246,10 @@ class QaHonorsNewsRegressionTest {
     @Test
     fun previewShowMatchesTheAwardsAndTheGrading() {
         val r = run
-        val lines = r.problems.filter { "Heisman" in it || "graded" in it || "Senior Day" in it || "changed hands" in it || "club record" in it }
+        val lines = r.problems.filter { "MVP" in it || "graded" in it || "Veteran Day" in it || "changed hands" in it || "club record" in it }
         assertTrue(lines.isEmpty(), lines.joinToString("\n"))
         assertTrue(r.arrowCells > 0 && r.arrowMoves * 4 > r.arrowCells, "poll arrows moved in ${r.arrowMoves} of ${r.arrowCells} cells")
-        assertTrue(r.heismanCompared > 10 && r.pickWeeks > 10)
+        assertTrue(r.mvpCompared > 10 && r.pickWeeks > 10)
     }
 
     @Test
@@ -270,11 +270,11 @@ class QaHonorsNewsRegressionTest {
         val found = all.filter { t -> bad.any { it in t } || Regex("^1 sacks|: 1 sacks").containsMatchIn(t) }
         assertTrue(found.isEmpty(), found.take(10).joinToString("\n"))
         // The national book ignores trivial marks in categories without an official record.
-        val trivial = r.newsSeen.filter { Regex("National record: .*, [1-4] sacks? in one game").containsMatchIn(it) || Regex("National record: .*, 1?\\d tackles? in one game").containsMatchIn(it) }
+        val trivial = r.newsSeen.filter { Regex("NFL record: .*, [1-4] sacks? in one game").containsMatchIn(it) || Regex("NFL record: .*, 1?\\d tackles? in one game").containsMatchIn(it) }
         assertTrue(trivial.isEmpty(), trivial.joinToString("\n"))
-        val sackFloor = Honors.toBeat(r.career, RecordMark.FBS, RecordScope.GAME, Stat.SACKS)
+        val sackFloor = Honors.toBeat(r.career, RecordMark.NFL, RecordScope.GAME, Stat.SACKS)
         assertTrue(sackFloor >= 5, "game sacks to beat: $sackFloor")
-        assertTrue(Honors.book(r.career, RecordMark.FBS, RecordScope.CAREER).none { it.holder.isBlank() }, "floors are never shown as records")
+        assertTrue(Honors.book(r.career, RecordMark.NFL, RecordScope.CAREER).none { it.holder.isBlank() }, "floors are never shown as records")
     }
 
     // ---------- small, direct checks ----------
@@ -368,7 +368,7 @@ class QaHonorsNewsRegressionTest {
         // A star from this club who finished long before you arrived.
         Honors.state(c).legacies += com.pocketcoach.engine.season.Legacy(
             "ohio-state|Old Star|QB", com.pocketcoach.engine.model.Position.QB, s - 8, s - 5, Stage.VETERAN,
-            honors = mutableListOf("${s - 6} Heisman Trophy"), heismans = 1, allAmericaFirst = 2, allAmerica = 2, nationalAwards = 2,
+            honors = mutableListOf("${s - 6} MVP award"), mvps = 1, allProFirst = 2, allPro = 2, majorAwards = 2,
             done = true, finalSeason = s - 5,
         )
         Honors.state(c).announced = s // (no games played in this test, so skip the awards show)

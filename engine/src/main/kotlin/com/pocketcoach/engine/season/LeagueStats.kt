@@ -13,7 +13,7 @@ enum class TeamColumn(val label: String, val short: String, val perGame: Boolean
     TURNOVERS("Interception margin", "INT +/-", false, true),
 }
 
-/** One FBS team's season in the league stats table. */
+/** One team's season in the league stats table. */
 class TeamStatLine(val teamId: String, val division: String, val ts: TeamSeason, val totals: TeamTotals?) {
     val games get() = ts.wins + ts.losses
 
@@ -44,11 +44,11 @@ class TeamStatLine(val teamId: String, val division: String, val ts: TeamSeason,
 }
 
 /**
- * League-wide stats for the Stats tab of Awards & history: player leaders and the team table for all of FBS or one
+ * League-wide stats for the Stats tab of Awards & history: player leaders and the team table for the whole league or one
  * division. Read-only: built from [NationalStats.table], never changes the career.
  */
 object LeagueStats {
-    /** Divisions with FBS teams, the user's first, then A to Z. Independents are listed last. */
+    /** The divisions, the user's first, then A to Z. */
     fun divisions(c: Career): List<String> {
         val all = c.teams.map { c.info(it.id).division }.filter { it.isNotBlank() }.distinct()
         val mine = c.userTeam.division
@@ -58,7 +58,7 @@ object LeagueStats {
 
     private fun inScope(c: Career, teamId: String, division: String?) = division == null || c.info(teamId).division == division
 
-    /** The top [n] players in a category, nationally ([division] null) or in one division. */
+    /** The top [n] players in a category, in the league ([division] null) or in one division. */
     fun playerLeaders(c: Career, stat: Stat, division: String?, n: Int = 25, table: SeasonTable = NationalStats.table(c)): List<StatRow> =
         table.rows.values.filter { it[stat] > 0 && c.ts(it.teamId) != null && inScope(c, it.teamId, division) }
             .sortedWith(compareByDescending<StatRow> { it[stat] }.thenBy { it.games }.thenBy { it.name })

@@ -29,7 +29,7 @@ import com.pocketcoach.app.R
 import com.pocketcoach.engine.model.TeamTheme
 import com.pocketcoach.engine.model.ThemeColors
 
-/** "Saturday Broadcast" palette from docs/design/look-and-feel.md. */
+/** "Sunday Broadcast" palette from docs/design/look-and-feel.md. */
 object Pc {
     val Navy = Color(0xFF0B1530)
     val NavyDark = Color(0xFF050B1C)

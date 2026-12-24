@@ -102,11 +102,11 @@ private fun Stepper(label: String, onPrev: (() -> Unit)?, onNext: (() -> Unit)?)
 private fun ClubPicker(c: Career, selected: String, allowFbs: Boolean, onPick: (String) -> Unit) {
     val clubs = remember(c) { c.teams.map { it.id }.sortedBy { c.info(it).club } }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (allowFbs) MiniChip("All of FBS", selected == RecordMark.FBS, Modifier.weight(1f)) { onPick(RecordMark.FBS) }
+        if (allowFbs) MiniChip("All of FBS", selected == RecordMark.NFL, Modifier.weight(1f)) { onPick(RecordMark.NFL) }
         MiniChip("My club", selected == c.userTeamId, Modifier.weight(1f)) { onPick(c.userTeamId) }
     }
     Gap(6.dp)
-    if (selected != RecordMark.FBS) {
+    if (selected != RecordMark.NFL) {
         val i = clubs.indexOf(selected).coerceAtLeast(0)
         Stepper(c.info(selected).club,
             onPrev = { onPick(clubs[(i - 1 + clubs.size) % clubs.size]) },
@@ -125,7 +125,7 @@ private fun AwardsTab(c: Career) {
     if (seasons.isEmpty()) {
         PcCard(Modifier.fillMaxWidth()) {
             Text("Awards night is in December", style = FoType.title)
-            Text("The ${Award.HEISMAN.short}, every position award, the coaching awards, All-Americans and all-division teams are announced after the division title games. Watch the race on the Stats tab.", style = FoType.small)
+            Text("The ${Award.MVP.short}, every position award, the coaching awards, All-Pros and all-division teams are announced after the division title games. Watch the race on the Stats tab.", style = FoType.small)
         }
     } else {
         if (pick !in seasons) pick = seasons.first()
@@ -135,9 +135,9 @@ private fun AwardsTab(c: Career) {
             onNext = if (i > 0) ({ pick = seasons[i - 1] }) else null)
         Honors.season(c, pick)?.let { SeasonAwards(c, it) }
     }
-    SectionLabel("Real ${Award.HEISMAN.short} history")
+    SectionLabel("Real ${Award.MVP.short} history")
     PcCard(Modifier.fillMaxWidth(), onClick = { showHistory = !showHistory }) {
-        val list = Honors.history.heisman.sortedByDescending { it.year }
+        val list = Honors.history.mvp.sortedByDescending { it.year }
         (if (showHistory) list else list.take(5)).forEach { h -> KeyValue("${h.year} ${h.name} (${h.pos})", h.club) }
         Text(if (showHistory) "Tap to collapse" else "Tap to see all ${list.size} winners since 1935", style = FoType.small.copy(color = Fo.Muted))
     }
@@ -150,19 +150,19 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
         PcCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TeamBadge(c.info(s.champion), size = 36.dp); HGap(10.dp)
-                Column { Text("National champion", style = FoType.label); Text(c.info(s.champion).club, style = FoType.title) }
+                Column { Text("Super Bowl champion", style = FoType.label); Text(c.info(s.champion).club, style = FoType.title) }
             }
         }
     }
-    val heisman = s.awards.firstOrNull { it.award == com.pocketcoach.engine.season.Award.HEISMAN }
-    if (heisman != null) {
-        SectionLabel(Award.HEISMAN.label)
+    val mvp = s.awards.firstOrNull { it.award == com.pocketcoach.engine.season.Award.MVP }
+    if (mvp != null) {
+        SectionLabel(Award.MVP.label)
         PcCard(Modifier.fillMaxWidth(), highlight = true) {
-            HonoreeRow(c, heisman.winner)
-            if (s.heisman.isNotEmpty()) {
+            HonoreeRow(c, mvp.winner)
+            if (s.mvp.isNotEmpty()) {
                 Gap(6.dp)
                 Row { Text("Voting", style = FoType.label, modifier = Modifier.weight(1f)); Text("1st", style = FoType.label, modifier = Modifier.width(44.dp)); Text("Pts", style = FoType.label, modifier = Modifier.width(52.dp)) }
-                s.heisman.forEachIndexed { n, vote ->
+                s.mvp.forEachIndexed { n, vote ->
                     Row(Modifier.padding(vertical = 2.dp)) {
                         Text("${n + 1}. ${vote.who.name}, ${c.info(vote.who.teamId).abbr}", style = FoType.small.copy(color = if (vote.who.teamId == c.userTeamId) Fo.Gold else Fo.Text2),
                             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -174,7 +174,7 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
         }
     }
     SectionLabel("National awards")
-    s.awards.filter { it.award != com.pocketcoach.engine.season.Award.HEISMAN }.forEach { a ->
+    s.awards.filter { it.award != com.pocketcoach.engine.season.Award.MVP }.forEach { a ->
         PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), highlight = a.winner.you || a.winner.teamId == c.userTeamId) {
             Text(a.award.label, style = FoType.bodyStrong)
             Text(a.award.blurb, style = FoType.small.copy(color = Fo.Muted))
@@ -183,12 +183,12 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
         }
     }
     var team by rememberSaveable { mutableIntStateOf(1) }
-    SectionLabel("All-America")
+    SectionLabel("All-Pro")
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (1..3).forEach { n -> MiniChip("${Honors.ordinal(n)} team", team == n, Modifier.weight(1f)) { team = n } }
     }
     PcCard(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        s.allAmerica.filter { it.team == team }.forEach { spot -> HonoreeRow(c, spot.who, lead = spot.slot, showLine = false) }
+        s.allPro.filter { it.team == team }.forEach { spot -> HonoreeRow(c, spot.who, lead = spot.slot, showLine = false) }
     }
     var div by rememberSaveable { mutableStateOf(c.userTeam.division) }
     SectionLabel("All-division")
@@ -200,7 +200,7 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
         PcCard(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             ch.offensivePlayer?.let { Text("Offensive Player of the Year", style = FoType.label); HonoreeRow(c, it) }
             ch.defensivePlayer?.let { Text("Defensive Player of the Year", style = FoType.label); HonoreeRow(c, it) }
-            ch.freshman?.let { Text("Freshman of the Year", style = FoType.label); HonoreeRow(c, it) }
+            ch.rookie?.let { Text("Rookie of the Year", style = FoType.label); HonoreeRow(c, it) }
             ch.coach?.let { Text("Coach of the Year", style = FoType.label); HonoreeRow(c, it) }
             if (ch.team.isNotEmpty()) {
                 Text("First team", style = FoType.label, modifier = Modifier.padding(top = 8.dp))
@@ -242,15 +242,15 @@ private fun PlayerLeadersView(vm: AppViewModel, c: Career, div: String?) {
     // Building every team's stats takes a moment the first time, so it runs off the main thread.
     val data by produceState<Pair<List<Honoree>, List<StatRow>>?>(null, vm.version, stat, div) {
         value = withContext(Dispatchers.Default) {
-            (if (div == null) Honors.heismanWatch(c, 5) else emptyList()) to LeagueStats.playerLeaders(c, stat, div, 25)
+            (if (div == null) Honors.mvpWatch(c, 5) else emptyList()) to LeagueStats.playerLeaders(c, stat, div, 25)
         }
     }
     if (div == null) {
-        SectionLabel("${Award.HEISMAN.short} watch")
+        SectionLabel("${Award.MVP.short} watch")
         PcCard(Modifier.fillMaxWidth()) {
             val watch = data?.first
             when {
-                watch == null -> Text("Adding up every box score in the country…", style = FoType.small)
+                watch == null -> Text("Adding up every box score in the league…", style = FoType.small)
                 watch.isEmpty() -> Text("The race starts with week 1.", style = FoType.small)
                 else -> watch.forEachIndexed { i, h -> HonoreeRow(c, h, lead = "${i + 1}.") }
             }
@@ -328,8 +328,8 @@ private enum class BookLevel(val label: String) { LEAGUE("League"), DIVISION("Di
 private fun RecordsTab(c: Career) {
     var level by rememberSaveable { mutableStateOf(BookLevel.CLUB) }
     var club by rememberSaveable { mutableStateOf(c.userTeamId) }
-    val divBooks = remember(c, c.season) { Honors.divisionBooks(c) }
-    var div by rememberSaveable { mutableStateOf(divBooks.firstOrNull() ?: "") }
+    val confBooks = remember(c, c.season) { Honors.conferenceBooks(c) }
+    var div by rememberSaveable { mutableStateOf(confBooks.firstOrNull() ?: "") }
     var scope by rememberSaveable { mutableStateOf(RecordScope.SEASON) }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         BookLevel.entries.forEach { l -> MiniChip(l.label, l == level, Modifier.weight(1f)) { level = l } }
@@ -337,18 +337,18 @@ private fun RecordsTab(c: Career) {
     Gap(6.dp)
     when (level) {
         BookLevel.CLUB -> ClubPicker(c, club, allowFbs = false) { club = it }
-        BookLevel.DIVISION -> if (divBooks.isNotEmpty()) {
-            if (div !in divBooks) div = divBooks.first()
-            val i = divBooks.indexOf(div)
+        BookLevel.DIVISION -> if (confBooks.isNotEmpty()) {
+            if (div !in confBooks) div = confBooks.first()
+            val i = confBooks.indexOf(div)
             Stepper(div,
-                onPrev = { div = divBooks[(i - 1 + divBooks.size) % divBooks.size] },
-                onNext = { div = divBooks[(i + 1) % divBooks.size] })
+                onPrev = { div = confBooks[(i - 1 + confBooks.size) % confBooks.size] },
+                onNext = { div = confBooks[(i + 1) % confBooks.size] })
         }
         BookLevel.LEAGUE -> Text("All of FBS", style = FoType.title)
     }
     val book = when (level) {
-        BookLevel.LEAGUE -> RecordMark.FBS
-        BookLevel.DIVISION -> RecordMark.division(div)
+        BookLevel.LEAGUE -> RecordMark.NFL
+        BookLevel.DIVISION -> RecordMark.conference(div)
         BookLevel.CLUB -> club
     }
     Gap(8.dp)
@@ -378,8 +378,8 @@ private fun RecordsTab(c: Career) {
     Text(
         when (level) {
             BookLevel.LEAGUE -> "Official NCAA FBS records stand until someone in your career beats them."
-            BookLevel.DIVISION -> "Division books start with your career in $since. Marks count for the division a club was in that season, and any real national record held by a player from a member club is shown."
-            BookLevel.CLUB -> "Club books start with your career in $since and include any real national record held by a player from this club."
+            BookLevel.DIVISION -> "Division books start with your career in $since. Marks count for the division a club was in that season, and any real NFL record held by a player from a member club is shown."
+            BookLevel.CLUB -> "Club books start with your career in $since and include any real NFL record held by a player from this club."
         },
         style = FoType.small.copy(color = Fo.Muted),
     )
@@ -396,7 +396,7 @@ private fun RingTab(c: Career) {
     if (ring.isEmpty()) {
         PcCard(Modifier.fillMaxWidth()) {
             Text("No one in the Ring of Honor yet", style = FoType.bodyStrong)
-            Text("Clubs honor ${Award.HEISMAN.short} winners, two-time first-team All-Americans, national award winners and career record holders when their careers end, and head coaches after a title or a long winning run.", style = FoType.small)
+            Text("Clubs honor ${Award.MVP.short} winners, two-time first-team All-Pros, major award winners and career record holders when their careers end, and head coaches after a title or a long winning run.", style = FoType.small)
         }
     }
     ring.forEach { e ->
@@ -422,14 +422,14 @@ private fun HallTab(c: Career) {
         KeyValue("Seasons as head coach", "${r.seasons} / 10")
         KeyValue("Games as head coach", "${r.games} / 100")
         KeyValue("Winning percentage", if (r.games == 0) "-" else ".%03d".format((r.pct * 1000).toInt()).replace(".1000", "1.000"))
-        KeyValue("National titles", "${r.titles}")
+        KeyValue("Super Bowls", "${r.titles}")
         Text(if (r.meets) "You meet the Hall of Fame standard." else "Keep building your case.", style = FoType.bodyStrong.copy(color = if (r.meets) Fo.Gold else Fo.Text2))
     }
-    SectionLabel("College Football Hall of Fame")
+    SectionLabel("Pro Football Hall of Fame")
     if (st.hall.isEmpty()) {
         PcCard(Modifier.fillMaxWidth()) {
             Text("No classes yet", style = FoType.bodyStrong)
-            Text("Like the real Hall, only first-team All-Americans can be chosen, ${st.hallWait} seasons after their college careers end. Up to six players make each class.", style = FoType.small)
+            Text("Like the real Hall, only first-team All-Pros can be chosen, ${st.hallWait} seasons after their college careers end. Up to six players make each class.", style = FoType.small)
         }
     }
     st.hall.groupBy { it.classOf }.toSortedMap(compareByDescending { it }).forEach { (year, entries) ->

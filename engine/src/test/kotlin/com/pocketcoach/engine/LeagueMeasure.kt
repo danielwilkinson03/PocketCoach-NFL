@@ -14,27 +14,27 @@ import com.pocketcoach.engine.sim.GameSim
 import com.pocketcoach.engine.sim.PlayMode
 
 /**
- * Runs a long career with the user at a small club and records how the rest of the country changes, to check
- * that computer programs rise and fall like real ones (see [LeagueTest]). Prints a summary when [verbose].
+ * Runs a long career with the user at a small club and records how the rest of the league changes, to check
+ * that computer clubs rise and fall like real ones (see [LeagueTest]). Prints a summary when [verbose].
  */
 object LeagueMeasure {
-    class Season(val year: Int, val top25: List<String>, val champion: String?, val rating: Map<String, Int>, val prestige: Map<String, Int>, val classTop: List<String>,
+    class Season(val year: Int, val ranked: List<String>, val champion: String?, val rating: Map<String, Int>, val prestige: Map<String, Int>, val classTop: List<String>,
         /** Players drafted from each club in the NFL draft after this season. */
         val draftPicks: Map<String, Int> = emptyMap())
 
     class Result(val seasons: List<Season>, val brand: Map<String, Int>) {
-        /** Average number of last season's final top 25 who are in this season's final top 25. */
-        val top25Overlap get() = seasons.zipWithNext { a, b -> a.top25.count { it in b.top25 } }.average()
+        /** Average number of last season's final top 10 who are in this season's final top 10. */
+        val top25Overlap get() = seasons.zipWithNext { a, b -> a.ranked.count { it in b.ranked } }.average()
         val champions get() = seasons.mapNotNull { it.champion }
-        val topTenTeams get() = seasons.flatMap { it.top25.take(10) }.toSet().size
-        fun finishes(id: String) = seasons.map { s -> s.top25.indexOf(id).let { if (it < 0) 30 else it + 1 } }
+        val topTenTeams get() = seasons.flatMap { it.ranked.take(10) }.toSet().size
+        fun finishes(id: String) = seasons.map { s -> s.ranked.indexOf(id).let { if (it < 0) 30 else it + 1 } }
         fun ratingSpread(i: Int): Pair<Double, Double> {
             val r = seasons[i].rating.values.map { it.toDouble() }
             val m = r.average()
             return m to kotlin.math.sqrt(r.sumOf { (it - m) * (it - m) } / r.size)
         }
         fun summary(): String = buildString {
-            appendLine("seasons=${seasons.size} top25 YoY overlap=${"%.1f".format(top25Overlap)} distinct champions=${champions.toSet().size} titles=${champions.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)}")
+            appendLine("seasons=${seasons.size} ranked YoY overlap=${"%.1f".format(top25Overlap)} distinct champions=${champions.toSet().size} titles=${champions.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6)}")
             appendLine("distinct top-10 teams=$topTenTeams")
             appendLine("rating mean/sd first=${ratingSpread(0)} last=${ratingSpread(seasons.size - 1)}  top5 last=${seasons.last().rating.entries.sortedByDescending { it.value }.take(8)}")
             val blue = brand.entries.sortedByDescending { it.value }.take(12).map { it.key }

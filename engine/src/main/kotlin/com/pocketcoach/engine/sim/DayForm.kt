@@ -3,7 +3,7 @@ package com.pocketcoach.engine.sim
 import kotlin.random.Random
 
 /**
- * Game-day form: every team plays a little above or below its ratings on a given Saturday (travel, a sick
+ * Game-day form: every team plays a little above or below its ratings on a given Sunday (travel, a sick
  * quarterback, a sloppy week of practice, a hot hand). Rolled once per game from the game's seed, before kickoff,
  * and the same for the whole game: it never looks at the score, so it cannot stage a comeback or a collapse.
  *

@@ -61,7 +61,7 @@ fun ScrapbookScreen(vm: AppViewModel, back: Screen) {
                     cover.clubs.forEach { TeamBadge(c.info(it), size = 30.dp) }
                 }
                 Gap(6.dp)
-                KeyValue("National titles", "${cover.nationalTitles}")
+                KeyValue("Super Bowls", "${cover.superBowls}")
                 KeyValue("Division titles", "${cover.divTitles}")
                 KeyValue("Playoff trips", "${cover.playoffs}")
                 KeyValue("Bowl record", "${cover.bowlWins}-${cover.bowlLosses}")

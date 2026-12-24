@@ -23,7 +23,7 @@ enum class RotationPlan(val label: String, val blurb: String, val subAt: Int) {
  * In-game energy and substitution rules (one game only; the weekly energy from practice is separate and stays on
  * the player). Players tire on every snap they play, more at tiring positions, on long plays, in the heat and
  * without the stamina rating; they get their wind back on the sideline, a little between snaps, at timeouts,
- * quarter breaks and halftime. Nobody can substitute while the offense goes hurry-up (NCAA: the defense only gets
+ * quarter breaks and halftime. Nobody can substitute while the offense goes hurry-up (the defense only gets
  * to sub when the offense does, and an up-tempo offense doesn't), so tempo wears out a defense that can't rotate.
  */
 object Rotation {

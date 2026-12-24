@@ -68,7 +68,7 @@ object WeekPlanner {
         val mentoring = Mentoring.weeklyFactors(c)
         c.roster = c.roster.map { p ->
             if (p.injured) return@map p
-            val days = (c.prep.practice[p.position.group] ?: emptyList()).let { if (Discipline.skipsThursday(c, p)) it.take(3) else it }
+            val days = (c.prep.practice[p.position.group] ?: emptyList())
             val rested = p.id in c.prep.rested
             var hurtNow: Player? = null
             val practice = Development.practiceFactor(days, Development.focusCovers(c.prep.focus, p.position.group), rested)
@@ -89,9 +89,9 @@ object WeekPlanner {
         }
     }
 
-    /** Players who are out (injured, suspended or ineligible) drop below the healthy ones (a questionable starter keeps his spot: he may play). */
+    /** Players who are out (injured or suspended) drop below the healthy ones (a questionable starter keeps his spot: he may play). */
     fun bestLineupIfStarterHurt(c: Career) {
-        fun out(id: Int) = c.roster.firstOrNull { it.id == id }?.let { it.injuryStatus == InjuryStatus.OUT || it.suspended || it.academicHold } == true
+        fun out(id: Int) = c.roster.firstOrNull { it.id == id }?.let { it.injuryStatus == InjuryStatus.OUT || it.suspended || it.reserve } == true
         for ((pos, ids) in c.depth) {
             val first = ids.firstOrNull() ?: continue
             if (out(first)) {
@@ -118,7 +118,7 @@ object WeekPlanner {
     fun scoutingReport(c: Career): List<ScoutLine> {
         val game = c.userGameThisWeek() ?: return emptyList()
         val oppId = game.opponentOf(c.userTeamId)
-        val seed = TeamFactory.teamSeed(c.worldSeed, if (oppId == "fcs") "fcs" else oppId, c.season)
+        val seed = TeamFactory.teamSeed(c.worldSeed, oppId, c.season)
         val lines = mutableListOf<ScoutLine>()
         if (c.role != Role.DC) {
             for (t in TeamFactory.defTendencies(seed)) {
@@ -174,7 +174,7 @@ object WeekPlanner {
     }
 
     fun staffGamePlan(c: Career) {
-        val picks = scoutingReport(c).map { it.point }.distinct().take(BowlSeason.maxPlanPoints(c))
+        val picks = scoutingReport(c).map { it.point }.distinct().take(MAX_PLAN_POINTS)
         c.prep.gamePlan = picks.ifEmpty { planOptions(c.role).take(2) }.toMutableSet()
         c.prep.planSet = true
     }
@@ -344,7 +344,7 @@ object WeekPlanner {
         val rng = Random(c.worldSeed + c.season * 7L + c.week * 3L)
         // Who suited up: healthy players and the questionable ones cleared to play.
         val playedHurt = c.roster.filter { Injuries.canPlayHurt(it) && Injuries.playsThisWeek(c, it) }.map { it.id }.toSet()
-        val starterIds = Position.entries.flatMap { pos -> ordered(c, pos).filter { (!it.injured || it.id in playedHurt) && !it.suspended && !it.academicHold }.take(RosterGen.startersAt(pos)) }.map { it.id }.toSet()
+        val starterIds = Position.entries.flatMap { pos -> ordered(c, pos).filter { (!it.injured || it.id in playedHurt) && !it.suspended && !it.reserve }.take(RosterGen.startersAt(pos)) }.map { it.id }.toSet()
         // Games with in-game injuries: the injuries are the ones that happened on the field.
         val fieldInjuries = sim.setup.injuries
         val injuries = mutableListOf<String>()
@@ -408,9 +408,9 @@ object WeekPlanner {
         c.event = null
         if (rng.nextDouble() > 0.45) return
         val upset = c.roster.filter { it.morale == Morale.UPSET }.maxByOrNull { it.overall }
-        // A captain calls the meeting when there is one; otherwise a senior.
+        // A captain calls the meeting when there is one; otherwise a veteran.
         val captain = Captains.captains(c).randomOrNull(rng)
-        val senior = captain ?: c.roster.filter { it.year == com.pocketcoach.engine.model.Stage.VETERAN }.randomOrNull(rng)
+        val veteran = captain ?: c.roster.filter { it.year == com.pocketcoach.engine.model.Stage.VETERAN }.randomOrNull(rng)
         val wr = c.roster.filter { it.position == Position.WR }.sortedByDescending { it.overall }
         val options = mutableListOf<ChemistryEvent>()
         if (upset != null) options += ChemistryEvent(
@@ -423,14 +423,14 @@ object WeekPlanner {
             ),
             upset.id,
         )
-        if (senior != null) options += ChemistryEvent(
-            "${senior.name} calls a players-only meeting",
-            if (captain != null) "Your captain (${senior.position.label}) wants to rally the team." else "The senior ${senior.position.label} wants to rally the team.",
+        if (veteran != null) options += ChemistryEvent(
+            "${veteran.name} calls a players-only meeting",
+            if (captain != null) "Your captain (${veteran.position.label}) wants to rally the team." else "The veteran ${veteran.position.label} wants to rally the team.",
             listOf(
                 ChemistryChoice("Back him publicly", "Team chemistry rises.", 4, 1),
                 ChemistryChoice("Stay out of it", "Small boost if it goes well.", 2, 0),
             ),
-            senior.id,
+            veteran.id,
         )
         if (wr.size >= 2) options += ChemistryEvent(
             "Receivers arguing over targets",
@@ -460,10 +460,9 @@ object WeekPlanner {
                 )
             }.toMutableList()
         }
-        c.news.add(0, "${if (e.bowlTrip) "Bowl trip" else "Locker room"}: ${e.title}. You chose: ${choice.label}.")
+        c.news.add(0, "Locker room: ${e.title}. You chose: ${choice.label}.")
         c.event = null
         c.prep.lockerSet = true
-        BowlSeason.afterEvent(c, e, choice)
     }
 
     fun chemistryLabel(v: Int) = when {

@@ -22,7 +22,7 @@ class Pledge(
     val text: String,
     val winHotSeat: Int = 0,
     val winReputation: Int = 0,
-    val winRecruiting: Int = 0,
+    val winPull: Int = 0,
     val loseHotSeat: Int = 0,
     val loseReputation: Int = 0,
     val loseChemistry: Int = 0,
@@ -37,10 +37,8 @@ class PressAnswer(
     val chemistry: Int = 0,
     val hotSeat: Int = 0,
     val reputation: Int = 0,
-    /** Interest change for every recruit on your board. */
-    val recruiting: Int = 0,
-    /** Extra interest for recruits who want early playing time. */
-    val playingTimeRecruits: Int = 0,
+    /** How free agents around the league see your club: a little cheaper to sign (or dearer) this coming spring. */
+    val pull: Int = 0,
     val playerId: Int? = null,
     val playerMorale: Int = 0,
     val otherPlayerId: Int? = null,
@@ -63,14 +61,14 @@ class PressConference(val title: String, val questions: List<PressQuestion>) {
 @Serializable
 enum class StoryKind(private val text: String) {
     BREAKOUT("Breakout watch"),
-    HEISMAN(""),
+    MVP(""),
     COMEBACK("The road back"),
-    HOMECOMING("Homecoming"),
-    TRANSFER_RUMOR("Transfer rumors"),
-    SENIOR_DAY("Senior Day"),
+    REVENGE("Facing his old team"),
+    TRADE_RUMOR("Trade rumors"),
+    LAST_RIDE("Last ride"),
     ;
 
-    val label: String get() = if (this == HEISMAN) "${Award.HEISMAN.short} watch" else text
+    val label: String get() = if (this == MVP) "${Award.MVP.short} watch" else text
 }
 
 @Serializable
@@ -91,9 +89,9 @@ class Storyline(
     var active: Boolean = true,
     /** A one-tap decision waiting for you (empty when none). */
     var choices: List<StoryChoice> = emptyList(),
-    /** Kind-specific detail: home state for a homecoming, opponent id, etc. */
+    /** Kind-specific detail: the old team's id, etc. */
     val detail: String = "",
-    /** Season yards for a Heisman run. */
+    /** Season yards for a MVP run. */
     var yards: Int = 0,
     var touchdowns: Int = 0,
 ) {
@@ -112,11 +110,13 @@ class MediaState(
     var nextStoryId: Int = 1,
     /** Players promised a starting job this season ("Give him a bigger role"): kept atop the depth chart each week. */
     val pinned: MutableList<Int> = mutableListOf(),
+    /** -60..60: how free agents around the league feel about playing for you, from what you say and how your stars do. */
+    var pull: Int = 0,
 )
 
 /**
  * Short press conferences after every game (and at preseason media days) whose answers move team chemistry,
- * player morale, recruiting, reputation and the hot seat; and player storylines that run across weeks.
+ * player morale, free agents' interest, reputation and the hot seat; and player storylines that run across weeks.
  * Both are kept quick: at most two one-tap questions, at most three live storylines.
  */
 object Media {
@@ -124,8 +124,8 @@ object Media {
 
     private const val BEAT = "Local beat writer"
     private const val NATIONAL = "National reporter"
-    private const val RECRUITING = "Recruiting insider"
-    private const val STUDENT = "Student paper"
+    private const val INSIDER = "League insider"
+    private const val RADIO = "Local radio host"
 
     // ---------- press conferences ----------
 
@@ -136,22 +136,23 @@ object Media {
         m.pledge = null
         m.firedUpGame = -1
         m.pinned.clear()
+        m.pull = 0
         m.storylines.removeAll { !it.active || it.season < c.season }
         val rank = c.userSeason.rank
-        val expected = rank in 1..25
+        val expected = rank in 1..10
         val q = PressQuestion(
             NATIONAL,
-            if (expected) "You're ranked No. $rank in the preseason. Is it title or bust this year?"
-            else "Nobody has you in the preseason Top 25. What should fans expect?",
+            if (expected) "You're No. $rank in the preseason power rankings. Is it Super Bowl or bust this year?"
+            else "Nobody has you in the preseason top 10. What should fans expect?",
             listOf(
                 PressAnswer(
-                    "We're playing for a championship", "Recruits love it, but the boosters will hold you to it (hot seat up).",
-                    recruiting = 25, reputation = 2, hotSeat = 6, chemistry = 2,
+                    "We're playing for a championship", "Free agents love it, but the owner will hold you to it (hot seat up).",
+                    pull = 25, reputation = 2, hotSeat = 6, chemistry = 2,
                     quote = "We're playing for a championship. Anything less isn't our standard.",
                 ),
                 PressAnswer(
-                    "We're building something", "Takes pressure off you. Some recruits cool a little.",
-                    hotSeat = -5, recruiting = -5,
+                    "We're building something", "Takes pressure off you. Free agents cool a little.",
+                    hotSeat = -5, pull = -5,
                     quote = "We're building something here, brick by brick.",
                 ),
                 PressAnswer(
@@ -161,7 +162,7 @@ object Media {
                 ),
             ),
         )
-        m.press = PressConference("${c.season} media days", listOf(q))
+        m.press = PressConference("${c.season} training camp opener", listOf(q))
     }
 
     /** Context of a finished game, captured before the week moves on. */
@@ -196,10 +197,12 @@ object Media {
         m.press = null
         m.firedUpGame = -1
         m.pledge?.let { p ->
-            if (ctx.won) {
+            if (ctx.us == ctx.them) {
+                c.news.add(0, "\"${p.text}\" A tie settles nothing.")
+            } else if (ctx.won) {
                 c.hotSeat = (c.hotSeat + p.winHotSeat).coerceIn(0, 100)
                 Reputation.nudge(c, p.winReputation)
-                boostRecruits(c, p.winRecruiting, 0)
+                addPull(c, p.winPull)
                 c.news.add(0, "Promise kept: \"${p.text}\" ${c.userTeam.club} delivered.")
             } else {
                 c.hotSeat = (c.hotSeat + p.loseHotSeat).coerceIn(0, 100)
@@ -221,8 +224,8 @@ object Media {
         // Rivalry week starts at this podium: the rivalry question always comes up.
         val rivalryNext = c.userGameThisWeek()?.let { it.rivalry.isNotBlank() && it.label.isEmpty() } == true
         if (rivalryNext) nextGameQuestion(c)?.let { questions += it }
-        else listOfNotNull(playerQuestion(c, ctx), nextGameQuestion(c), hotSeatQuestion(c), recruitingQuestion(c)).shuffled(rng).firstOrNull()?.let { questions += it }
-        c.media.press = PressConference("After ${if (ctx.won) "beating" else "losing to"} $opp, ${ctx.us}-${ctx.them}", questions)
+        else listOfNotNull(playerQuestion(c, ctx), nextGameQuestion(c), hotSeatQuestion(c), tradeQuestion(c)).shuffled(rng).firstOrNull()?.let { questions += it }
+        c.media.press = PressConference("After ${if (ctx.won) "beating" else if (ctx.us == ctx.them) "tying" else "losing to"} $opp, ${ctx.us}-${ctx.them}", questions)
     }
 
     private fun resultQuestion(c: Career, ctx: GameContext, opp: String): PressQuestion {
@@ -230,16 +233,16 @@ object Media {
         val star = topPerformer(c, ctx)
         val guarantee = Pledge(
             "We will win next week. I guarantee it.",
-            winHotSeat = -4, winReputation = 3, winRecruiting = 15,
+            winHotSeat = -4, winReputation = 3, winPull = 15,
             loseHotSeat = 8, loseReputation = -3, loseChemistry = -4,
         )
         return when {
-            ctx.won && (ctx.oppRank in 1..25 || ctx.rivalry.isNotBlank()) -> PressQuestion(
-                NATIONAL, "Where does beating $opp rank for this program?",
+            ctx.won && (ctx.oppRank in 1..10 || ctx.rivalry.isNotBlank()) -> PressQuestion(
+                NATIONAL, "Where does beating $opp rank for this club?",
                 listOf(
-                    PressAnswer("We expect to win games like this", "Recruits notice. Reputation up.", reputation = 2, recruiting = 15, quote = "We expect to win games like this."),
+                    PressAnswer("We expect to win games like this", "Free agents notice. Reputation up.", reputation = 2, pull = 15, quote = "We expect to win games like this."),
                     PressAnswer("All credit to the players", "Locker room loves it.", chemistry = 4, playerId = star?.id, playerMorale = 1, quote = "That one belongs to the players."),
-                    PressAnswer("Huge win for our recruiting", "Big recruiting bump; players feel a bit used.", recruiting = 30, chemistry = -2, quote = "Every recruit in America just watched that."),
+                    PressAnswer("Who wouldn't want to play here?", "Free agents love it; your players feel a bit used.", pull = 25, chemistry = -2, quote = "Every player in the league just watched that. Who wouldn't want to play here?"),
                 ),
             )
             ctx.won -> PressQuestion(
@@ -248,6 +251,14 @@ object Media {
                     PressAnswer("Not good enough. We'll fix it", "Fans love the standard; players feel the heat.", chemistry = -2, hotSeat = -2, reputation = 1, quote = "Not good enough. We left a lot out there."),
                     PressAnswer("A win is a win", "Nothing changes.", chemistry = 1, quote = "A win is a win. We'll take it."),
                     PressAnswer("I'm proud of these guys", "Team chemistry up.", chemistry = 3, quote = "I'm proud of these guys."),
+                ),
+            )
+            margin == 0 -> PressQuestion(
+                BEAT, "A tie with $opp. How does that feel in there?",
+                listOf(
+                    PressAnswer("Like a loss. We had chances", "Fans love the standard; players feel the heat.", chemistry = -1, hotSeat = -1, quote = "It feels like a loss. We had our chances."),
+                    PressAnswer("We'll take the half game", "Nothing changes.", quote = "It might matter in January. We'll take the half game."),
+                    PressAnswer("Nobody quit out there", "Team chemistry up.", chemistry = 3, quote = "Seventy minutes and nobody quit. I'm proud of that."),
                 ),
             )
             margin >= -8 -> PressQuestion(
@@ -261,7 +272,7 @@ object Media {
             else -> PressQuestion(
                 NATIONAL, "You lost by ${-margin}. Is this team broken?",
                 listOf(
-                    PressAnswer("I take full responsibility", "Players appreciate it; boosters don't.", chemistry = 3, hotSeat = 4, quote = "I take full responsibility for that."),
+                    PressAnswer("I take full responsibility", "Players appreciate it; the owner doesn't.", chemistry = 3, hotSeat = 4, quote = "I take full responsibility for that."),
                     PressAnswer("Every job is open this week", "Shows urgency (hot seat down), shakes the locker room.", chemistry = -5, hotSeat = -3, quote = "Every job is open. Starting today."),
                     PressAnswer("We'll win next week. Guaranteed", "Win next week: big boost. Lose: hot seat jumps.", chemistry = 1, pledge = guarantee, quote = guarantee.text),
                 ),
@@ -297,9 +308,9 @@ object Media {
         val star = topPerformer(c, ctx) ?: return null
         val line = ctx.stats[star.id]!!
         return PressQuestion(
-            STUDENT, "Talk about ${star.name}'s day (${statText(line)}).",
+            RADIO, "Talk about ${star.name}'s day (${statText(line)}).",
             listOf(
-                PressAnswer("He's the best in the country", "${star.shortName} loves it, recruits notice; a few teammates roll their eyes.", playerId = star.id, playerMorale = 1, recruiting = 10, chemistry = -1, quote = "${star.lastName} is the best in the country. I'll say it."),
+                PressAnswer("He's the best in the league", "${star.shortName} loves it, free agents notice; a few teammates roll their eyes.", playerId = star.id, playerMorale = 1, pull = 10, chemistry = -1, quote = "${star.lastName} is the best in the league. I'll say it."),
                 PressAnswer("It's a team effort", "Team chemistry up.", chemistry = 2, quote = "Nobody does it alone. Credit the guys up front."),
             ),
         )
@@ -313,7 +324,7 @@ object Media {
         val opp = c.info(oppId).club
         val boast = Pledge(
             "We're going to beat $opp.",
-            winHotSeat = -5, winReputation = 4, winRecruiting = 20,
+            winHotSeat = -5, winReputation = 4, winPull = 20,
             loseHotSeat = 6, loseReputation = -2, loseChemistry = -2,
         )
         if (next.rivalry.isNotBlank()) return rivalryQuestion(c, next, oppId, boast)
@@ -322,7 +333,7 @@ object Media {
             listOf(
                 PressAnswer("It's just another game", "Nothing changes.", quote = "It's the next game on the schedule."),
                 PressAnswer("We're going to beat them", "Your team is fired up, but so are they. Win: big boost. Lose: it hurts.", chemistry = 3, pledge = boast, firesUpOpponent = true, quote = boast.text),
-                PressAnswer("Huge respect for them", "Classy. Small reputation boost.", reputation = 1, quote = "Huge respect for $opp and their program."),
+                PressAnswer("Huge respect for them", "Classy. Small reputation boost.", reputation = 1, quote = "Huge respect for $opp and their club."),
             ),
         )
     }
@@ -336,15 +347,15 @@ object Media {
             s != null && s.trophy.isNotEmpty() && s.holder == oppId -> "It's ${next.rivalry} week, and the ${s.trophy} is in $opp's trophy case. What's the message?"
             s != null && s.streak >= 2 && s.streakTeam == oppId -> "$opp has won ${s.streak} straight in the ${next.rivalry}. How do you end that?"
             s != null && s.streak >= 2 && s.streakTeam == us -> "You've won ${s.streak} straight against $opp. Do they still count as a rival?"
-            else -> "${next.rivalry} week is here. What does $opp mean to this program?"
+            else -> "${next.rivalry} week is here. What does $opp mean to this club?"
         }
         val dig = if (s != null && s.streak >= 2 && s.streakTeam == us) "It's only a rivalry if they win once in a while" else "We're going to beat them"
         return PressQuestion(
             NATIONAL, text,
             listOf(
                 PressAnswer(dig, "Your team is fired up, but so are they. Win: big boost. Lose: it hurts.", chemistry = 3, pledge = boast, firesUpOpponent = true, quote = if (dig == "We're going to beat them") boast.text else "$dig."),
-                PressAnswer("This one is for our fans", "Fans and recruits love it. Small hot seat and recruiting boost.", hotSeat = -1, recruiting = 10, quote = "This game belongs to our fans. We know what it means to them."),
-                PressAnswer("Huge respect for them", "Classy. Small reputation boost.", reputation = 1, quote = "Huge respect for $opp and their program."),
+                PressAnswer("This one is for our fans", "Fans love it, and free agents notice. Small hot seat boost.", hotSeat = -1, pull = 10, quote = "This game belongs to our fans. We know what it means to them."),
+                PressAnswer("Huge respect for them", "Classy. Small reputation boost.", reputation = 1, quote = "Huge respect for $opp and their club."),
                 PressAnswer("It's just another game", "Nothing changes.", quote = "It's the next game on the schedule."),
             ),
         )
@@ -363,16 +374,15 @@ object Media {
         )
     }
 
-    private fun recruitingQuestion(c: Career): PressQuestion? {
-        val st = c.recruiting ?: return null
-        val targets = st.prospects.count { it.id in st.board && !it.signed && it.committedTo != c.userTeamId && it.stars >= 4 }
-        if (targets == 0) return null
+    /** The last weeks before the trade deadline. */
+    private fun tradeQuestion(c: Career): PressQuestion? {
+        if (c.phase != SeasonPhase.REGULAR || c.week !in FrontOffice.TRADE_DEADLINE - 2..FrontOffice.TRADE_DEADLINE) return null
         return PressQuestion(
-            RECRUITING, "Top recruits were in the stands this weekend. Any message for them?",
+            INSIDER, "The trade deadline is close. Are you buying or selling?",
             listOf(
-                PressAnswer("Come build something special", "Every recruit on your board warms up.", recruiting = 15, quote = "If you want to build something special, come see us."),
-                PressAnswer("You'll play early here", "Big boost with recruits who want playing time; your starters bristle.", playingTimeRecruits = 45, chemistry = -2, quote = "Nobody is promised a job here. The best players play, day one."),
-                PressAnswer("We don't talk about recruits", "By the book. Nothing changes.", quote = "I can't talk about recruits."),
+                PressAnswer("We're always looking to get better", "Free agents like the ambition; your starters bristle.", pull = 12, chemistry = -2, quote = "If we can get better, we'll get better. That's the job."),
+                PressAnswer("I like the guys we have", "The locker room rallies around you.", chemistry = 3, quote = "I like the guys in that room. I'm riding with them."),
+                PressAnswer("That's a question for the GM", "By the book. Nothing changes.", quote = "We talk every day. That's all I'll say."),
             ),
         )
     }
@@ -386,7 +396,7 @@ object Media {
         c.chemistry = (c.chemistry + a.chemistry).coerceIn(0, 100)
         c.hotSeat = (c.hotSeat + a.hotSeat).coerceIn(0, 100)
         Reputation.nudge(c, a.reputation)
-        boostRecruits(c, a.recruiting, a.playingTimeRecruits)
+        addPull(c, a.pull)
         a.playerId?.let { pressMorale(c, it, a.playerMorale) }
         a.otherPlayerId?.let { pressMorale(c, it, a.otherMorale) }
         a.pledge?.let { c.media.pledge = it }
@@ -434,49 +444,49 @@ object Media {
         val candidates = mutableListOf<() -> Storyline?>()
         val game = c.userGameThisWeek()
 
-        // Senior Day: the last regular-season home game.
+        // Last ride: the final regular-season home game, for a veteran near the end.
         val lastHome = c.schedule.filter { it.homeId == c.userTeamId && it.week <= c.regularWeeks && !it.neutral }.maxByOrNull { it.week }
-        if (game != null && game === lastHome && m.storylines.none { it.kind == StoryKind.SENIOR_DAY && it.season == c.season }) {
-            c.roster.filter { it.year == Stage.VETERAN && it.id !in starters && it.id !in busy && !it.injured && it.position.side != Side.SPECIAL }
+        if (game != null && game === lastHome && m.storylines.none { it.kind == StoryKind.LAST_RIDE && it.season == c.season }) {
+            c.roster.filter { it.age >= 32 && !it.reserve && it.id !in starters && it.id !in busy && !it.injured && it.position.side != Side.SPECIAL }
                 .maxByOrNull { it.overall }?.let { sr ->
                     candidates += {
-                        story(c, StoryKind.SENIOR_DAY, sr, "Senior Day. ${sr.name} has waited four years behind the starters. Teammates want to see him start.").apply {
+                        story(c, StoryKind.LAST_RIDE, sr, "${sr.name} is ${sr.age}, and Sunday may be his last home game. Teammates want to see him start.").apply {
                             choices = listOf(
-                                StoryChoice("Start him on Senior Day", "He starts this game. Locker room loves it."),
+                                StoryChoice("Start him one more time", "He starts this game. Locker room loves it."),
                                 StoryChoice("Keep the best lineup", "No change."),
                             )
                         }
                     }
                 }
         }
-        // Homecoming: a starter plays a road game in his home state.
-        if (game != null && game.awayId == c.userTeamId && game.homeId != "fcs") {
-            val state = c.info(game.homeId).state
-            c.roster.filter { it.id in starters && it.college == state && it.id !in busy && (StoryKind.HOMECOMING to it.id) !in had && state != c.userTeam.state }
+        // A player faces the club he left (a trade, or free agency).
+        if (game != null) {
+            val opp = game.opponentOf(c.userTeamId)
+            c.roster.filter { it.formerClub == opp && !it.injured && !it.reserve && it.id !in busy && (it.id in starters || it.overall >= 74) && (StoryKind.REVENGE to it.id) !in had }
                 .maxByOrNull { it.overall }?.let { p ->
-                    candidates += { story(c, StoryKind.HOMECOMING, p, "${p.name} goes home to $state to face ${c.info(game.homeId).club}. Family and old coaches will fill a section.", detail = state) }
+                    candidates += { story(c, StoryKind.REVENGE, p, "${p.name} faces ${c.info(opp).club}, the club he left. He says it's just another game. Nobody believes him.", detail = opp) }
                 }
         }
-        // Transfer rumors: an unhappy good player.
-        c.roster.filter { it.morale == Morale.UPSET && it.overall >= 68 && it.id !in busy && (StoryKind.TRANSFER_RUMOR to it.id) !in had && it.year != Stage.VETERAN }
+        // Trade rumors: an unhappy good player.
+        c.roster.filter { it.morale == Morale.UPSET && it.overall >= 74 && it.id !in busy && (StoryKind.TRADE_RUMOR to it.id) !in had }
             .maxByOrNull { it.overall }?.let { p ->
                 candidates += {
-                    story(c, StoryKind.TRANSFER_RUMOR, p, "Word is ${p.name} (${p.position.label}, ${p.overall}) is unhappy and eyeing the transfer portal.").apply {
+                    story(c, StoryKind.TRADE_RUMOR, p, "Word is ${p.name} (${p.position.label}, ${p.overall}) is unhappy and wants a trade.").apply {
                         choices = listOf(
                             StoryChoice("Sit down with him", "He calms down. Small chemistry boost."),
                             StoryChoice("Give him a bigger role", "He starts now and is happy; the man he replaces isn't."),
-                            StoryChoice("It's his decision", "Team respects the stance; he stays unhappy and may leave."),
+                            StoryChoice("We're not trading him", "Team respects the stance; he stays unhappy, and will cost more to keep."),
                         )
                     }
                 }
             }
         // The road back: a starter coming back from a long injury.
-        c.roster.filter { it.injuryWeeks >= 3 && it.overall >= 65 && it.id !in busy && (StoryKind.COMEBACK to it.id) !in had }
+        c.roster.filter { it.injuryWeeks >= 3 && it.overall >= 72 && it.id !in busy && (StoryKind.COMEBACK to it.id) !in had }
             .maxByOrNull { it.overall }?.let { p ->
                 candidates += { story(c, StoryKind.COMEBACK, p, "${p.name} begins the road back from injury. Doctors say ${plural(p.injuryWeeks, "week")}.") }
             }
         // Breakout watch: a young player with a lot of room to grow who's getting snaps.
-        if (m.storylines.count { it.kind == StoryKind.BREAKOUT && it.season == c.season } < 2) c.roster.filter { it.year in setOf(Stage.ROOKIE, Stage.YOUNG) && it.id in starters && it.potential - it.overall >= 8 && it.id !in busy && (StoryKind.BREAKOUT to it.id) !in had && it.position.side != Side.SPECIAL }
+        if (m.storylines.count { it.kind == StoryKind.BREAKOUT && it.season == c.season } < 2) c.roster.filter { it.year in setOf(Stage.ROOKIE, Stage.YOUNG) && it.id in starters && it.potential - it.overall >= 6 && it.id !in busy && (StoryKind.BREAKOUT to it.id) !in had && it.position.side != Side.SPECIAL }
             .maxByOrNull { it.potential }?.let { p ->
                 candidates += { story(c, StoryKind.BREAKOUT, p, "Coaches can't stop talking about ${p.year.label} ${p.position.label} ${p.name} in practice.") }
             }
@@ -495,13 +505,13 @@ object Media {
         val m = c.media
         val byId = c.roster.associateBy { it.id }
         val existing = m.storylines.filter { it.active }
-        // A star with a huge day starts a Heisman run (QB, RB, WR only).
-        if (m.storylines.count { it.active } < MAX_STORIES && m.storylines.none { it.kind == StoryKind.HEISMAN && it.season == c.season }) {
+        // A star with a huge day starts a MVP run (QB, RB, WR only).
+        if (m.storylines.count { it.active } < MAX_STORIES && m.storylines.none { it.kind == StoryKind.MVP && it.season == c.season }) {
             ctx.stats.entries.filter { (id, s) -> byId[id] != null && bigGame(byId[id]!!.position, s) }
                 .maxByOrNull { it.value.passYds / 2 + it.value.rushYds + it.value.recYds }
                 ?.let { (id, s) ->
                     val p = byId[id]!!
-                    val st = story(c, StoryKind.HEISMAN, p, "${p.name} put up ${statText(s)}. The ${Award.HEISMAN.short} buzz starts.")
+                    val st = story(c, StoryKind.MVP, p, "${p.name} put up ${statText(s)}. The ${Award.MVP.short} buzz starts.")
                     st.stage = 1
                     st.yards = yards(s)
                     st.touchdowns = tds(s)
@@ -514,7 +524,7 @@ object Media {
             val p = byId[s.playerId] ?: continue
             val line = ctx.stats[p.id]
             when (s.kind) {
-                StoryKind.HEISMAN -> {
+                StoryKind.MVP -> {
                     if (line != null) { s.yards += yards(line); s.touchdowns += tds(line) }
                     // The whole season, not just the weeks since the story began.
                     NationalStats.table(c).rows[PlayerKeys.of(c.userTeamId, p)]?.let { r ->
@@ -528,15 +538,15 @@ object Media {
                         s.chapters += "Another big day: ${statText(line)}. Season: ${plural(s.yards, "yard")}, ${s.touchdowns} TD."
                         if (s.stage >= 4) {
                             s.active = false
-                            s.chapters += "${p.name} is the ${Award.HEISMAN.short} front-runner. Recruits across the country are watching your program."
+                            s.chapters += "${p.name} is the ${Award.MVP.short} front-runner. Players around the league are watching your club."
                             Reputation.nudge(c, 3)
                             setMorale(c, p.id, 1)
-                            boostRecruits(c, 25, 0)
-                            report(c, "${p.name} is the ${Award.HEISMAN.short} front-runner", s.chapters.last(), big = true)
+                            addPull(c, 15)
+                            report(c, "${p.name} is the ${Award.MVP.short} front-runner", s.chapters.last(), big = true)
                         }
                     } else {
                         s.quietWeeks += 2
-                        if (!ctx.won) s.chapters += "A quiet day in a loss. The ${Award.HEISMAN.short} hype cools."
+                        if (!ctx.won) s.chapters += "A quiet day in a loss. The ${Award.MVP.short} hype cools."
                     }
                 }
                 StoryKind.BREAKOUT -> {
@@ -562,22 +572,23 @@ object Media {
                         s.chapters += "${p.name} is back on the field${if (ctx.won) " and helped win it" else ""}. The team is lifted (chemistry up)."
                     }
                 }
-                StoryKind.HOMECOMING -> {
+                StoryKind.REVENGE -> {
                     s.active = false
                     if (ctx.won) {
-                        boostState(c, s.detail, 40)
-                        s.chapters += "${p.name} won in front of his hometown crowd. Recruits from ${s.detail} took notice."
-                    } else s.chapters += "A tough homecoming for ${p.name}: a loss in front of family."
+                        setMorale(c, p.id, 1)
+                        c.chemistry = (c.chemistry + 2).coerceAtMost(100)
+                        s.chapters += "${p.name} beat his old team${line?.let { statText(it) }?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""} and got the game ball. The locker room loved it (chemistry up)."
+                    } else s.chapters += "No revenge for ${p.name}: his old team had the last word."
                 }
-                StoryKind.SENIOR_DAY -> {
+                StoryKind.LAST_RIDE -> {
                     s.active = false
                     s.choices = emptyList()
                     s.chapters += if (s.stage == 1 && p.id in ctx.starters) {
-                        if (ctx.won) "${p.name} started on Senior Day and went out a winner." else "${p.name} started on Senior Day. The result didn't follow, but nobody will forget it."
-                    } else if (s.stage == 1) "${p.name} was honored on Senior Day, but the lineup changed and he didn't start."
-                    else "Senior Day came and went."
+                        if (ctx.won) "${p.name} started the home finale and went out a winner." else "${p.name} started the home finale. The result didn't follow, but nobody will forget it."
+                    } else if (s.stage == 1) "The lineup changed and ${p.name} didn't get his start, but the crowd gave him a hand anyway."
+                    else "${p.name} waved to the crowd after the home finale."
                 }
-                StoryKind.TRANSFER_RUMOR -> if (s.choices.isEmpty()) s.active = false
+                StoryKind.TRADE_RUMOR -> if (s.choices.isEmpty()) s.active = false
             }
         }
     }
@@ -590,19 +601,19 @@ object Media {
         s.choices = emptyList()
         val p = c.roster.firstOrNull { it.id == s.playerId }
         when (s.kind) {
-            StoryKind.SENIOR_DAY -> if (choice == 0 && p != null) {
+            StoryKind.LAST_RIDE -> if (choice == 0 && p != null) {
                 promote(c, p)
                 s.stage = 1
                 c.chemistry = (c.chemistry + 4).coerceAtMost(100)
                 setMorale(c, p.id, 1)
-                s.chapters += "You named ${p.name} a starter for Senior Day. The locker room erupted."
+                s.chapters += "You named ${p.name} a starter for the home finale. The locker room erupted."
             } else s.chapters += "You kept the usual lineup."
-            StoryKind.TRANSFER_RUMOR -> {
+            StoryKind.TRADE_RUMOR -> {
                 s.active = false
                 when (choice) {
                     0 -> { p?.let { setMorale(c, it.id, 0, neutral = true) }; c.chemistry = (c.chemistry + 1).coerceAtMost(100); s.chapters += "${endSentence("You sat down with ${s.playerName}")} He's staying put for now." }
                     1 -> { p?.let { promote(c, it); setMorale(c, it.id, 1); if (it.id !in c.media.pinned) c.media.pinned += it.id }; s.chapters += "${s.playerName} moves into the starting lineup. Rumors over." }
-                    else -> { c.chemistry = (c.chemistry + 2).coerceAtMost(100); s.chapters += "You told reporters it's his decision. He's still unhappy and could enter the portal." }
+                    else -> { c.chemistry = (c.chemistry + 2).coerceAtMost(100); s.chapters += "You told reporters he isn't going anywhere. He's still unhappy." }
                 }
             }
             else -> s.chapters += label
@@ -711,22 +722,6 @@ object Media {
         return ids
     }
 
-    internal fun boostRecruits(c: Career, all: Int, playingTime: Int) {
-        if (all == 0 && playingTime == 0) return
-        val st = c.recruiting ?: return
-        for (p in st.prospects) {
-            if (p.signed || p.id !in st.board) continue
-            var d = all
-            if (Motive.PLAYING_TIME in p.motives) d += playingTime
-            if (d != 0) p.interest[c.userTeamId] = ((p.interest[c.userTeamId] ?: 0) + d).coerceIn(0, 1000)
-        }
-    }
-
-    private fun boostState(c: Career, state: String, amount: Int) {
-        val st = c.recruiting ?: return
-        for (p in st.prospects) {
-            if (p.signed || p.state != state) continue
-            p.interest[c.userTeamId] = ((p.interest[c.userTeamId] ?: 0) + amount).coerceIn(0, 1000)
-        }
-    }
+    /** Change how free agents around the league see your club (read by [FrontOffice.ask]). */
+    internal fun addPull(c: Career, delta: Int) { c.media.pull = (c.media.pull + delta).coerceIn(-60, 60) }
 }

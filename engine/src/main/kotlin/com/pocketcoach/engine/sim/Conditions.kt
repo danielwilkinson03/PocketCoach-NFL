@@ -245,7 +245,7 @@ object Weather {
      */
     fun forGame(
         venue: VenueInfo?,
-        college: String,
+        homeState: String,
         date: String,
         kickoffUtc: String,
         seed: Long,
@@ -265,7 +265,7 @@ object Weather {
                 awayFromWarmClimate = warmAway, awayFromLowAltitude = lowAway)
         }
         val cl = venue?.climate?.get(month.toString()) ?: venue?.climate?.get(nearestMonth(month).toString())
-            ?: fallbackClimate(venue?.state?.ifBlank { college } ?: college, month)
+            ?: fallbackClimate(venue?.state?.ifBlank { homeState } ?: homeState, month)
         // Temperature at kickoff: near the daily high in the afternoon, cooler at noon and at night.
         val base = when (slot) {
             KickoffSlot.NOON -> cl.high - (cl.high - cl.low) * 0.2

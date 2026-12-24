@@ -77,16 +77,12 @@ object Contracts {
     private fun fresh(c: Career, t: ContractTerms, seasonsDone: Int = 0) =
         Contract(c.userTeamId, c.role, t.salaryK, t.years, (t.years - seasonsDone).coerceAtLeast(2), c.season - seasonsDone, t.guarantee, t.leaveShare)
 
-    /** Power 4 pay: a Power 4 club, or a big-brand independent (the same line revenue sharing uses). */
-    private fun isP4(c: Career, teamId: String) = c.info(teamId).let { it.division in Postseason.POWER4 || (it.division == "Independent" && it.brand >= 60) }
-
-    /** The going rate for a job at a club, from the club's prestige and league, adjusted by your reputation. */
+    /** The going rate for a job at a club, from the club's standing, adjusted by your reputation. */
     fun marketSalaryK(c: Career, teamId: String, role: Role): Int {
         val prestige = c.ts(teamId)?.prestige ?: c.info(teamId).prestige
-        val p4 = isP4(c, teamId)
         val base = when (role) {
-            Role.HC -> if (p4) 2500 + (prestige - 40).coerceAtLeast(0) * 150 else 500 + prestige * 25
-            else -> if (p4) 700 + (prestige - 40).coerceAtLeast(0) * 40 else 200 + prestige * 6
+            Role.HC -> 4500 + prestige * 105
+            else -> 1200 + prestige * 26
         }
         val repFactor = 0.8 + c.reputation / 250.0
         return round25(base * repFactor)
@@ -94,12 +90,10 @@ object Contracts {
 
     /** What a club puts on the table for a job, before any negotiating. */
     fun marketTerms(c: Career, teamId: String, role: Role, rng: Random, salaryBoost: Double = 1.0): ContractTerms {
-        val p4 = isP4(c, teamId)
         val prestige = c.ts(teamId)?.prestige ?: c.info(teamId).prestige
         val years = if (role == Role.HC) (if (prestige >= 85) 6 else rng.nextInt(4, 6)) else rng.nextInt(2, 4)
         val guarantee = when {
-            role == Role.HC && p4 -> 0.8 + rng.nextInt(0, 5) * 0.05
-            role == Role.HC -> 0.6 + rng.nextInt(0, 5) * 0.05
+            role == Role.HC -> 0.8 + rng.nextInt(0, 5) * 0.05
             else -> 0.5 + rng.nextInt(0, 5) * 0.05
         }
         val leave = if (role == Role.HC) 0.3 + rng.nextInt(0, 5) * 0.05 else 0.15 + rng.nextInt(0, 4) * 0.05

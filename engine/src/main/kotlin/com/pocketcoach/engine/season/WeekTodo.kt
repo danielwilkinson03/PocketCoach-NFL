@@ -5,18 +5,15 @@ import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.PositionGroup
 
 /** Where a to-do item sends you. */
-enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, RECRUITING, CALL_SHEET, PRESS, STORYLINES, RIVALRY, INJURY_REPORT, OPPONENT_FILM, ATHLETIC_DIRECTOR }
+enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, SCOUTING, ROSTER, TRADES, CALL_SHEET, PRESS, STORYLINES, RIVALRY, INJURY_REPORT, OPPONENT_FILM, GENERAL_MANAGER }
 
 /**
- * One line of the week hub's to-do list. [needsYou] items are real problems (an injured starter, a recruit
- * about to decide); the rest are reminders that your staff will cover if you skip them.
+ * One line of the week hub's to-do list. [needsYou] items are real problems (an injured starter, a trade
+ * offer on the table); the rest are reminders that your staff will cover if you skip them.
  */
 data class TodoItem(val text: String, val target: TodoTarget, val needsYou: Boolean, val done: Boolean = false)
 
 object WeekTodo {
-    /** Interest the leading club needs before a recruit is "close to deciding". */
-    private const val DECIDING_MARGIN = 120
-
     /** Ids of the current starters (healthy or not), by the depth chart. */
     fun starterIds(c: Career): Set<Int> = Position.entries.flatMap { pos ->
         val n = RosterGen.startersAt(pos).let { if (pos == Position.CB) 2 else it }
@@ -28,22 +25,10 @@ object WeekTodo {
         return c.roster.filter { it.id in ids && it.injured }
     }
 
-    /** Starters (by the depth chart) who are suspended or academically ineligible. */
+    /** Starters (by the depth chart) who are suspended or on injured reserve. */
     fun unavailableStarters(c: Career): List<com.pocketcoach.engine.model.Player> {
         val ids = starterIds(c)
         return c.roster.filter { it.id in ids && !it.injured && !it.available }
-    }
-
-    /** Board recruits who are uncommitted and whose leading club is close to the commitment line. */
-    fun decidingSoon(c: Career, minStars: Int = 1): List<Prospect> {
-        val st = c.recruiting ?: return emptyList()
-        if (c.phase != SeasonPhase.REGULAR && c.phase != SeasonPhase.CONF_CHAMP) return emptyList()
-        return st.board.mapNotNull { id -> st.prospects.firstOrNull { it.id == id } }
-            .filter { p ->
-                !p.signed && p.committedTo == null && p.stars >= minStars &&
-                    p.interest.filterKeys { it in p.offers }.values.maxOrNull()?.let { it >= Recruiting.COMMIT_LEVEL - DECIDING_MARGIN } == true
-            }
-            .sortedByDescending { it.stars }
     }
 
     /** The week's to-do list, things that need you first. Empty when there's no game this week. */
@@ -75,7 +60,7 @@ object WeekTodo {
             }
         }
         storyDecisions(c).take(2).forEach { out += TodoItem("${it.headline}: decision needed.", TodoTarget.STORYLINES, needsYou = true) }
-        c.gm?.meeting?.takeIf { c.gm?.teamId == c.userTeamId }?.let { out += TodoItem("General manager: ${it.kind.label.lowercase()}", TodoTarget.ATHLETIC_DIRECTOR, needsYou = false) }
+        c.gm?.meeting?.takeIf { c.gm?.teamId == c.userTeamId }?.let { out += TodoItem("General manager: ${it.kind.label.lowercase()}", TodoTarget.GENERAL_MANAGER, needsYou = false) }
         c.media.press?.let { out += TodoItem("Press conference: ${it.title}", TodoTarget.PRESS, needsYou = false) }
 
         val tired = PositionGroup.entries.filter { WeekPlanner.controlsGroup(c.role, it) && WeekPlanner.projectedEnergy(c, it) < 60 }
@@ -84,15 +69,14 @@ object WeekTodo {
             out += TodoItem("$who will be worn down on game day. Lighten practice or rest players.", TodoTarget.PRACTICE, needsYou = true)
         }
 
-        decidingSoon(c).take(2).forEach { pr ->
-            val leader = pr.interest.filterKeys { it in pr.offers }.maxByOrNull { it.value }?.key
-            val lead = if (leader == c.userTeamId) "you lead" else "${c.info(leader ?: "").club} leads"
-            out += TodoItem("${pr.stars}★ ${pr.position.label} ${pr.name} is close to deciding ($lead).", TodoTarget.RECRUITING, needsYou = true)
-        }
-        val st = c.recruiting
-        if (st != null && !st.staffHandlesRecruiting && st.hoursLeft > 0) {
-            out += TodoItem("${st.hoursLeft} recruiting hours unused (staff won't spend them).", TodoTarget.RECRUITING, needsYou = true)
-        }
+        c.office.incoming?.let { t -> out += TodoItem("${c.info(t.teamId).club} called with a trade offer.", TodoTarget.TRADES, needsYou = true) }
+        val active = FrontOffice.active(c).size
+        if (active > FrontOffice.ROSTER_LIMIT) out += TodoItem("${active - FrontOffice.ROSTER_LIMIT} over the 53-man limit. Release someone or your staff will.", TodoTarget.ROSTER, needsYou = true)
+        val hurtLong = c.roster.count { !it.reserve && it.injuryWeeks > FrontOffice.RESERVE_GAMES && FrontOffice.ownsPosition(c.role, it.position) }
+        if (hurtLong > 0) out += TodoItem("${plural(hurtLong, "player")} out more than a month: use injured reserve to open a roster spot.", TodoTarget.ROSTER, needsYou = false)
+        val ready = c.roster.count { it.reserve && !it.injured && it.reserveGames >= FrontOffice.RESERVE_GAMES && FrontOffice.ownsPosition(c.role, it.position) }
+        if (ready > 0) out += TodoItem("${plural(ready, "player")} ready to come off injured reserve.", TodoTarget.ROSTER, needsYou = false)
+        if (c.draft.points > 0) out += TodoItem("${plural(c.draft.points, "scouting trip")} left this week for the draft", TodoTarget.SCOUTING, needsYou = false)
 
         RivalryWeek.thisWeek(c)?.let { cd ->
             out += TodoItem("Hate week: pick how you handle the ${cd.game.rivalry}", TodoTarget.RIVALRY, needsYou = false, done = RivalryWeek.approach(c) != null)

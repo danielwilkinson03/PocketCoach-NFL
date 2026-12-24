@@ -35,12 +35,12 @@ import com.pocketcoach.engine.season.DraftPick
 import com.pocketcoach.engine.season.ProPlayer
 import com.pocketcoach.engine.season.Pros
 
-/** January in the offseason: the NFL season's end and your juniors deciding whether to turn pro. */
+/** January in the offseason: the NFL season's end and your third-year players deciding whether to turn pro. */
 @Composable
 fun NflJanuary(vm: AppViewModel, c: Career) {
     val last = c.pros.lastSeason
-    val juniors = Pros.yourJuniors(c)
-    if (last == null && juniors.isEmpty()) return
+    val third-year players = Pros.yourJuniors(c)
+    if (last == null && third-year players.isEmpty()) return
     SectionLabel("NFL")
     PcCard(Modifier.fillMaxWidth()) {
         if (last != null) Text("Super Bowl ${last.year}: ${Pros.teamName(last.champion)} ${last.score} over the ${Pros.teamName(last.runnerUp)}", style = FoType.bodyStrong)
@@ -48,11 +48,11 @@ fun NflJanuary(vm: AppViewModel, c: Career) {
         Gap(4.dp)
         SmallButton("Your players in the NFL", Modifier.fillMaxWidth()) { vm.go(Screen.Pros(Screen.Offseason)) }
     }
-    if (juniors.isNotEmpty()) {
+    if (third-year players.isNotEmpty()) {
         SectionLabel("Players weighing the NFL Draft")
-        Text("Juniors and fourth-year seniors can still come back. The deadline to declare is January 15. Ask a player to come back, or let him decide on his own. First-round talents almost always go.", style = FoType.small)
+        Text("Juniors and fourth-year veterans can still come back. The deadline to declare is January 15. Ask a player to come back, or let him decide on his own. First-round talents almost always go.", style = FoType.small)
         Gap(6.dp)
-        juniors.sortedBy { it.projPick }.forEach { d ->
+        third-year players.sortedBy { it.projPick }.forEach { d ->
             PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), highlight = d.declared == null) {
                 Text("${d.position.label} ${d.name} (${d.overall})", style = FoType.bodyStrong)
                 Text("Projected ${Pros.roundText(d.projPick)} · No. ${d.projPick} on the board", style = FoType.small.copy(color = Fo.Gold))
@@ -66,7 +66,7 @@ fun NflJanuary(vm: AppViewModel, c: Career) {
                         SmallButton("His decision", Modifier.weight(1f)) { vm.update { Pros.decideOnHisOwn(it, d) } }
                     }
                     true -> Text("Declared for the draft.", style = FoType.small.copy(color = Fo.Bad))
-                    false -> Text(if (d.year == com.pocketcoach.engine.model.Stage.PRIME) "Coming back for his senior year." else "Coming back for a fifth season.", style = FoType.small.copy(color = Fo.Good))
+                    false -> Text(if (d.year == com.pocketcoach.engine.model.Stage.PRIME) "Coming back for his veteran year." else "Coming back for a fifth season.", style = FoType.small.copy(color = Fo.Good))
                 }
             }
         }

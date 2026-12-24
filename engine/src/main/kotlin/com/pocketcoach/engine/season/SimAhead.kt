@@ -6,7 +6,7 @@ import com.pocketcoach.engine.sim.PlayMode
 enum class SimTarget(val label: String, val blurb: String) {
     NEXT_WEEK("Next week", "Sim this week's game and stop."),
     NEXT_DECISION("Until I'm needed", "Keep going until something needs you."),
-    END_OF_REGULAR_SEASON("End of regular season", "Sim to title game week, still stopping if something needs you."),
+    END_OF_REGULAR_SEASON("End of regular season", "Sim to the playoffs, still stopping if something needs you."),
 }
 
 /** What a sim-ahead run did and why it stopped. */
@@ -14,14 +14,14 @@ data class SimReport(val weeks: Int, val results: List<String>, val stopReason: 
 
 /**
  * Smart sim-ahead: your staff handle each week (practice, game plan, depth chart, locker room) and the games
- * are quick-simmed, but it stops as soon as something needs you: a starter gets hurt, a top recruit is about
- * to commit, a locker-room situation comes up, or a big game is next (rivalry, ranked opponent, title game,
- * bowl or playoff). Which of these stop it is set in [Settings].
+ * are quick-simmed, but it stops as soon as something needs you: a starter gets hurt, a trade offer
+ * comes in, a locker-room situation comes up, or a big game is next (rivalry, a top-10 opponent,
+ * a playoff game). Which of these stop it is set in [Settings].
  */
 object SimAhead {
-    private const val MAX_WEEKS = 20
+    private const val MAX_WEEKS = 24
 
-    fun canSim(c: Career) = !c.fired && (c.phase == SeasonPhase.REGULAR || c.phase == SeasonPhase.CONF_CHAMP || c.phase == SeasonPhase.POSTSEASON)
+    fun canSim(c: Career) = !c.fired && (c.phase == SeasonPhase.REGULAR || c.phase == SeasonPhase.POSTSEASON)
 
     /** Why this week's game is a big one, or null. */
     fun bigGameReason(c: Career): String? {
@@ -30,10 +30,9 @@ object SimAhead {
         val where = if (g.neutral) "vs" else if (g.homeId == c.userTeamId) "vs" else "at"
         val rank = c.ts(opp.id)?.rank ?: 0
         return when {
-            c.phase == SeasonPhase.CONF_CHAMP -> "Division title game $where ${opp.club} is up next."
-            c.phase == SeasonPhase.POSTSEASON -> "${g.label.ifBlank { g.rivalry.ifBlank { "Postseason game" } }} $where ${opp.club} is up next."
+            c.phase == SeasonPhase.POSTSEASON -> "${g.label.ifBlank { g.rivalry.ifBlank { "Playoff game" } }} $where ${opp.club} is up next."
             g.rivalry.isNotBlank() -> "Rivalry week: ${g.rivalry} $where ${opp.club}."
-            rank in 1..25 -> "Big game: $where No. $rank ${opp.club}."
+            rank in 1..10 -> "Big game: $where No. $rank ${opp.club}."
             else -> null
         }
     }
@@ -53,7 +52,7 @@ object SimAhead {
         val opp = c.info(game.opponentOf(c.userTeamId))
         val us = if (home) sim.homeScore else sim.awayScore
         val them = if (home) sim.awayScore else sim.homeScore
-        val line = "${if (us > them) "W" else "L"} $us-$them ${if (game.neutral) "vs" else if (home) "vs" else "at"} ${opp.club}"
+        val line = "${if (us > them) "W" else if (us == them) "T" else "L"} $us-$them ${if (game.neutral) "vs" else if (home) "vs" else "at"} ${opp.club}"
         SeasonEngine.finishUserGame(c, sim)
         return line
     }
@@ -71,7 +70,7 @@ object SimAhead {
                 bigGameReason(c)?.let { reason = "$it Play it yourself?"; return SimReport(weeks, results, reason) }
             }
             val hurtBefore = WeekTodo.injuredStarters(c).map { it.id }.toSet()
-            val decidingBefore = WeekTodo.decidingSoon(c, minStars = 4).map { it.id }.toSet()
+            val offerBefore = c.office.incoming
             val phaseBefore = c.phase
             val storiesBefore = WeekTodo.storyDecisions(c).map { it.id }.toSet()
             simWeek(c)?.let { results += it }
@@ -88,13 +87,9 @@ object SimAhead {
                     break
                 }
             }
-            if (s.simStopRecruit) {
-                val newDeciding = WeekTodo.decidingSoon(c, minStars = 4).filter { it.id !in decidingBefore }
-                if (newDeciding.isNotEmpty()) {
-                    val p = newDeciding.first()
-                    reason = "${p.stars}★ ${p.position.label} ${p.name} is about to commit. Make your pitch."
-                    break
-                }
+            if (s.simStopTrade && c.office.incoming != null && c.office.incoming !== offerBefore) {
+                reason = "${c.info(c.office.incoming!!.teamId).club} called with a trade offer."
+                break
             }
             if (s.simStopDiscipline && c.discipline.case != null && c.role == com.pocketcoach.engine.model.Role.HC) { reason = "${c.discipline.case!!.kind.label}: ${c.discipline.case!!.title}. Your call."; break }
             if (s.simStopLocker && c.event != null) { reason = "Locker room: ${c.event!!.title}"; break }
@@ -109,10 +104,10 @@ object SimAhead {
         return SimReport(weeks, results, reason)
     }
 
-    /** Offseason: move through the portal steps with staff decisions until Signing Day. */
-    fun toSigningDay(c: Career) {
+    /** Offseason: let your staff handle re-signings and free agency, and stop at the draft. */
+    fun toDraft(c: Career) {
         var guard = 0
-        while (c.phase == SeasonPhase.OFFSEASON && (c.offseasonStep == OffseasonStep.PORTAL_KEEP || c.offseasonStep == OffseasonStep.PORTAL) && guard++ < 5) {
+        while (c.phase == SeasonPhase.OFFSEASON && (c.offseasonStep == OffseasonStep.RESIGN || c.offseasonStep == OffseasonStep.FREE_AGENCY) && guard++ < 8) {
             SeasonEngine.advanceOffseason(c)
         }
     }

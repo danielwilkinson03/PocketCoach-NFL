@@ -51,7 +51,7 @@ private enum class NewsFilter(val label: String, val cats: Set<NewsCategory>?) {
     RANKINGS("Rankings", setOf(NewsCategory.RANKINGS, NewsCategory.PLAYOFF, NewsCategory.DIVISION, NewsCategory.STREAK)),
     COACHING("Coaching", setOf(NewsCategory.COACHING)),
     RECRUITING("Recruiting", setOf(NewsCategory.RECRUITING)),
-    LOG("Program log", setOf()),
+    LOG("Club log", setOf()),
 }
 
 /** The full news section: every story of the career, newest first, with filters. */
@@ -70,7 +70,7 @@ fun NewsScreen(vm: AppViewModel, back: Screen) {
         }
         if (filter == NewsFilter.LOG) {
             LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                item { Text("Everything that has happened to your program, newest first.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(vertical = 6.dp)) }
+                item { Text("Everything that has happened to your club, newest first.", style = FoType.small.copy(color = Fo.Muted), modifier = Modifier.padding(vertical = 6.dp)) }
                 items(c.news) { line -> Text("• $line", style = FoType.body, modifier = Modifier.padding(vertical = 4.dp)) }
             }
         } else {
@@ -145,10 +145,10 @@ fun PreviewShowTeaser(vm: AppViewModel, c: Career) {
                 Text("ON AIR", style = FoType.label.copy(color = Fo.NavyDark, fontSize = 12.sp, fontWeight = FontWeight.Bold))
             }
             HGap(8.dp)
-            Text("SATURDAY COUNTDOWN", style = FoType.title, modifier = Modifier.weight(1f))
+            Text("SUNDAY COUNTDOWN", style = FoType.title, modifier = Modifier.weight(1f))
         }
         Gap(4.dp)
-        Text("${News.weekLabel(c, c.week)} preview show: game of the week, your matchup, upset alert, ${Award.HEISMAN.short} watch, playoff picture and the panel's picks.", style = FoType.small)
+        Text("${News.weekLabel(c, c.week)} preview show: game of the week, your matchup, upset alert, ${Award.MVP.short} watch, playoff picture and the panel's picks.", style = FoType.small)
         Text("Tap to read", style = FoType.small.copy(color = Fo.Gold))
     }
 }

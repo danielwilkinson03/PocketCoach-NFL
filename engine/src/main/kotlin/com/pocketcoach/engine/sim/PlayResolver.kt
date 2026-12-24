@@ -1228,7 +1228,7 @@ class PlayResolver(
             else -> {
                 // One roll splits the rest. Drops are mostly the contested ones (a man draped on him or a hit as the
                 // ball arrives); a wide-open drop happens, but rarely. The tighter the coverage, the more often the
-                // defender gets a hand on it. Real FBS: about one incompletion in eight is a drop, one in four a breakup.
+                // defender gets a hand on it. About one incompletion in eight is a drop, one in four a breakup.
                 val u = rng.nextDouble()
                 val pDrop = (0.2 - 0.06 * pick.open).coerceIn(0.06, 0.26)
                 val pBreakup = (0.24 - 0.12 * pick.open).coerceIn(0.04, 0.36)
@@ -1352,7 +1352,7 @@ class PlayResolver(
 
     /**
      * Who gets home on a sack: any rusher can, the best pass rushers most often (an elite edge rusher gets
-     * about a third to two fifths of his team's sacks, like a real All-American).
+     * about a third to two fifths of his team's sacks, like a real All-Pro).
      */
     private fun pickRusher(rushGroup: List<Slot>, doubled: Int? = null): Slot? {
         if (rushGroup.isEmpty()) return null
@@ -1941,7 +1941,7 @@ class PlayResolver(
     companion object {
         /** How much passRush a doubled rusher loses (a guard sliding over plus a chip from the back). */
         const val DOUBLED_RUSH = 9
-        /** Sack chance once the rush gets home before the throw (FBS teams are sacked on about 6% of dropbacks). */
+        /** Sack chance once the rush gets home before the throw (NFL teams are sacked on about 6% of dropbacks). */
         const val SACK_BASE = 0.19
         const val SACK_MIN = 0.08
         const val SACK_MAX = 0.30

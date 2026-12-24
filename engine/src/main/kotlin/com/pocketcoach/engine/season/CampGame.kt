@@ -22,7 +22,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.random.Random
 
-/** One spring position battle: the player holding the job against the one chasing it. */
+/** One camp position battle: the player holding the job against the one chasing it. */
 @Serializable
 data class CampBattle(
     val position: Position,
@@ -45,7 +45,7 @@ data class CampLive(
 )
 
 /**
- * The preseason scrimmage for the offseason of [season]: the returning roster split into two squads named for the club's
+ * The preseason scrimmage for the offseason of [season]: the camp roster split into two squads named for the club's
  * colors, the position battles to settle, and (once played) the result. Battles decide the starters for next season.
  */
 @Serializable
@@ -68,17 +68,15 @@ data class CampGameState(
     var scoreB: Int = 0,
     /** Standout lines from the game ("QB Smith: 14/20, 212 yds, 2 TD"). */
     var standouts: MutableList<String> = mutableListOf(),
-    /** True once the winners' small boost has been given (it happens once, when spring ends). */
+    /** True once the winners' small boost has been given (it happens once, when camp ends). */
     var applied: Boolean = false,
 )
 
 object CampGame {
     /** Ids of the second copy of a player who plays for both squads. */
     const val CLONE = 500_000_000
-    /** Ids of spring-only walk-ons who fill out a thin position. */
-    const val WALK_ON = 60_000_000
-    /** Spring-only ids of early enrollees and winter transfers (they get roster ids when they join after spring). */
-    const val NEWCOMER = 70_000_000
+    /** Ids of camp-only bodies who fill out a thin position. */
+    const val CAMP_BODY = 60_000_000
 
     /** Positions where the box score tells who played better (no linemen on offense, no kickers). */
     private val BATTLE_POSITIONS = listOf(Position.QB, Position.RB, Position.WR, Position.TE, Position.DL, Position.LB, Position.CB, Position.S)
@@ -93,21 +91,14 @@ object CampGame {
         return create(c).also { c.camp = it }
     }
 
-    /** Players who will be back next season (fifth-year seniors included) and are healthy enough to play in April. */
-    fun returning(c: Career): List<Player> {
-        val st = Recruiting.state(c)
-        val pro = Pros.declaredJuniorIds(c)
-        val gone = FifthYears.movingOn(c)
-        return c.roster.filter { FifthYears.hasYearLeft(it, gone) && it.id !in st.departing && it.id !in pro }
-    }
+    /** Players on the camp roster who are healthy enough to play in August. */
+    fun returning(c: Career): List<Player> = c.roster.filter { !it.reserve && it.exp > 0 }
 
-    /** Early enrollees and winter transfers: on campus in the spring, under spring-only ids. */
-    fun newcomers(c: Career): List<Player> = Recruiting.incoming(c)
-        .filter { it.transfer || Recruiting.isEarlyEnrollee(c, it) }
-        .map { it.player.copy(id = NEWCOMER + it.id) }
+    /** The rookies in their first camp. */
+    fun newcomers(c: Career): List<Player> = c.roster.filter { !it.reserve && it.exp <= 0 }
 
     /** Everyone who can play in the preseason scrimmage, by id. */
-    fun pool(c: Career): Map<Int, Player> = (c.roster + newcomers(c)).associateBy { it.id }
+    fun pool(c: Career): Map<Int, Player> = c.roster.associateBy { it.id }
 
     private fun create(c: Career): CampGameState {
         val seed = c.worldSeed * 13 + c.season * 7919L + 4
@@ -231,13 +222,13 @@ object CampGame {
                 val fresh = p.copy(energy = 100, injuryWeeks = 0)
                 if (!first && p.id in otherSet) fresh.copy(id = p.id + CLONE) else fresh
             }.toMutableList()
-            // A position too thin for both squads gets walk-ons (they never join the real roster).
+            // A position too thin for both squads gets camp bodies (they never join the real roster).
             val rng = Random(s.seed + if (first) 501 else 502)
             for (pos in Position.entries) {
                 val have = players.filter { it.position == pos }.distinctBy { it.id }.size
                 for (k in have until max(1, RosterGen.startersAt(pos))) {
                     val talent = (RosterGen.starterTalent(c.userSeason.prestige) - 20).coerceIn(35, 75)
-                    players += RosterGen.recruit(WALK_ON + (if (first) 0 else 1000) + pos.ordinal * 10 + k, pos, talent, info.state, rng)
+                    players += RosterGen.player(CAMP_BODY + (if (first) 0 else 1000) + pos.ordinal * 10 + k, pos, talent, rng)
                 }
             }
             val depth = TeamFactory.bestDepth(players).mapValues { (pos, order) ->
@@ -315,7 +306,7 @@ object CampGame {
     }
 
     /**
-     * No preseason scrimmage this year (the staff's game could not be played): spring ends with no result, the battles stay
+     * No preseason scrimmage this year (the staff's game could not be played): camp ends with no result, the battles stay
      * undecided and the depth chart is left as it is, so the offseason can always go on.
      */
     fun callOff(c: Career) {
@@ -361,7 +352,7 @@ object CampGame {
 
     /**
      * Who wins each battle in a finished preseason scrimmage (copies; the state is not changed). Mostly how they played,
-     * a little what the staff saw all spring (overall), and a little luck.
+     * a little what the staff saw all camp (overall), and a little luck.
      */
     fun judge(c: Career, sim: GameSim): List<CampBattle> {
         val s = state(c)
@@ -397,7 +388,7 @@ object CampGame {
         return out
     }
 
-    /** Points for a spring performance, by position (fantasy-style). */
+    /** Points for a camp performance, by position (fantasy-style). */
     fun performance(pos: Position, l: StatLine?): Double {
         if (l == null) return 0.0
         return when (pos.side) {
@@ -426,7 +417,7 @@ object CampGame {
     }
 
     /**
-     * When spring ends: battle winners get a small confidence boost (once). Call before the roster turns over.
+     * When camp ends: battle winners get a small confidence boost (once). Call before the roster turns over.
      */
     fun applyBoosts(c: Career) {
         val s = c.camp?.takeIf { it.season == c.season && it.played && !it.applied } ?: return
@@ -437,11 +428,11 @@ object CampGame {
         }.toMutableList()
     }
 
-    /** Last spring's battles, for the season that follows it. */
+    /** Last camp's battles, for the season that follows it. */
     fun battlesFor(c: Career): List<CampBattle> = c.camp?.takeIf { it.season == c.season - 1 || it.season == c.season }?.battles.orEmpty()
 
     /**
-     * Battle winners start for the season that follows spring: the winner goes right ahead of the player he beat,
+     * Battle winners start for the season that follows camp: the winner goes right ahead of the player he beat,
      * as long as both are healthy and the winner is not clearly worse now (3 points or less behind).
      */
     fun honorBattles(c: Career, depth: MutableMap<Position, MutableList<Int>>, onlyPositions: (Position) -> Boolean = { true }) {

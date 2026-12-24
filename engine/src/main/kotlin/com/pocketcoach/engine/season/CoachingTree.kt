@@ -37,7 +37,7 @@ class TreeCoach(
     /** Current club ("" = between jobs). */
     var teamId: String,
     var calling: Int,
-    var recruiting: Int,
+    var scouting: Int,
     var development: Int,
     var scheme: Scheme,
     var age: Int,
@@ -45,13 +45,11 @@ class TreeCoach(
     var stops: MutableList<TreeStop> = mutableListOf(),
     var divTitles: Int = 0,
     var playoffTrips: Int = 0,
-    var natTitles: Int = 0,
+    var superBowls: Int = 0,
     /** Losing seasons in a row in his current head coaching job. */
     var badYears: Int = 0,
     /** Seasons out of coaching in a row. */
     var idleYears: Int = 0,
-    /** Former pro player id, when he is an NFL alum of your club. */
-    val proId: Int = 0,
 ) {
     val active get() = !retired
     val hcWins get() = stops.filter { it.role == Role.HC }.sumOf { it.wins }
@@ -110,13 +108,13 @@ object CoachingTree {
     fun seasonsLabel(from: Int, to: Int) = if (from == to) "$from" else "$from-${to % 100}"
 
     /** Totals for the tree summary card. */
-    class Summary(val coaches: Int, val headCoaches: Int, val activeHeadCoaches: Int, val hcWins: Int, val hcLosses: Int, val divTitles: Int, val natTitles: Int)
+    class Summary(val coaches: Int, val headCoaches: Int, val activeHeadCoaches: Int, val hcWins: Int, val hcLosses: Int, val divTitles: Int, val superBowls: Int)
 
     fun summary(c: Career): Summary {
         val branch = c.tree.coaches.filter { !it.mentor }
         val hcs = branch.filter { it.stops.any { s -> s.role == Role.HC } }
         return Summary(branch.size, hcs.size, branch.count { it.active && it.role == Role.HC && it.current != null },
-            hcs.sumOf { it.hcWins }, hcs.sumOf { it.hcLosses }, branch.sumOf { it.divTitles }, branch.sumOf { it.natTitles })
+            hcs.sumOf { it.hcWins }, hcs.sumOf { it.hcLosses }, branch.sumOf { it.divTitles }, branch.sumOf { it.superBowls })
     }
 
     // ---------- joining the tree ----------
@@ -147,8 +145,8 @@ object CoachingTree {
         val existing = co.treeId.takeIf { it != 0 }?.let { byId(c, it) }
         val t = existing ?: TreeCoach(
             c.tree.nextId++, co.name, servedUnder = "${co.role.label} under you at ${c.userTeam.club}, ${seasonsLabel(firstYear, lastYear)}",
-            role = co.role, teamId = c.userTeamId, calling = co.calling, recruiting = co.recruiting, development = co.development,
-            scheme = co.scheme, age = co.age + (lastYear - firstYear).coerceAtLeast(0), proId = co.proId,
+            role = co.role, teamId = c.userTeamId, calling = co.calling, scouting = co.scouting, development = co.development,
+            scheme = co.scheme, age = co.age + (lastYear - firstYear).coerceAtLeast(0),
         ).also { c.tree.coaches += it }
         // Close his stint on your staff.
         val stint = t.stops.lastOrNull()?.takeIf { it.to == 0 && it.teamId == c.userTeamId }
@@ -193,7 +191,7 @@ object CoachingTree {
         val t = c.tree.coaches.firstOrNull { it.mentor && it.name == hc.name && it.teamId == c.userTeamId }
             ?: TreeCoach(
                 c.tree.nextId++, hc.name, mentor = true, servedUnder = "You were his ${c.role.label} at ${c.userTeam.club}",
-                role = Role.HC, teamId = c.userTeamId, calling = hc.calling, recruiting = hc.recruiting, development = hc.development,
+                role = Role.HC, teamId = c.userTeamId, calling = hc.calling, scouting = hc.scouting, development = hc.development,
                 scheme = hc.scheme, age = hc.age, stops = mutableListOf(TreeStop(c.userTeamId, Role.HC, c.season)),
             ).also { c.tree.coaches += it }
         val first = t.stops.first().from
@@ -204,8 +202,8 @@ object CoachingTree {
         }
     }
 
-    private fun TreeCoach.copyLabel(label: String) = TreeCoach(id, name, parentId, mentor, label, role, teamId, calling, recruiting, development,
-        scheme, age, retired, stops, divTitles, playoffTrips, natTitles, badYears, idleYears, proId)
+    private fun TreeCoach.copyLabel(label: String) = TreeCoach(id, name, parentId, mentor, label, role, teamId, calling, scouting, development,
+        scheme, age, retired, stops, divTitles, playoffTrips, superBowls, badYears, idleYears)
 
     private fun moveTo(c: Career, t: TreeCoach, teamId: String, role: Role) {
         t.stops.lastOrNull()?.takeIf { it.to == 0 }?.let { it.to = c.season }
@@ -238,7 +236,7 @@ object CoachingTree {
                 if (t.role == Role.HC) {
                     if (ts.divChampion) t.divTitles++
                     if (ts.id in c.playoffSeeds) t.playoffTrips++
-                    if (c.champion == ts.id) t.natTitles++
+                    if (c.champion == ts.id) t.superBowls++
                     val pct = ts.wins.toDouble() / (ts.wins + ts.losses).coerceAtLeast(1)
                     t.badYears = if (pct < 0.42) t.badYears + 1 else if (pct >= 0.5) 0 else t.badYears
                 }
@@ -259,7 +257,7 @@ object CoachingTree {
         val who = if (t.mentor) "Your old boss" else if (generation(c, t) == 1) "Your coaching tree" else "Your coaching tree (2nd generation)"
         val club = c.info(ts.id).club
         return when {
-            c.champion == ts.id -> "$who: ${t.name} won the national title at $club!"
+            c.champion == ts.id -> "$who: ${t.name} won the Super Bowl with $club!"
             ts.divChampion -> "$who: ${t.name} won the ${c.info(ts.id).division} title at $club (${ts.record})."
             ts.wins >= 10 -> "$who: ${t.name} went ${ts.record} at $club."
             else -> null
@@ -353,7 +351,7 @@ object CoachingTree {
             val from = (c.season - rng.nextInt(1, 4)).coerceAtLeast(stop.from)
             val kid = TreeCoach(
                 c.tree.nextId++, name, parentId = t.id, servedUnder = "${role.label} under ${t.name} at ${c.info(stop.teamId).club}, ${seasonsLabel(from, c.season)}",
-                role = role, teamId = stop.teamId, calling = level, recruiting = (level + rng.nextInt(-10, 11)).coerceIn(35, 95),
+                role = role, teamId = stop.teamId, calling = level, scouting = (level + rng.nextInt(-10, 11)).coerceIn(35, 95),
                 development = (level + rng.nextInt(-10, 11)).coerceIn(35, 95), scheme = schemes[rng.nextInt(schemes.size)], age = rng.nextInt(34, 52),
                 stops = mutableListOf(TreeStop(stop.teamId, role, from, c.season, ts.wins, ts.losses)),
             )
@@ -370,16 +368,15 @@ object CoachingTree {
     /** Tree coaches who would come work for you as [role]: not head coaches, not already on your staff, right side of the ball. */
     fun candidates(c: Career, role: Role): List<Coach> {
         if (c.role != Role.HC) return emptyList()
-        val p4 = c.userTeam.division in Postseason.POWER4
         val mine = c.userSeason.prestige
         return c.tree.coaches.filter { t ->
             t.active && t.role != Role.HC && t.scheme.offense == (role == Role.OC) && !onYourStaff(c, t) &&
                 (t.teamId.isEmpty() || (c.ts(t.teamId)?.prestige ?: 0) <= mine + 5 || t.role != role)
         }.sortedByDescending { it.calling }.take(2).map { t ->
-            val market = ((t.calling - 40) * (if (p4) 45 else 12) + 200).coerceAtLeast(150)
+            val market = ((t.calling - 40) * 85 + 300).coerceAtLeast(Staff.MIN_SALARY_K)
             Coach(
-                t.name, role, t.calling, t.recruiting, t.development, t.scheme, (market * LOYALTY_DISCOUNT).roundToInt().coerceAtLeast(Staff.MIN_SALARY_K),
-                t.age, proId = t.proId, alumNote = "Your coaching tree: ${t.servedUnder}. Now: ${jobLine(c, t).lowercaseFirst()}.",
+                t.name, role, t.calling, t.scouting, t.development, t.scheme, (market * LOYALTY_DISCOUNT).roundToInt().coerceAtLeast(Staff.MIN_SALARY_K),
+                t.age, note = "Your coaching tree: ${t.servedUnder}. Now: ${jobLine(c, t).lowercaseFirst()}.",
                 since = c.season + 1, treeId = t.id,
             )
         }
@@ -397,10 +394,9 @@ object CoachingTree {
                 moveTo(c, t, "", if (t.scheme.offense) Role.OC else Role.DC)
                 c.news.add(0, "${t.name} from your coaching tree was let go when you took his job.")
             } else if (c.staff.none { it.role == t.role }) {
-                val p4 = c.userTeam.division in Postseason.POWER4
-                c.staff += Coach(t.name, t.role, t.calling, t.recruiting, t.development, t.scheme,
-                    if (t.role == Role.HC) 0 else ((t.calling - 40) * (if (p4) 45 else 12) + 200).coerceAtLeast(150),
-                    t.age, proId = t.proId, since = c.season + 1, treeId = t.id)
+                        c.staff += Coach(t.name, t.role, t.calling, t.scouting, t.development, t.scheme,
+                    if (t.role == Role.HC) 0 else ((t.calling - 40) * 85 + 300).coerceAtLeast(Staff.MIN_SALARY_K),
+                    t.age, since = c.season + 1, treeId = t.id)
                 c.news.add(0, "${t.name} from your coaching tree is already on staff here as ${t.role.longLabel}.")
             }
         }

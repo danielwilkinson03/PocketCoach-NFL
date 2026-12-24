@@ -7,15 +7,15 @@ import kotlin.random.Random
 /**
  * Coach reputation and club prestige, built like the real thing.
  *
- * Reputation (0-100) is what the country thinks of you right now. It is not a running total: each season gets a
- * grade (0-100) from the size of the job, how far you beat what the program should win, and what you won. Your
+ * Reputation (0-100) is what the league thinks of you right now. It is not a running total: each season gets a
+ * grade (0-100) from the size of the job, how far you beat what the club should win, and what you won. Your
  * reputation then moves part of the way toward your recent resume (the last four seasons, newest counting most)
  * plus a little career legacy for titles. So a solid coach settles where their resume says they belong, gains slow
  * down near the top (only titles keep you in the 90s), and a bad year costs you.
  *
- * Prestige (5-99) is the program's national standing. Each offseason every club is graded by where it finished
- * nationally, and its prestige drifts toward that grade and its long-term brand. Blue bloods stay near the top
- * through a bad year, a rising program climbs a few points a year, and it takes years of winning to become elite.
+ * Prestige (5-99) is the club's national standing. Each offseason every club is graded by where it finished
+ * in the league, and its prestige drifts toward that grade and its long-term brand. Powerhouses stay near the top
+ * through a bad year, a rising club climbs a few points a year, and it takes years of winning to become elite.
  */
 object Reputation {
     /** How many recent seasons make up the resume, newest first, and their weights. */
@@ -25,32 +25,31 @@ object Reputation {
     private const val RISE = 0.40
     private const val FALL = 0.50
 
-    /** Wins a program of this prestige is expected to get in a 12-game season. */
-    fun expectedWins(prestige: Int): Double = (2.5 + prestige * 0.095).coerceIn(3.0, 11.5)
+    /** Wins a club of this prestige is expected to get in a 17-game season. */
+    fun expectedWins(prestige: Int): Double = (4.5 + prestige * 0.08).coerceIn(4.0, 12.0)
 
     /** Playoff games this team won this season. */
     fun playoffWins(c: Career, teamId: String): Int = c.schedule.count {
-        it.played && it.involves(teamId) && it.winnerId() == teamId &&
-            (it.label.startsWith("Playoff") || it.label == "National Championship")
+        it.played && it.involves(teamId) && it.winnerId() == teamId && Postseason.isPlayoffGame(it)
     }
 
     /**
-     * The season's grade for the user's coaching, 0-100. 50 is a solid year at a mid-sized program;
-     * 100 takes a national title (or a run like it at a big club).
+     * The season's grade for the user's coaching, 0-100. 50 is a solid year at a mid-sized club;
+     * 100 takes a Super Bowl (or a run like it at a big club).
      */
     fun seasonGrade(c: Career, goalsMet: Int, goalsTotal: Int): Int {
         val us = c.userSeason
-        val games = (us.wins + us.losses).coerceAtLeast(1)
+        val games = us.games.coerceAtLeast(1)
         val prestige = us.prestige
         val stage = 15 + prestige * 0.35
-        val overperform = ((us.wins - expectedWins(prestige) * games / 12.0) * 3.0).coerceIn(-18.0, 15.0)
-        val record = us.wins.toDouble() / games * 25
+        val overperform = ((us.wins - expectedWins(prestige) * games / 17.0) * 2.4).coerceIn(-18.0, 15.0)
+        val record = us.pct * 25
         val inPlayoff = c.userTeamId in c.playoffSeeds
         var won = 0.0
         if (us.divChampion) won += 8
         if (inPlayoff) won += 8 + playoffWins(c, c.userTeamId) * 4
         if (c.champion == c.userTeamId) won += 14
-        won += when (us.rank) { in 1..10 -> 5; in 11..25 -> 2; else -> 0 }
+        won += when (us.rank) { in 1..5 -> 5; in 6..12 -> 2; else -> 0 }
         val goals = (goalsMet * 2 - (goalsTotal - goalsMet) * 2).toDouble()
         val losing = if (us.wins < us.losses) -5 else 0
         var grade = stage + overperform + record + won + goals + losing
@@ -63,8 +62,8 @@ object Reputation {
 
     /** Career legacy: national and division titles keep a coach's name warm even after a down year. */
     fun legacy(c: Career): Int {
-        val titles = c.history.count { it.finish == "National champion" }
-        val divTitles = c.history.count { it.finish == "Division champion" }
+        val titles = c.history.count { it.finish == "Super Bowl champion" }
+        val divTitles = c.history.count { it.divChampion }
         return (titles * 4).coerceAtMost(12) + divTitles.coerceAtMost(4)
     }
 
@@ -109,9 +108,9 @@ object Reputation {
     /**
      * Every club's season grade on the prestige scale. Clubs are ordered by their national power score
      * (record, strength, schedule, titles) and each gets the prestige of the club at that spot today,
-     * so the spread of prestige across the country stays the same while clubs trade places.
+     * so the spread of prestige around the league stays the same while clubs trade places.
      */
-    fun programGrades(c: Career): Map<String, Int> {
+    fun clubGrades(c: Career): Map<String, Int> {
         val order = SeasonEngine.powerScores(c).map { it.first.id }
         val ladder = c.teams.map { it.prestige }.sortedDescending()
         return order.mapIndexed { i, id ->
@@ -121,13 +120,13 @@ object Reputation {
     }
 
     /**
-     * Offseason: every program's prestige drifts toward this season's grade and its long-term brand. The new
-     * order is then laid back onto the real country's prestige ladder, so clubs trade places but the nation
-     * keeps its shape: a handful of blue bloods, a broad middle and a real bottom (averaging alone would squeeze
+     * Offseason: every club's prestige drifts toward this season's grade and its long-term brand. The new
+     * order is then laid back onto the real country's prestige ladder, so clubs trade places but the league
+     * keeps its shape: a handful of powerhouses, a broad middle and a real bottom (averaging alone would squeeze
      * everyone toward the middle over a long career).
      */
     fun updatePrestige(c: Career, rng: Random) {
-        val grades = programGrades(c)
+        val grades = clubGrades(c)
         val drifted = c.teams.associate { t ->
             val info = c.info(t.id)
             val brand = if (info.brand > 0) info.brand else info.prestige

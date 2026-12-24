@@ -508,7 +508,7 @@ object SeasonEngine {
 
     fun rankText(c: Career, id: String): String {
         val r = c.ts(id)?.rank ?: 0
-        return if (r > 0) "No. $r" else "unranked"
+        return if (r > 0) "No. $r" else "in the bottom of the league"
     }
 
     /** Everyone in the power rankings, best first. */
@@ -661,7 +661,7 @@ object SeasonEngine {
         for (p in done) {
             c.roster.removeAll { it.id == p.id }
             c.depth.values.forEach { it.remove(p.id) }
-            Honors.playerLeft(c, p)
+            Honors.playerRetired(c, c.userTeamId, p)?.let { c.news.add(0, it) }
             if (p.overall >= 68) c.news.add(0, "${p.position.label} ${p.name} announced his retirement after ${plural(p.exp + 1, "season")}.")
         }
         c.news.addAll(0, League.retirements(c))
@@ -677,7 +677,6 @@ object SeasonEngine {
             OffseasonStep.NONE -> {}
             OffseasonStep.RESIGN -> {
                 val gone = FrontOffice.closeReSigning(c)
-                gone.forEach { Honors.playerLeft(c, it) }
                 if (gone.isNotEmpty()) c.news.add(0, "${plural(gone.size, "player")} on your roster hit free agency: " +
                     gone.take(4).joinToString { "${it.position.label} ${it.name}" } + (if (gone.size > 4) " and more." else "."))
                 Fans.lostPlayers(c, gone)
@@ -707,7 +706,6 @@ object SeasonEngine {
             }
             OffseasonStep.CUTS -> {
                 val cut = FrontOffice.staffCuts(c)
-                cut.forEach { Honors.playerLeft(c, it) }
                 if (cut.isNotEmpty()) c.news.add(0, "Final cuts: ${plural(cut.size, "player")} released to get to ${FrontOffice.ROSTER_LIMIT}.")
                 FrontOffice.fillSquad(c)
                 startNextSeason(c)
@@ -748,7 +746,7 @@ object SeasonEngine {
         c.positionMoves.clear()
         // New season, new roster: last year's film still counts, but less.
         c.userFilm = c.userFilm?.faded(0.5)
-        // The committee's proposal becomes a rule (unless it was voted down).
+        // The proposal becomes a rule (unless it was voted down).
         RulesCommittee.enact(c)
         c.season++
         startSeason(c)

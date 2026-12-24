@@ -42,10 +42,10 @@ class RivalryTest {
         assertTrue(known * 10 >= riv.rivalries.size * 8, "known series: $known of ${riv.rivalries.size}")
         val iron = riv.rivalries.first { it.teams.toSet() == setOf("alabama", "auburn") }
         assertTrue(iron.known && iron.winsA + iron.winsB + iron.ties >= 89, "Iron Bowl meetings")
-        val programs = assertNotNull(DataPackLoader.programs())
-        assertTrue(programs.programs.size >= 130)
-        val bama = programs.programs.first { it.id == "alabama" }
-        assertTrue(bama.wins > 900 && bama.nationalTitles.size >= 15, "Alabama history: ${bama.wins} wins, ${bama.nationalTitles.size} titles")
+        val clubs = assertNotNull(DataPackLoader.clubs())
+        assertTrue(clubs.clubs.size >= 130)
+        val bama = clubs.clubs.first { it.id == "alabama" }
+        assertTrue(bama.wins > 900 && bama.superBowls.size >= 15, "Alabama history: ${bama.wins} wins, ${bama.superBowls.size} titles")
     }
 
     @Test
@@ -53,7 +53,7 @@ class RivalryTest {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "minnesota", Role.HC, Difficulty.NORMAL, 11)
         val st = Rivalries.state(c)
         val before = st.series.associate { "${it.a}|${it.b}" to it.meetingsTotal }
-        val winsBefore = st.programs.mapValues { it.value.wins + it.value.losses }
+        val winsBefore = st.clubs.mapValues { it.value.wins + it.value.losses }
         playSeason(c)
         // Every game between two rivals added exactly one meeting, and the trophy went to the winner.
         for (s in st.series) {
@@ -63,11 +63,11 @@ class RivalryTest {
             val last = games.filter { it.label.isEmpty() }.maxByOrNull { it.week }
             if (last != null && s.trophy.isNotEmpty()) assertEquals(last.winnerId(), s.holder, s.trophy)
         }
-        // Program records grew by the games played.
+        // Club records grew by the games played.
         for (t in c.teams) {
-            assertEquals(winsBefore[t.id]!! + t.wins + t.losses, st.programs[t.id]!!.wins + st.programs[t.id]!!.losses, t.id)
+            assertEquals(winsBefore[t.id]!! + t.wins + t.losses, st.clubs[t.id]!!.wins + st.clubs[t.id]!!.losses, t.id)
         }
-        c.champion?.let { assertTrue(c.season in st.programs[it]!!.nationalTitles) }
+        c.champion?.let { assertTrue(c.season in st.clubs[it]!!.superBowls) }
         // Your coaching record matches your season.
         assertEquals(c.userSeason.wins, st.coachVs.sumOf { it.wins })
         // Everything survives a save.
@@ -85,14 +85,14 @@ class RivalryTest {
         assertEquals("minnesota", c.userTeamId)
         assertEquals(5, c.week)
         val st = Rivalries.state(c)
-        val base = DataPackLoader.programs()?.programs?.firstOrNull { it.id == "minnesota" }
-        val p = st.programs["minnesota"]!!
+        val base = DataPackLoader.clubs()?.clubs?.firstOrNull { it.id == "minnesota" }
+        val p = st.clubs["minnesota"]!!
         assertEquals((base?.wins ?: 0) + c.userSeason.wins, p.wins)
         assertEquals(c.userSeason.wins, st.coachVs.sumOf { it.wins })
         SeasonEngine.prepareForGame(c)
         val sim = GameSim(SeasonEngine.gameSetup(c, PlayMode.QUICK_SIM, true, false))
         sim.simToEnd()
         SeasonEngine.finishUserGame(c, sim)
-        assertEquals((base?.wins ?: 0) + c.userSeason.wins, Rivalries.program(c, "minnesota")!!.wins)
+        assertEquals((base?.wins ?: 0) + c.userSeason.wins, Rivalries.club(c, "minnesota")!!.wins)
     }
 }

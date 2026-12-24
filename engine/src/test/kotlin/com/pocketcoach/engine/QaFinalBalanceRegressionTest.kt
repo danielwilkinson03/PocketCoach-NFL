@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Final QA balance pass: the country keeps the data pack's level and spread through the offseason (no inflation,
+ * Final QA balance pass: the league keeps the data pack's level and spread through the offseason (no inflation,
  * no squeeze to the middle), and the playoff committee ranks résumés the way the real one does (Group of 6 teams
  * don't crowd the top 12; Power 4 teams that survived brutal schedules stay ranked).
  */
@@ -37,11 +37,11 @@ class QaFinalBalanceRegressionTest {
         }
         val avg = room.mapValues { it.value.average() }
         println("growth room by class: $avg")
-        assertTrue(avg.getValue("5th") == 0.0, "fifth-year seniors have no growth left: $avg")
-        assertTrue(avg.getValue(Stage.ROOKIE.name) > avg.getValue(Stage.YOUNG.name) + 2, "freshmen have the most room: $avg")
-        assertTrue(avg.getValue(Stage.YOUNG.name) > avg.getValue(Stage.PRIME.name) + 1, "then sophomores: $avg")
-        assertTrue(avg.getValue(Stage.PRIME.name) > avg.getValue(Stage.VETERAN.name), "then juniors: $avg")
-        assertTrue(avg.getValue(Stage.VETERAN.name) < 1.0, "fourth-year seniors are nearly done growing: $avg")
+        assertTrue(avg.getValue("5th") == 0.0, "fifth-year veterans have no growth left: $avg")
+        assertTrue(avg.getValue(Stage.ROOKIE.name) > avg.getValue(Stage.YOUNG.name) + 2, "rookies have the most room: $avg")
+        assertTrue(avg.getValue(Stage.YOUNG.name) > avg.getValue(Stage.PRIME.name) + 1, "then second-year players: $avg")
+        assertTrue(avg.getValue(Stage.PRIME.name) > avg.getValue(Stage.VETERAN.name), "then third-year players: $avg")
+        assertTrue(avg.getValue(Stage.VETERAN.name) < 1.0, "fourth-year veterans are nearly done growing: $avg")
     }
 
     /**
@@ -58,7 +58,7 @@ class QaFinalBalanceRegressionTest {
         fun change(p4: Boolean) = r.seasons[0].rating.keys.filter { power(it) == p4 }.map { r.seasons[1].rating[it]!! - r.seasons[0].rating[it]!! }.average()
         println("mean %.2f -> %.2f, sd %.2f -> %.2f, bottom 10 $bottom, Power 4 change %.2f, others %.2f".format(m0, m1, sd0, sd1, change(true), change(false)))
         assertTrue(kotlin.math.abs(m1 - m0) <= 1.0, "national average holds: $m0 -> $m1")
-        // Elite rosters lose juniors to the NFL draft but reload from a deep two-deep, so the spread holds (7.1 to
+        // Elite rosters lose third-year players to the NFL draft but reload from a deep two-deep, so the spread holds (7.1 to
         // about 6.9; it used to dip to 6.3, then 6.0).
         assertTrue(kotlin.math.abs(sd1 - sd0) <= 0.5, "spread holds: $sd0 -> $sd1")
         assertTrue(bottom[1] <= 65.0, "the bottom ten stay near their start: $bottom")
@@ -122,7 +122,7 @@ class QaFinalBalanceRegressionTest {
                 assertTrue(rank[t.id]!! > 4 || (losses(c, t.id) == 0 && qualityWin), "season $seed: ${t.id} at No. ${rank[t.id]}: $line")
             }
             // Power 4 teams with three or four losses against a top-10 schedule stay ahead of two-loss teams with
-            // schedules outside the top 100, and the three-loss ones stay in the top 25.
+            // schedules outside the top 100, and the three-loss ones stay in the top 10.
             val tough = order.filter { !nonPower(c, it.id) && sos[it.id]!! <= 10 && losses(c, it.id) in 3..4 }
             val soft = order.filter { sos[it.id]!! >= 100 && losses(c, it.id) == 2 }
             for (a in tough) for (b in soft) assertTrue(rank[a.id]!! < rank[b.id]!!, "season $seed: ${a.id} (${a.wins}-${a.losses}, sos ${sos[a.id]}) behind ${b.id} (${b.wins}-${b.losses}, sos ${sos[b.id]})")

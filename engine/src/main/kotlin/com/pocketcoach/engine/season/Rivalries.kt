@@ -7,13 +7,11 @@ import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
 /**
- * Rivalry trophies, all-time series records, win streaks and program history.
+ * Rivalry trophies, all-time series records, win streaks and club history.
  *
- * Real history (series records through the 2025 season, who holds each trophy, national and division
- * titles, bowl records, win streaks going into 2026) comes from the data pack (rivalries.json and
- * programs.json). The career keeps its own copy in [LegacyState] and adds every game it plays.
- * Player and team record books live in the awards thread's Honors; this file is only about rivalries,
- * trophies, streaks and program totals.
+ * Real history (every division rivalry's results since 1999, who won last, streaks) comes from the data pack
+ * (rivalries.json). The career keeps its own copy in [LegacyState] and adds every game it plays. Player and team record
+ * books live in [Honors]; this file is only about rivalries, trophies, streaks and club totals.
  */
 @Serializable
 class Meeting(
@@ -60,19 +58,16 @@ class SeriesState(
 }
 
 @Serializable
-class ProgramState(
+class ClubState(
     val id: String,
     var wins: Int = 0,
     var losses: Int = 0,
     var ties: Int = 0,
-    val nationalTitles: MutableList<Int> = mutableListOf(),
+    val superBowls: MutableList<Int> = mutableListOf(),
     val divTitles: MutableList<Int> = mutableListOf(),
-    var bowlWins: Int = 0,
-    var bowlLosses: Int = 0,
-    var bowlTies: Int = 0,
-    var cfpWins: Int = 0,
-    var cfpLosses: Int = 0,
-    val cfpYears: MutableList<Int> = mutableListOf(),
+    var playoffWins: Int = 0,
+    var playoffLosses: Int = 0,
+    val playoffYears: MutableList<Int> = mutableListOf(),
     var firstSeason: Int = 0,
     /** False when the data pack had no real history for this club: totals count from the first season of the save. */
     var allTime: Boolean = true,
@@ -84,7 +79,7 @@ class ProgramState(
     var streakStart: Int = 0,
 ) {
     val record get() = if (ties > 0) "$wins-$losses-$ties" else "$wins-$losses"
-    val bowlRecord get() = if (bowlTies > 0) "$bowlWins-$bowlLosses-$bowlTies" else "$bowlWins-$bowlLosses"
+    val playoffRecord get() = "$playoffWins-$playoffLosses"
 }
 
 @Serializable
@@ -104,14 +99,16 @@ class GroupTrophy(val id: String, val name: String, val teams: List<String>, var
 
 /** Your own record as a coach against one club. */
 @Serializable
-class CoachVs(val teamId: String, var wins: Int = 0, var losses: Int = 0)
+class CoachVs(val teamId: String, var wins: Int = 0, var losses: Int = 0, var ties: Int = 0) {
+    val record get() = if (ties > 0) "$wins-$losses-$ties" else "$wins-$losses"
+}
 
 @Serializable
 class LegacyState(
     var initialized: Boolean = false,
     @Serializable(with = com.pocketcoach.engine.save.PackedSeries::class)
     val series: MutableList<SeriesState> = mutableListOf(),
-    val programs: MutableMap<String, ProgramState> = mutableMapOf(),
+    val clubs: MutableMap<String, ClubState> = mutableMapOf(),
     val groups: MutableList<GroupTrophy> = mutableListOf(),
     /** Trophies your teams won or kept while you coached there. */
     val trophyCase: MutableList<TrophyWin> = mutableListOf(),
@@ -119,23 +116,23 @@ class LegacyState(
     /** Your own career win streak as a coach (any role), and the longest. */
     var coachStreak: Int = 0,
     var coachLongest: Int = 0,
-    /** Last season whose titles were added to program history. */
+    /** Last season whose titles were added to club history. */
     var closedSeason: Int = 0,
     /** Game keys (season-week-home-away) already counted, so a game is never counted twice. */
     val counted: MutableSet<String> = mutableSetOf(),
-    /** Rivalry headlines from around the country waiting for this week's summary. */
+    /** Rivalry headlines from around the league waiting for this week's summary. */
     val pending: MutableList<String> = mutableListOf(),
 )
 
 object Rivalries {
     private val packRivalries get() = DataPackLoader.rivalries()?.rivalries.orEmpty()
 
-    /** The game's name for a matchup ("Iron Bowl"), or "" if it isn't a named rivalry. */
+    /** The game's name for a matchup ("Battle of Ohio"), or "" if it isn't a named rivalry. */
     fun nameFor(a: String, b: String): String = packRivalries.firstOrNull { it.teams.toSet() == setOf(a, b) }?.name ?: ""
 
     fun series(c: Career, a: String, b: String): SeriesState? = state(c).series.firstOrNull { it.involves(a) && it.involves(b) && a != b }
 
-    fun program(c: Career, id: String): ProgramState? = state(c).programs[id]
+    fun club(c: Career, id: String): ClubState? = state(c).clubs[id]
 
     /** Every rivalry of one club, the busiest first. */
     fun seriesFor(c: Career, id: String): List<SeriesState> =
@@ -165,16 +162,7 @@ object Rivalries {
             if (g.teams.any { it !in known }) continue
             st.groups += GroupTrophy(g.id, g.name, g.teams, holder = if (real) g.holder else "")
         }
-        val programs = DataPackLoader.programs()?.programs.orEmpty().associateBy { it.id }
-        for (t in c.teams) {
-            val p = programs[t.id]
-            st.programs[t.id] = if (p != null && real) ProgramState(
-                t.id, p.wins, p.losses, p.ties, p.nationalTitles.toMutableList(), p.divTitles.toMutableList(),
-                p.bowlWins, p.bowlLosses, p.bowlTies, p.cfpWins, p.cfpLosses, p.cfpYears.toMutableList(), p.firstSeason,
-                allTime = true, streak = p.streak, homeStreak = p.homeStreak,
-                longestWinStreak = maxOf(p.streak, 0), longestWinYears = if (p.streak > 0) "${p.streakStart}-" else "", streakStart = p.streakStart,
-            ) else ProgramState(t.id, firstSeason = c.season, allTime = false)
-        }
+        for (t in c.teams) st.clubs[t.id] = ClubState(t.id, firstSeason = c.season, allTime = false)
         // Games this save already played (a save from before this feature, mid-season) count right away.
         for (g in c.schedule.filter { it.played }.sortedBy { it.week }) recordGame(c, g)
     }
@@ -196,32 +184,27 @@ object Rivalries {
         ) else SeriesState(a, b, r.name, r.trophy, r.group, allTime = false)
     }
 
-    /** Add one finished game to series records, trophies, streaks and program totals. Returns headlines. */
+    /** Add one finished game to series records, trophies, streaks and club totals. Returns headlines. */
     fun recordGame(c: Career, g: ScheduledGame): List<String> {
         val st = c.legacy
         if (!st.initialized) { init(c, st); return emptyList() }
         if (!g.played) return emptyList()
         val key = "${c.season}-${g.week}-${g.homeId}-${g.awayId}"
         if (!st.counted.add(key)) return emptyList()
-        val winner = g.winnerId() ?: return emptyList()
+        val winner = g.winnerId()
+        if (winner == null) { recordTie(c, g); return emptyList() }
         val loser = g.opponentOf(winner)
         val ws = maxOf(g.homeScore!!, g.awayScore!!)
         val ls = minOf(g.homeScore!!, g.awayScore!!)
         val out = mutableListOf<String>()
 
-        // Program totals and streaks.
-        val postseason = g.week >= c.firstPostseasonWeek
-        val cfp = g.label.startsWith("Playoff") || g.label == "National Championship"
-        val loserRun = st.programs[loser]?.streak ?: 0
+        // Club totals and streaks.
+        val playoff = Postseason.isPlayoffGame(g)
+        val loserRun = st.clubs[loser]?.streak ?: 0
         for (id in listOf(winner, loser)) {
-            val p = st.programs[id] ?: continue
+            val p = st.clubs[id] ?: continue
             val won = id == winner
-            if (won) p.wins++ else p.losses++
-            if (postseason && g.label.isNotEmpty()) {
-                if (cfp) { if (won) p.cfpWins++ else p.cfpLosses++ }
-                // Playoff games in the big bowls count as bowl games too, like the real record books.
-                if (!cfp || g.neutral) { if (won) p.bowlWins++ else p.bowlLosses++ }
-            }
+            if (playoff) { if (won) p.playoffWins++ else p.playoffLosses++ } else if (won) p.wins++ else p.losses++
             if (won) {
                 if (p.streak <= 0) { p.streak = 0; p.streakStart = c.season }
                 p.streak++
@@ -234,7 +217,7 @@ object Rivalries {
             }
             if (!g.neutral && g.homeId == id) p.homeStreak = if (won) maxOf(p.homeStreak, 0) + 1 else 0
         }
-        val wp = st.programs[winner]
+        val wp = st.clubs[winner]
         if (wp != null && wp.streak >= 10 && wp.streak % 5 == 0) out += "${c.info(winner).club} has won ${wp.streak} straight."
         if (loserRun >= 8) out += "${c.info(winner).club} ends ${c.info(loser).club}'s $loserRun-game winning streak."
 
@@ -248,7 +231,7 @@ object Rivalries {
             s.meetings += Meeting(c.season, winner, ws, ls, if (g.neutral) "" else g.homeId)
             if (s.meetings.size > 40) s.meetings.removeAt(0)
             if (s.streak > s.longest) {
-                // Teams can meet twice in a season (a title-game or bowl rematch), so the streak's first year comes from
+                // Teams can meet twice in a season (division rivals play home and away, and may meet again in the playoffs), so the streak's first year comes from
                 // the meetings, not from counting back one season per win.
                 val start = if (s.meetings.size >= s.streak) s.meetings[s.meetings.size - s.streak].season
                     else c.season - s.streak + 1
@@ -258,7 +241,7 @@ object Rivalries {
             s.lastYear = c.season
             s.lastScore = "${c.info(winner).club} $ws, ${c.info(loser).club} $ls"
             if (ws - ls > s.bigWinMargin) { s.bigWinMargin = ws - ls; s.bigWinTeam = winner; s.bigWinText = "${c.info(winner).club}, $ws-$ls (${c.season})" }
-            // A trophy goes only with the rivalry game itself: a rematch in a title game, bowl or playoff counts in the
+            // A trophy goes only with the rivalry game itself: a playoff rematch counts in the
             // series record but leaves the trophy where it is.
             val trophyGame = s.trophy.isNotEmpty() && g.label.isEmpty()
             if (trophyGame) s.holder = winner
@@ -298,7 +281,23 @@ object Rivalries {
         return out
     }
 
-    private fun isNotable(c: Career, a: String, b: String) = (c.ts(a)?.rank ?: 0) in 1..25 || (c.ts(b)?.rank ?: 0) in 1..25 ||
+    /** A tie: nobody's streak goes on, and trophies stay where they are. */
+    private fun recordTie(c: Career, g: ScheduledGame) {
+        val st = c.legacy
+        for (id in listOf(g.homeId, g.awayId)) st.clubs[id]?.let { it.ties++; it.streak = 0 }
+        st.series.firstOrNull { it.involves(g.homeId) && it.involves(g.awayId) }?.let {
+            it.ties++; it.streak = 0; it.streakTeam = ""
+            it.lastYear = c.season
+            it.lastScore = "${g.homeScore}-${g.awayScore} tie"
+        }
+        if (g.involves(c.userTeamId)) {
+            val opp = g.opponentOf(c.userTeamId)
+            (st.coachVs.firstOrNull { it.teamId == opp } ?: CoachVs(opp).also { st.coachVs += it }).ties++
+            st.coachStreak = 0
+        }
+    }
+
+    private fun isNotable(c: Career, a: String, b: String) = (c.ts(a)?.rank ?: 0) in 1..10 || (c.ts(b)?.rank ?: 0) in 1..10 ||
         c.info(a).division == c.userTeam.division || c.info(b).division == c.userTeam.division
 
     /** A shared trophy is decided once all its games this season are played: most wins takes it, a split keeps it with the holder. */
@@ -324,7 +323,7 @@ object Rivalries {
         return if (old != newHolder) "${c.info(newHolder).club} wins the ${grp.name}." else "${c.info(newHolder).club} keeps the ${grp.name}."
     }
 
-    /** End of a season: national and division titles and playoff trips go into program history. */
+    /** End of a season: Super Bowls, division titles and playoff trips go into club history. */
     fun closeSeason(c: Career) {
         val st = state(c)
         if (st.closedSeason >= c.season) return
@@ -332,11 +331,11 @@ object Rivalries {
         // Only this season's games could still be offered twice; older keys just grow the save.
         st.counted.removeAll { !it.startsWith("${c.season}-") }
         for (t in c.teams) {
-            val p = st.programs[t.id] ?: continue
+            val p = st.clubs[t.id] ?: continue
             if (t.divChampion && c.season !in p.divTitles) p.divTitles += c.season
-            if (t.id in c.playoffSeeds && c.season !in p.cfpYears) p.cfpYears += c.season
+            if (t.id in c.playoffSeeds && c.season !in p.playoffYears) p.playoffYears += c.season
         }
-        c.champion?.let { ch -> st.programs[ch]?.let { if (c.season !in it.nationalTitles) it.nationalTitles += c.season } }
+        c.champion?.let { ch -> st.clubs[ch]?.let { if (c.season !in it.superBowls) it.superBowls += c.season } }
     }
 
     /** One line for the opponent card and pregame: series record, streak and who holds the trophy. */
@@ -358,7 +357,7 @@ object Rivalries {
             return "$lead$since$streak"
         }
         val cv = coachVs(c, them) ?: return null
-        return "Your record vs ${c.info(them).club}: ${cv.wins}-${cv.losses}"
+        return "Your record vs ${c.info(them).club}: ${cv.record}"
     }
 
     fun trophyHolderLine(c: Career, us: String, them: String): String? {

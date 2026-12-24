@@ -11,15 +11,15 @@ enum class OfferStatus { OFFERED, INTERVIEW, PASSED }
 
 /** What an answer in an interview is really selling. */
 @Serializable
-enum class Pitch { WIN_NOW, BUILD, RECRUIT, MONEY, CULTURE }
+enum class Pitch { WIN_NOW, BUILD, ROSTER, MONEY, CULTURE }
 
 /** What the person hiring you cares about. General managers hire head coaches; head coaches hire coordinators. */
 enum class BossStyle(val label: String, val blurb: String, val wants: Pitch, val likes: Pitch, val dislikes: Pitch) {
-    WIN_NOW("Win-now boss", "The fans are restless and the boss wants results this season. No patience for rebuilding talk.", Pitch.WIN_NOW, Pitch.RECRUIT, Pitch.BUILD),
+    WIN_NOW("Win-now boss", "The fans are restless and the boss wants results this season. No patience for rebuilding talk.", Pitch.WIN_NOW, Pitch.ROSTER, Pitch.BUILD),
     BUILDER("Long-term builder", "Wants a coach who'll stay and build something that lasts. Hates promises that can't be kept.", Pitch.BUILD, Pitch.CULTURE, Pitch.WIN_NOW),
-    TALENT("Talent first", "Believes games are won in recruiting. Wants to hear how you'll land players.", Pitch.RECRUIT, Pitch.WIN_NOW, Pitch.MONEY),
-    BUSINESS("Business-minded", "Runs things like a company: budgets, donors, ticket sales. Dislikes careless spending.", Pitch.MONEY, Pitch.BUILD, Pitch.RECRUIT),
-    OLD_CLUB("Old school", "Cares about discipline, character and doing things the right way. Turned off by talk of money.", Pitch.CULTURE, Pitch.BUILD, Pitch.MONEY),
+    TALENT("Talent first", "Believes games are won in April. Wants to hear how you'd draft and build a roster.", Pitch.ROSTER, Pitch.WIN_NOW, Pitch.MONEY),
+    BUSINESS("Business-minded", "Runs things like a company: the cap, budgets, ticket sales. Dislikes careless spending.", Pitch.MONEY, Pitch.BUILD, Pitch.ROSTER),
+    OLD_SCHOOL("Old school", "Cares about discipline, character and doing things the right way. Turned off by talk of money.", Pitch.CULTURE, Pitch.BUILD, Pitch.MONEY),
 }
 
 /** One interview question with the three answers you can give (each selling one [Pitch]). */
@@ -43,7 +43,7 @@ class InterviewResult(
 
 /**
  * Job interviews: clubs that want you bring you in before they offer. You answer four questions about your plan,
- * staff and recruiting; the general manager (or, for coordinator jobs, the head coach) has a style that decides
+ * staff and roster; the owner and general manager (or, for coordinator jobs, the head coach) has a style that decides
  * which answers land. Your resume (reputation against the job, last season, a firing) is the starting point, and
  * you need to beat the other finalist to get the offer. One interview per club, no retakes.
  */
@@ -58,8 +58,8 @@ object Interviews {
     fun interviewer(offer: JobOffer): String = if (offer.role == Role.HC) "General manager" else "Head coach"
 
     /**
-     * The style of whoever hires for this job. An general manager stays for years (it changes about every six
-     * seasons); a head coach hiring coordinators is a new read each year. Big brands lean win-now, smaller programs
+     * The style of whoever hires for this job. A general manager stays for years (it changes about every six
+     * seasons); a head coach hiring coordinators is a new read each year. Strong clubs lean win-now, weaker clubs
      * lean toward builders and budgets.
      */
     fun style(c: Career, offer: JobOffer): BossStyle {
@@ -68,11 +68,11 @@ object Interviews {
         val prestige = c.ts(offer.teamId)?.prestige ?: c.info(offer.teamId).prestige
         val weights = BossStyle.entries.associateWith { s ->
             when (s) {
-                BossStyle.WIN_NOW -> if (prestige >= 75) 4 else 2
+                BossStyle.WIN_NOW -> if (prestige >= 65) 4 else 2
                 BossStyle.BUILDER -> if (prestige < 55) 3 else 2
                 BossStyle.TALENT -> 2
                 BossStyle.BUSINESS -> if (prestige < 55) 3 else 2
-                BossStyle.OLD_CLUB -> 2
+                BossStyle.OLD_SCHOOL -> 2
             }
         }
         var roll = rng.nextInt(weights.values.sum())
@@ -84,63 +84,63 @@ object Interviews {
         "What does your first year look like?" to mapOf(
             Pitch.WIN_NOW to "We compete for the division right away. This roster is good enough to win now.",
             Pitch.BUILD to "Year one lays the foundation. Give me three years and we'll be built to last.",
-            Pitch.RECRUIT to "It starts on the recruiting trail. Better players this winter, better results next fall.",
-            Pitch.MONEY to "I'll grow the brand: sellouts, new donors, a team people pay to watch.",
-            Pitch.CULTURE to "Discipline first. Go to class, play hard and do things the right way.",
+            Pitch.ROSTER to "It starts with the roster. A good draft in April, better results in the fall.",
+            Pitch.MONEY to "Smart money: a healthy cap, a full stadium and a team people pay to watch.",
+            Pitch.CULTURE to "Discipline first. Be on time, play hard and do things the right way.",
         ),
         "Tell me about the staff you'd want around you." to mapOf(
             Pitch.WIN_NOW to "Proven winners. I want coaches who've already won big.",
             Pitch.BUILD to "Teachers who develop players, even if they're young and unknown.",
-            Pitch.RECRUIT to "Ace recruiters with ties to the high schools in this area.",
+            Pitch.ROSTER to "Coaches with a scout's eye who can find starters on day three.",
             Pitch.MONEY to "A lean staff inside the budget, with a few smart hires.",
             Pitch.CULTURE to "People of character who keep players in line on and off the field.",
         ),
-        "How will you recruit?" to mapOf(
-            Pitch.WIN_NOW to "Hit the transfer portal hard. Ready-made players help us win this year.",
-            Pitch.BUILD to "High school players we can develop for four or five years.",
-            Pitch.RECRUIT to "Outwork everyone. I'll be in every living room in the region.",
-            Pitch.MONEY to "Spend NIL money carefully. Only pay for players who move the needle.",
-            Pitch.CULTURE to "Lock down our own state first. Local kids who love this club.",
+        "How would you build this roster?" to mapOf(
+            Pitch.WIN_NOW to "Hit free agency hard. Ready-made players help us win this year.",
+            Pitch.BUILD to "Draft picks we develop and keep for a second contract.",
+            Pitch.ROSTER to "Outwork everyone in scouting. I'll be at every pro day that matters.",
+            Pitch.MONEY to "Spend carefully. No bad contracts, no dead cap, only pay players who move the needle.",
+            Pitch.CULTURE to "Character first. One bad apple can cost you a locker room.",
         ),
         "What would you call a good first season?" to mapOf(
             Pitch.WIN_NOW to "A division title. I don't believe in rebuilding years.",
-            Pitch.BUILD to "Steady progress, better every month, with a bowl game as the floor.",
-            Pitch.RECRUIT to "A top recruiting class. That's the sign the wins are coming.",
-            Pitch.MONEY to "A fuller stadium and more donors than when I got here.",
-            Pitch.CULTURE to "A team that plays hard, stays out of trouble and graduates.",
+            Pitch.BUILD to "Steady progress, better every month, and meaningful games in December.",
+            Pitch.ROSTER to "A rookie class that plays. That's the sign the wins are coming.",
+            Pitch.MONEY to "A fuller stadium and a cleaner cap sheet than when I got here.",
+            Pitch.CULTURE to "A team that plays hard, stays out of trouble and never quits.",
         ),
-        "Our boosters want to meet you. What do you tell them?" to mapOf(
+        "Our owner wants a word. What do you say?" to mapOf(
             Pitch.WIN_NOW to "Back me and I'll bring you a winner, fast.",
             Pitch.BUILD to "This is a long project, and I need you with me for all of it.",
-            Pitch.RECRUIT to "Your money goes straight to NIL for the players we need.",
-            Pitch.MONEY to "I'll be at every event. Donors are part of the team.",
-            Pitch.CULTURE to "I'll run this program with integrity. You'll be proud of it.",
+            Pitch.ROSTER to "Let me help pick the players and I'll turn them into starters.",
+            Pitch.MONEY to "I know this is a business. I'll never waste your money.",
+            Pitch.CULTURE to "I'll run this club with integrity. You'll be proud of it.",
         ),
         "Say you lose three in a row. What do you do?" to mapOf(
             Pitch.WIN_NOW to "Shake it up: new starters, new calls, whatever wins the next one.",
             Pitch.BUILD to "Stick to the plan. One bad month doesn't change the long road.",
-            Pitch.RECRUIT to "Keep recruiting hard so the next class fixes what's broken.",
-            Pitch.MONEY to "Get in front of the media and the donors and keep them calm.",
+            Pitch.ROSTER to "Work the waiver wire and the phones until the roster is fixed.",
+            Pitch.MONEY to "Get in front of the media and the fans and keep them calm.",
             Pitch.CULTURE to "Look at effort and attitude first. Losing teams have a culture problem.",
         ),
         "Why do you want this job?" to mapOf(
             Pitch.WIN_NOW to "You can win big here right now, and I want to win big.",
             Pitch.BUILD to "It's a place where I can build something and stay a long time.",
-            Pitch.RECRUIT to "Look at the talent within a few hours' drive. It's a recruiting gold mine.",
+            Pitch.ROSTER to "Look at the young talent on this roster and the picks you own. I want to build with that.",
             Pitch.MONEY to "The fan base and resources here make this a sleeping giant.",
             Pitch.CULTURE to "I believe in what this club stands for.",
         ),
         "A star breaks team rules the week of a big game. What happens?" to mapOf(
             Pitch.WIN_NOW to "He plays. We handle it after the game.",
             Pitch.BUILD to "He sits a half, and we use it to teach the whole team.",
-            Pitch.RECRUIT to "I handle it privately. Recruits watch how we treat our players.",
+            Pitch.ROSTER to "I handle it privately. Free agents watch how we treat our players.",
             Pitch.MONEY to "We handle it quietly so it never becomes a story.",
             Pitch.CULTURE to "He sits. The rules are the same for everyone.",
         ),
     )
 
     /**
-     * The four questions for this job: your first year, your staff, recruiting, and one more. Each question offers
+     * The four questions for this job: your first year, your staff, the roster, and one more. Each question offers
      * three answers: one the boss wants to hear, one the boss dislikes, and one other, in shuffled order.
      */
     fun questions(c: Career, offer: JobOffer): List<InterviewQuestion> {
@@ -159,7 +159,7 @@ object Interviews {
         val lastGrade = c.history.lastOrNull()?.grade?.takeIf { it >= 0 } ?: 50
         var r = 50.0 + (c.reputation - prestige) * 0.8 + (lastGrade - 50) * 0.3
         if (c.fired) r -= 10
-        // A coordinator who has never run a program has to prove it in the room.
+        // A coordinator who has never run a club has to prove it in the room.
         if (offer.role == Role.HC && c.role != Role.HC && c.history.none { it.role == Role.HC }) r -= 5
         return r.roundToInt().coerceIn(0, 100)
     }

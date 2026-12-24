@@ -96,8 +96,8 @@ class StadiumPulse(val setup: CrowdSetup, val neutral: Boolean) {
 
     companion object {
         /**
-         * Pre-game crowd: program brand, stadium size, night games, rivalries and big matchups.
-         * Domes trap noise. FCS visitors and early-season cupcakes draw a calmer crowd.
+         * Pre-game crowd: club brand, stadium size, night games, rivalries and big matchups.
+         * Domes trap noise. A losing season draws a calmer crowd.
          */
         fun setupFor(
             homeBrand: Int, capacity: Int, night: Boolean, rivalry: String, homeRank: Int, awayRank: Int,
@@ -111,9 +111,9 @@ class StadiumPulse(val setup: CrowdSetup, val neutral: Boolean) {
             }
             if (night) { b += 8; reasons += "Night game" }
             if (rivalry.isNotBlank()) { b += 10; reasons += rivalry }
-            val ranked = { r: Int -> r in 1..25 }
+            val ranked = { r: Int -> r in 1..10 }
             if (ranked(awayRank)) { b += 5; reasons += "Ranked visitor" }
-            if (ranked(homeRank) && ranked(awayRank)) { b += 5; reasons += "Top 25 showdown" }
+            if (ranked(homeRank) && ranked(awayRank)) { b += 5; reasons += "top 10 showdown" }
             if (indoor) { b += 4; reasons += "Dome traps the noise" }
             if (lateSeason) b += 3
             if (cupcake) { b -= 10 }

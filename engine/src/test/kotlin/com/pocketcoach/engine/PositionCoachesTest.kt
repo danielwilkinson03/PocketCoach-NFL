@@ -49,13 +49,13 @@ class PositionCoachesTest {
         val c = career("texas", Role.HC, 3)
         setAll(c, 99)
         PositionGroup.entries.forEach { assertTrue(PositionCoaches.developmentFactor(c, it) <= 1.15) }
-        assertTrue(PositionCoaches.recruitingFactor(c, Position.QB) <= 1.2)
+        assertTrue(PositionCoaches.scoutingFactor(c, Position.QB) <= 1.2)
         c.positionCoaches.clear()
         PositionGroup.entries.forEach { assertTrue(PositionCoaches.developmentFactor(c, it) >= 0.85) }
         // A coach at the usual level for the club is the even line.
         setAll(c, PositionCoaches.usualLevel(c))
         assertEquals(1.0, PositionCoaches.developmentFactor(c, PositionGroup.OL), 1e-9)
-        assertEquals(1.0, PositionCoaches.recruitingFactor(c, Position.CB), 1e-9)
+        assertEquals(1.0, PositionCoaches.scoutingFactor(c, Position.CB), 1e-9)
         assertEquals(0, PositionCoaches.offseasonBonus(c, PositionGroup.OL))
     }
 

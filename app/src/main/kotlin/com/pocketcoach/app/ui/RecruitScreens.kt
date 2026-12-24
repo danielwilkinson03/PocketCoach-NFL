@@ -75,7 +75,7 @@ fun ProspectRow(c: Career, p: Prospect, onClick: () -> Unit) {
                         p.transfer -> "Transfer from ${c.info(p.fromTeam).abbr}"
                         p.juco -> "JUCO · ${p.state} · No. ${p.originRank} JUCO · ovr ${Recruiting.rangeText(p)}"
                         p.international -> "${p.originTag()} · age ${p.age} · ovr ${Recruiting.rangeText(p)}"
-                        else -> "${p.state} · No. ${p.nationalRank} · ovr ${Recruiting.rangeText(p)}"
+                        else -> "${p.state} · No. ${p.leagueRank} · ovr ${Recruiting.rangeText(p)}"
                     },
                     style = FoType.small, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
@@ -176,7 +176,7 @@ fun RecruitTab(vm: AppViewModel, c: Career) {
             if (mode == 5) {
                 item {
                     Text(
-                        "Recruits you can realistically land, best first: your pipelines, distance from campus, your program's level, " +
+                        "Recruits you can realistically land, best first: your pipelines, distance from campus, your club's level, " +
                             "what each one wants, who else is after him, your money and your needs next season. The chance assumes you work him every week.",
                         style = FoType.small, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                     )
@@ -272,7 +272,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
     else "${p.position.label} · ${p.player.height / 12}'${p.player.height % 12}\" ${p.player.weight} · " + when {
         p.juco -> "JUCO ${p.player.year.label} · No. ${p.originRank} JUCO"
         p.international -> "${p.country} · age ${p.age}"
-        else -> "${p.state} · No. ${p.nationalRank} nationally"
+        else -> "${p.state} · No. ${p.leagueRank} in the league"
     }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(p.name, onBack = { vm.go(back) }, subtitle = sub)
@@ -370,7 +370,7 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                             p.signed && Recruiting.isEarlyEnrollee(c, p) -> "Early enrollee: he joins in January for winter workouts and training camp, and arrives more ready."
                             p.signed -> "He reports in the summer, after training camp."
                             planned -> "He plans to sign in December and enroll in January, in time for training camp."
-                            p.earlyAsk == 2 -> "You asked him to enroll early. He's finishing his senior year at home and will arrive in the summer."
+                            p.earlyAsk == 2 -> "You asked him to enroll early. He's finishing his veteran year at home and will arrive in the summer."
                             else -> "He plans to arrive in the summer. Early enrollees must sign in December."
                         },
                         style = FoType.small.copy(color = Fo.Text),
@@ -414,13 +414,13 @@ fun ProspectScreen(vm: AppViewModel, id: Int, back: Screen) {
                     if (pickVisit && Recruiting.canAct(c, p, RecruitAction.VISIT) == null) {
                         Gap(8.dp)
                         Text("PICK THE GAME FOR HIS OFFICIAL VISIT", style = FoType.label)
-                        Text("A big game sells the program. Win and he leaves sold; lose and it can backfire.", style = FoType.small)
+                        Text("A big game sells the club. Win and he leaves sold; lose and it can backfire.", style = FoType.small)
                         RecruitingTrail.visitGames(c).forEach { g ->
                             val opp = g.opponentOf(c.userTeamId)
                             val rank = c.ts(opp)?.rank ?: 0
                             val appeal = RecruitingTrail.gameAppeal(c, g)
                             PanelRow(
-                                "Week ${g.week} vs ${if (rank in 1..25) "No. $rank " else ""}${if (g.fcsName.isNotEmpty()) g.fcsName else c.info(opp).club}",
+                                "Week ${g.week} vs ${if (rank in 1..10) "No. $rank " else ""}${if (g.fcsName.isNotEmpty()) g.fcsName else c.info(opp).club}",
                                 detail = listOfNotNull(RecruitingTrail.appealLabel(appeal), g.rivalry.ifEmpty { null }).joinToString(" · "),
                                 status = "Pick", statusColor = accent,
                             ) {
@@ -479,7 +479,7 @@ fun NilScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("NIL", onBack = { vm.go(Screen.Hub(HubTab.RECRUIT)) })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
-            Text("Booster NIL comes on top of the club's own pay (revenue sharing). Every deal goes through the NIL Go clearinghouse, which only clears pay in a fair range for the player.", style = FoType.small)
+            Text("Booster NIL comes on top of the club's own pay (the salary cap). Every deal goes through the NIL Go clearinghouse, which only clears pay in a fair range for the player.", style = FoType.small)
             Gap(6.dp)
             PcCard(Modifier.fillMaxWidth()) {
                 KeyValue("This year's pool for new deals", FrontOffice.money(st.nilPoolK))

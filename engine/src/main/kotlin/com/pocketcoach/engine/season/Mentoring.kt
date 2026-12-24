@@ -10,16 +10,16 @@ import kotlin.math.min
 import kotlin.random.Random
 
 /**
- * Veteran mentors for freshmen.
+ * Veteran mentors for rookies.
  *
- * Every freshman on your roster is paired with a junior or senior at his own position. The staff makes the pairs
- * (best available mentor first, at most [MAX_MENTEES] freshmen per veteran); you may swap a freshman to a
+ * Every rookie on your roster is paired with a veteran at his own position. The staff makes the pairs
+ * (best available mentor first, at most [MAX_MENTEES] rookies per veteran); you may swap a rookie to a
  * different veteran, and that is the only thing you ever do. The rest happens on its own:
  *
- * - In season, a freshman's weekly growth chance is multiplied by [weeklyFactor]: about 0.85x under a poor mentor,
+ * - In season, a rookie's weekly growth chance is multiplied by [weeklyFactor]: about 0.85x under a poor mentor,
  *   1.2x under a great one, 0.9x with nobody to learn from. An average mentor is about 1.0x, so the baseline
  *   (which computer teams use) stays where it was and this never runs away with the game.
- * - In the offseason, a freshman with a good mentor can add an extra point or two of overall ([offseasonExtra]),
+ * - In the offseason, a rookie with a good mentor can add an extra point or two of overall ([offseasonExtra]),
  *   never past his potential.
  *
  * A good mentor is a strong, experienced, smart veteran in a good mood. Personalities (leadership, coachability)
@@ -28,7 +28,7 @@ import kotlin.random.Random
 object Mentoring {
     const val MAX_MENTEES = 2
 
-    /** Weekly growth multiplier for a freshman with no veteran at his position. */
+    /** Weekly growth multiplier for a rookie with no veteran at his position. */
     const val NO_MENTOR_FACTOR = 0.9
     const val MIN_FACTOR = 0.85
     const val MAX_FACTOR = 1.2
@@ -39,13 +39,13 @@ object Mentoring {
 
     fun canMentor(p: Player): Boolean = p.year == Stage.PRIME || p.year == Stage.VETERAN
 
-    /** Veterans who could mentor [mentee]: juniors and seniors at the same position. */
+    /** Veterans who could mentor [mentee]: veterans at the same position. */
     fun candidates(roster: List<Player>, mentee: Player): List<Player> =
         roster.filter { it.id != mentee.id && it.position == mentee.position && canMentor(it) }
 
     /**
-     * Personality hook: how a mentor's and a freshman's personalities mix. 1.0 is neutral. Leaders and hard
-     * workers make better mentors; coachable freshmen soak it up; a selfish veteran or a stubborn freshman
+     * Personality hook: how a mentor's and a rookie's personalities mix. 1.0 is neutral. Leaders and hard
+     * workers make better mentors; coachable rookies soak it up; a selfish veteran or a stubborn rookie
      * wastes the pairing. Kept in 0.6..1.25.
      */
     fun personalityFactor(mentor: Player, mentee: Player): Double {
@@ -65,10 +65,10 @@ object Mentoring {
     /** How good a mentor [mentor] is for [mentee], 0..1. */
     fun quality(mentor: Player, mentee: Player): Double {
         val skill = ((mentor.overall - 60) / 30.0).coerceIn(0.0, 1.0)
-        val experience = (if (mentor.year == Stage.VETERAN) 1.0 else 0.7) + if (mentor.fifthYear) 0.1 else 0.0
+        val experience = (if (mentor.year == Stage.VETERAN) 1.0 else 0.7) + if (mentor.exp >= 8) 0.1 else 0.0
         val smarts = ((mentor.ratings.awareness - 50) / 45.0).coerceIn(0.0, 1.0)
         var q = 0.45 * skill + 0.25 * experience.coerceAtMost(1.0) + 0.30 * smarts
-        // A freshman who is already better than the veteran learns little from him.
+        // A rookie who is already better than the veteran learns little from him.
         if (mentor.overall <= mentee.overall) q *= 0.5
         q *= moraleFactor(mentor.morale) * moraleFactor(mentee.morale).coerceAtMost(1.0) * personalityFactor(mentor, mentee)
         return q.coerceIn(0.0, 1.0)
@@ -81,7 +81,7 @@ object Mentoring {
         else -> "Poor fit"
     }
 
-    /** Every freshman with his mentor. Your choices first, then the staff fills in the rest. */
+    /** Every rookie with his mentor. Your choices first, then the staff fills in the rest. */
     fun pairs(c: Career): List<MentorPair> = pairs(c.roster, c.mentorPicks)
 
     fun pairs(roster: List<Player>, picks: Map<Int, Int>): List<MentorPair> {
@@ -108,7 +108,7 @@ object Mentoring {
 
     fun pairFor(c: Career, menteeId: Int): MentorPair? = pairs(c).firstOrNull { it.mentee.id == menteeId }
 
-    /** Freshmen [mentorId] is mentoring right now. */
+    /** Rookies [mentorId] is mentoring right now. */
     fun menteesOf(c: Career, mentorId: Int): List<Player> = pairs(c).filter { it.mentor?.id == mentorId }.map { it.mentee }
 
     /** You can pair players on the side of the ball you run (everyone as head coach). */
@@ -128,11 +128,11 @@ object Mentoring {
     fun weeklyFactor(quality: Double?): Double =
         if (quality == null) NO_MENTOR_FACTOR else MIN_FACTOR + (MAX_FACTOR - MIN_FACTOR) * quality
 
-    /** Weekly growth multiplier for each freshman on the roster (everyone else is 1.0). */
+    /** Weekly growth multiplier for each rookie on the roster (everyone else is 1.0). */
     fun weeklyFactors(c: Career): Map<Int, Double> =
         pairs(c).associate { it.mentee.id to weeklyFactor(if (it.mentor == null) null else it.quality) }
 
-    /** Extra offseason overall for a freshman under a mentor of [quality]: 0, 1 or 2. */
+    /** Extra offseason overall for a rookie under a mentor of [quality]: 0, 1 or 2. */
     fun offseasonExtra(quality: Double, rng: Random): Int {
         var extra = 0
         if (rng.nextDouble() < quality * 0.8) extra++
@@ -141,7 +141,7 @@ object Mentoring {
     }
 
     /**
-     * Offseason: each freshman's extra growth from his mentor, by player id, capped by his room to grow
+     * Offseason: each rookie's extra growth from his mentor, by player id, capped by his room to grow
      * (the caller applies it after normal growth). Also writes one news line about the best pairing.
      */
     fun offseasonBonus(c: Career, rng: Random): Map<Int, Int> {
@@ -158,7 +158,7 @@ object Mentoring {
         best?.let { (fr, m, _) ->
             c.news.add(0, endSentence("Mentoring: ${fr.position.label} ${fr.name} grew up fast learning from ${m.year.label} ${m.name}"))
         }
-        // Pairs start over each year: last year's freshmen are sophomores now.
+        // Pairs start over each year: last year's rookies are second-year players now.
         c.mentorPicks.clear()
         return out
     }

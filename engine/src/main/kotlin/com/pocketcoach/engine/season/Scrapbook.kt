@@ -35,12 +35,12 @@ class YearbookGame(
     val rivalry: String = "",
 ) {
     val won get() = us > them
-    val score get() = "${if (won) "W" else "L"} $us-$them"
+    val tied get() = us == them
+    val score get() = "${if (won) "W" else if (tied) "T" else "L"} $us-$them"
     val where get() = if (neutral) "vs" else if (home) "vs" else "at"
-    // Bowls are only played in the postseason weeks (week 14 or later with any regular season length);
-    // labelled September games (Aflac Kickoff...) are not bowls. See [Postseason.isBowlGame].
-    val bowl get() = week >= Schedule.REGULAR_WEEKS_GENERATED + 2 && label.isNotEmpty() && !label.startsWith("Playoff") && !label.endsWith("Championship")
-    val divTitleGame get() = label.endsWith("Championship") && label != "National Championship"
+    val playoff get() = label.isNotEmpty() && (label == Postseason.WILD_CARD || label == Postseason.DIVISIONAL || titleGame || label.startsWith(Postseason.SUPER_BOWL))
+    /** An AFC or NFC championship game. */
+    val titleGame get() = label == "AFC ${Postseason.CONFERENCE}" || label == "NFC ${Postseason.CONFERENCE}"
 }
 
 /** A standout player on a yearbook page. Saved as one short string (see [YearbookStarPacked]). */
@@ -51,7 +51,7 @@ class YearbookStar(
     val year: String,
     /** Season stat line ("3,410 pass yds, 31 TD, 7 INT"). */
     val line: String,
-    /** Honors that season ("Heisman Trophy", "1st-team All-American"). */
+    /** Honors that season ("MVP award", "1st-team All-Pro"). */
     val honors: List<String> = emptyList(),
 )
 
@@ -65,12 +65,12 @@ class YearbookPage(
     val losses: Int,
     val divWins: Int = 0,
     val divLosses: Int = 0,
-    /** Final ranking (0 = unranked). */
+    /** Final power ranking, when in the top 10 (0 = lower). */
     val finalRank: Int = 0,
     val pointsFor: Int = 0,
     val pointsAgainst: Int = 0,
     val finish: String,
-    /** The big title on the page ("National champions!"). */
+    /** The big title on the page ("Super Bowl champions!"). */
     val headline: String,
     /** One sentence under it. */
     val story: String = "",
@@ -83,19 +83,22 @@ class YearbookPage(
      */
     val awards: List<String> = emptyList(),
     val trophies: List<String> = emptyList(),
-    /** Club and national records set. */
+    /** Club and league records set. */
     val records: List<String> = emptyList(),
     /** The season's signature play (the dots, to watch again), if one was recorded. */
     val signature: Clip? = null,
     /** True for seasons before the yearbook existed (rebuilt from what the save still knows). */
     val partial: Boolean = false,
+    val ties: Int = 0,
 ) {
-    val record get() = "$wins-$losses"
-    /** The season's best wins, best first ("31-24 over No. 4 Georgia (11-2)"), worked out from [games] (not saved). */
+    val record get() = record(wins, losses, ties)
+    val champion get() = finish == "Super Bowl champion"
+    val playoffs get() = CoachProfile.madePlayoffs(finish)
+    /** The season's best wins, best first ("31-24 over No. 4 Buffalo (11-6)"), worked out from [games] (not saved). */
     val bestWins: List<String> get() = Scrapbook.bestWins(games)
 }
 
-/** A first in your coaching career ("First bowl win"). */
+/** A first in your coaching career ("First playoff win"). */
 class Milestone(val season: Int, val title: String, val detail: String)
 
 /** Every yearbook page, plus the season's best play so far (save version 13+). */
@@ -113,11 +116,12 @@ class ScrapbookCover(
     val seasons: Int,
     val wins: Int,
     val losses: Int,
-    val nationalTitles: Int,
+    val superBowls: Int,
     val divTitles: Int,
     val playoffs: Int,
-    val bowlWins: Int,
-    val bowlLosses: Int,
+    val playoffWins: Int,
+    val playoffLosses: Int,
+    val ties: Int,
     val trophies: Int,
     val awardWinners: Int,
     val clubs: List<String>,
@@ -174,10 +178,10 @@ object Scrapbook {
             val opp = c.ts(oppId)
             YearbookGame(
                 week = g.week, oppId = oppId,
-                opponent = if (oppId == "fcs" && g.fcsName.isNotEmpty()) g.fcsName else c.info(oppId).club,
+                opponent = c.info(oppId).club,
                 home = home, neutral = g.neutral,
                 us = if (home) g.homeScore!! else g.awayScore!!, them = if (home) g.awayScore!! else g.homeScore!!,
-                label = g.label, oppRank = opp?.rank?.takeIf { it in 1..25 } ?: 0, oppRecord = opp?.record ?: "",
+                label = g.label, oppRank = opp?.rank?.takeIf { it in 1..10 } ?: 0, oppRecord = opp?.record ?: "",
                 rivalry = g.rivalry.ifEmpty { Rivalries.series(c, g.homeId, g.awayId)?.trophy ?: "" },
             )
         }
@@ -185,33 +189,32 @@ object Scrapbook {
         val (headline, story) = headline(c, ts, finish, games)
         return YearbookPage(
             season = c.season, teamId = teamId, role = c.role, wins = ts.wins, losses = ts.losses,
-            divWins = ts.divWins, divLosses = ts.divLosses, finalRank = ts.rank.takeIf { it in 1..25 } ?: 0,
+            divWins = ts.divWins, divLosses = ts.divLosses, finalRank = ts.rank.takeIf { it in 1..10 } ?: 0,
             pointsFor = ts.pointsFor, pointsAgainst = ts.pointsAgainst, finish = finish,
             headline = headline, story = story, grade = rec?.grade ?: -1, games = games,
             stars = stars(c, teamId), records = records(c, c.season, teamId),
-            signature = state(c).bestPlay?.takeIf { it.season == c.season },
+            signature = state(c).bestPlay?.takeIf { it.season == c.season }, ties = ts.ties,
         )
     }
 
     private fun headline(c: Career, ts: TeamSeason, finish: String, games: List<YearbookGame>): Pair<String, String> {
         val club = c.info(ts.id).club
         val div = c.info(ts.id).division
-        val bowl = games.lastOrNull { it.bowl }
         val title = when {
-            c.champion == ts.id -> "National champions!"
-            ts.id in c.playoffSeeds -> "Playoff bound"
+            c.champion == ts.id -> "Super Bowl champions!"
+            finish == "Conference champion" -> "${c.info(ts.id).conference} champions"
             ts.divChampion -> "$div champions"
+            ts.id in c.playoffSeeds -> "Playoff bound"
             ts.wins >= 10 -> "A ${ts.wins}-win season"
-            bowl != null && bowl.won -> "${bowl.label} champions"
-            ts.wins >= 6 -> "Bowl eligible"
-            ts.wins <= 3 -> "A season to learn from"
+            ts.wins > ts.losses -> "A winning season"
+            ts.wins <= 4 -> "A season to learn from"
             else -> "A building year"
         }
         val big = games.filter { it.won }.maxByOrNull { winValue(it) }
         val story = buildString {
-            append("$club went ${ts.wins}-${ts.losses}")
-            if (ts.divWins + ts.divLosses > 0) append(" (${ts.divWins}-${ts.divLosses} $div)")
-            if (ts.rank in 1..25) append(" and finished No. ${ts.rank}")
+            append("$club went ${ts.record}")
+            if (ts.divWins + ts.divLosses + ts.divTies > 0) append(" (${ts.divRecord} in the $div)")
+            if (ts.rank in 1..10) append(" and finished No. ${ts.rank}")
             append(". ")
             if (big != null && winValue(big) >= 60) append("The signature win: ${big.us}-${big.them} over ${rankName(big)}${if (big.label.isNotEmpty()) " in the ${big.label}" else ""}.")
             else if (finish.isNotEmpty()) append(endSentence("Finish: ${finish.lowercase().replaceFirstChar { it.uppercase() }}"))
@@ -222,14 +225,14 @@ object Scrapbook {
     /** How big a win was: opponent's final rank, record, the stage and the rivalry. */
     private fun winValue(g: YearbookGame): Int {
         val (w, l) = g.oppRecord.split('-').mapNotNull { it.toIntOrNull() }.let { (it.getOrNull(0) ?: 0) to (it.getOrNull(1) ?: 0) }
-        return (if (g.oppRank > 0) 60 + (26 - g.oppRank) * 3 else 0) + (w - l) * 3 +
+        return (if (g.oppRank > 0) 60 + (11 - g.oppRank) * 3 else 0) + (w - l) * 3 +
             (if (g.label.isNotEmpty()) 30 else 0) + (if (g.rivalry.isNotEmpty()) 15 else 0)
     }
 
     private fun rankName(g: YearbookGame) = (if (g.oppRank > 0) "No. ${g.oppRank} " else "") + g.opponent
 
     fun bestWins(games: List<YearbookGame>): List<String> =
-        games.filter { it.won && it.oppId != "fcs" }.sortedByDescending { winValue(it) }.take(3).map { g ->
+        games.filter { it.won }.sortedByDescending { winValue(it) }.take(3).map { g ->
             buildString {
                 append("${g.us}-${g.them} ${if (g.where == "at") "at" else "over"} ${rankName(g)}")
                 if (g.oppRecord.isNotEmpty()) append(" (${g.oppRecord})")
@@ -259,9 +262,9 @@ object Scrapbook {
     private fun posLabel(name: String) = runCatching { com.pocketcoach.engine.model.Position.valueOf(name).label }.getOrDefault(name)
 
     private fun honorWeight(h: String) = when {
-        h.startsWith(Award.HEISMAN.short) -> 100
+        h.startsWith(Award.MVP.short) -> 100
         h.startsWith("1st-team All") -> 30
-        h.contains("All-American") -> 15
+        h.contains("All-Pro") -> 15
         h.contains("All-") -> 5
         else -> 20
     }
@@ -272,14 +275,9 @@ object Scrapbook {
         val out = LinkedHashMap<String, MutableList<String>>()
         fun add(h: Honoree, text: String) { if (h.teamId == teamId && !h.key.startsWith("coach|")) out.getOrPut(h.key) { mutableListOf() } += text }
         s.awards.forEach { add(it.winner, it.award.label) }
-        s.heisman.drop(1).take(3).forEach { add(it.who, "${Award.HEISMAN.short} finalist") }
-        s.allAmerica.forEach { add(it.who, "${Honors.ordinal(it.team)}-team All-American") }
-        s.divisions.forEach { ch ->
-            ch.offensivePlayer?.let { add(it, "${ch.division} Offensive Player of the Year") }
-            ch.defensivePlayer?.let { add(it, "${ch.division} Defensive Player of the Year") }
-            ch.freshman?.let { add(it, "${ch.division} Freshman of the Year") }
-            ch.team.forEach { add(it.who, "All-${ch.division}") }
-        }
+        s.mvp.drop(1).take(3).forEach { add(it.who, "${Award.MVP.short} finalist") }
+        s.allPro.forEach { add(it.who, "${Honors.ordinal(it.team)}-team All-Pro") }
+        s.conferences.forEach { ch -> ch.team.forEach { add(it.who, "Pro Bowl") } }
         return out
     }
 
@@ -290,15 +288,15 @@ object Scrapbook {
         s.awards.filter { it.winner.teamId == teamId }.forEach { a ->
             out += "${a.award.label}: ${if (a.winner.you) "you" else a.winner.name}${if (a.award.coach) "" else " (${a.winner.pos})"}"
         }
-        val aa = s.allAmerica.filter { it.who.teamId == teamId }
+        val aa = s.allPro.filter { it.who.teamId == teamId }
         if (aa.isNotEmpty()) {
             val first = aa.count { it.team == 1 }
-            out += "${plural(aa.size, "All-American")}" + if (first > 0) " ($first on the first team)" else ""
+            out += "${plural(aa.size, "All-Pro")}" + if (first > 0) " ($first on the first team)" else ""
         }
-        s.divisions.forEach { ch ->
-            ch.coach?.takeIf { it.teamId == teamId }?.let { out += "${ch.division} Coach of the Year: ${if (it.you) "you" else it.name}" }
+        s.conferences.forEach { ch ->
+            ch.coach?.takeIf { it.teamId == teamId }?.let { out += "${ch.conference} Coach of the Year: ${if (it.you) "you" else it.name}" }
             val n = ch.team.count { it.who.teamId == teamId }
-            if (n > 0) out += "${plural(n, "first-team all-${ch.division} pick")}"
+            if (n > 0) out += plural(n, "Pro Bowl pick")
         }
         return out
     }
@@ -315,12 +313,12 @@ object Scrapbook {
     private fun records(c: Career, season: Int, teamId: String): List<String> {
         val firstBook = Honors.state(c).seasons.minOfOrNull { it.season } ?: season
         return Honors.state(c).records.filter {
-            it.years == "$season" && it.holderTeam == teamId && (it.book == RecordMark.FBS || (it.book == teamId && season > firstBook))
+            it.years == "$season" && it.holderTeam == teamId && (it.book == RecordMark.NFL || (it.book == teamId && season > firstBook))
         }
-            .sortedBy { if (it.book == RecordMark.FBS) 0 else 1 }
+            .sortedBy { if (it.book == RecordMark.NFL) 0 else 1 }
             .map { m ->
                 val what = m.stat?.amount(m.value) ?: "${m.value} ${m.teamStat?.label?.lowercase() ?: ""}".trim()
-                val book = if (m.book == RecordMark.FBS) "National record" else "Club record"
+                val book = if (m.book == RecordMark.NFL) "NFL record" else "Club record"
                 val who = if (m.teamStat != null) "" else "${m.holder}, "
                 "$book (${m.scope.label.lowercase()}): $who$what" + if (m.detail.isNotEmpty()) " (${m.detail})" else ""
             }.distinct().take(6)
@@ -339,16 +337,16 @@ object Scrapbook {
             YearbookPage(
                 season = h.season, teamId = h.teamId, role = h.role, wins = h.wins, losses = h.losses, finish = h.finish,
                 headline = when {
-                    h.finish.startsWith("National") -> "National champions!"
-                    h.finish.startsWith("Playoff") -> "Playoff bound"
-                    h.finish.startsWith("Division") -> "${c.info(h.teamId).division} champions"
+                    h.finish == "Super Bowl champion" -> "Super Bowl champions!"
+                    h.finish == "Conference champion" -> "${c.info(h.teamId).conference} champions"
+                    h.divChampion -> "${c.info(h.teamId).division} champions"
+                    CoachProfile.madePlayoffs(h.finish) -> "Playoff bound"
                     h.wins >= 10 -> "A ${h.wins}-win season"
-                    h.wins >= 6 -> "Bowl eligible"
                     else -> "A building year"
                 },
-                story = "${c.info(h.teamId).club} went ${h.wins}-${h.losses}. ${endSentence("Finish: ${h.finish.lowercase()}")}",
+                story = "${c.info(h.teamId).club} went ${record(h.wins, h.losses, h.ties)}. ${endSentence("Finish: ${h.finish.lowercase()}")}",
                 grade = h.grade, awards = awards(c, h.season, h.teamId), trophies = trophies(c, h.season, h.teamId),
-                records = records(c, h.season, h.teamId), partial = true,
+                records = records(c, h.season, h.teamId), partial = true, ties = h.ties,
             )
         }
         return (st.pages.map { withHonors(c, it) } + old).sortedByDescending { it.season }
@@ -360,24 +358,24 @@ object Scrapbook {
         divLosses = p.divLosses, finalRank = p.finalRank, pointsFor = p.pointsFor, pointsAgainst = p.pointsAgainst,
         finish = p.finish, headline = p.headline, story = p.story, grade = p.grade, games = p.games, stars = p.stars,
         awards = p.awards.ifEmpty { awards(c, p.season, p.teamId) }, trophies = p.trophies.ifEmpty { trophies(c, p.season, p.teamId) },
-        records = p.records, signature = p.signature, partial = p.partial,
+        records = p.records, signature = p.signature, partial = p.partial, ties = p.ties,
     )
 
-    /** Won the division that season (title game win, or the "Division champion" finish on older pages). */
+    /** Won the division that season. */
     fun divTitle(c: Career, p: YearbookPage): Boolean =
-        p.finish.startsWith("Division") || p.headline == "${c.info(p.teamId).division} champions" || p.games.any { it.won && it.divTitleGame }
+        c.history.lastOrNull { it.season == p.season }?.divChampion ?: (p.headline == "${c.info(p.teamId).division} champions" || "division winner" in p.finish)
 
     fun page(c: Career, season: Int): YearbookPage? = pages(c).firstOrNull { it.season == season }
 
     fun cover(c: Career): ScrapbookCover {
         val p = pages(c)
-        val bowls = p.flatMap { it.games }.filter { it.bowl }
+        val post = p.flatMap { it.games }.filter { it.playoff }
         return ScrapbookCover(
             seasons = p.size, wins = p.sumOf { it.wins }, losses = p.sumOf { it.losses },
-            nationalTitles = p.count { it.finish.startsWith("National") },
+            superBowls = p.count { it.champion },
             divTitles = p.count { divTitle(c, it) },
-            playoffs = p.count { it.finish.startsWith("Playoff") || it.finish.startsWith("National") },
-            bowlWins = bowls.count { it.won }, bowlLosses = bowls.count { !it.won },
+            playoffs = p.count { it.playoffs },
+            playoffWins = post.count { it.won }, playoffLosses = post.count { !it.won }, ties = p.sumOf { it.ties },
             trophies = p.sumOf { it.trophies.size },
             awardWinners = p.sumOf { pg -> pg.awards.count { ':' in it } },
             clubs = p.sortedBy { it.season }.map { it.teamId }.distinct(),
@@ -391,19 +389,20 @@ object Scrapbook {
         fun first(key: String, season: Int, title: String, detail: String) { if (seen.add(key)) out += Milestone(season, title, detail) }
         for (p in pages(c).sortedBy { it.season }) {
             val club = c.info(p.teamId).club
-            first("job-${p.teamId}-${p.role}", p.season, "First season at $club", "${p.role.longLabel}, ${p.record}")
+            first("job-${p.teamId}-${p.role}", p.season, "First season with $club", "${p.role.longLabel}, ${p.record}")
             p.games.sortedBy { it.week }.forEach { g ->
                 if (g.won) first("win", p.season, "First win", "${g.us}-${g.them} ${if (g.where == "at") "at" else "over"} ${g.opponent}")
-                if (g.won && g.oppRank in 1..25) first("ranked", p.season, "First ranked win", "${g.us}-${g.them} over ${rankName(g)}")
+                if (g.won && g.oppRank in 1..10) first("ranked", p.season, "First win over a top-10 team", "${g.us}-${g.them} over ${rankName(g)}")
                 if (g.won && g.oppRank in 1..5) first("top5", p.season, "First top-5 win", "${g.us}-${g.them} over ${rankName(g)}")
-                if (g.won && g.bowl) first("bowl", p.season, "First bowl win", "${g.label}, ${g.us}-${g.them} over ${g.opponent}")
+                if (g.won && g.playoff) first("playoffwin", p.season, "First playoff win", "${g.label}, ${g.us}-${g.them} over ${g.opponent}")
             }
             if (p.wins >= 10) first("ten", p.season, "First 10-win season", "$club went ${p.record}")
             if (p.trophies.isNotEmpty()) first("trophy", p.season, "First rivalry trophy", p.trophies.first())
             if (divTitle(c, p)) first("div", p.season, "First division title", "$club, ${p.record}")
-            if (p.finish.startsWith("Playoff") || p.finish.startsWith("National")) first("playoff", p.season, "First playoff trip", "$club, ${p.record}")
-            if (p.finish.startsWith("National")) first("title", p.season, "First national title", "$club, ${p.record}")
-            p.awards.firstOrNull { it.startsWith(Award.HEISMAN.label) }?.let { first("heisman", p.season, "First ${Award.HEISMAN.short} winner", it.substringAfter(": ")) }
+            if (p.playoffs) first("playoff", p.season, "First playoff trip", "$club, ${p.record}")
+            if (p.finish == "Conference champion" || p.champion) first("conf", p.season, "First trip to the Super Bowl", "$club, ${p.record}")
+            if (p.champion) first("title", p.season, "First Super Bowl win", "$club, ${p.record}")
+            p.awards.firstOrNull { it.startsWith(Award.MVP.label) }?.let { first("mvp", p.season, "First ${Award.MVP.short} winner", it.substringAfter(": ")) }
         }
         return out
     }

@@ -44,7 +44,7 @@ import com.pocketcoach.engine.sim.SubMode
 
 /**
  * One-tap blowout subs above the play picker: shown once the game is out of hand (or your backups are in).
- * Game-day (Saturday Broadcast) look.
+ * Game-day (Sunday Broadcast) look.
  */
 @Composable
 internal fun BackupsChip(sim: GameSim, onToggle: () -> Unit) {
@@ -77,7 +77,7 @@ internal fun EnergyBar(energy: Int, modifier: Modifier = Modifier) {
 
 /**
  * Live energy bars for your unit on the field (one per position group), plus the other side's overall energy.
- * Tap to open the depth chart and rotation. Game-day (Saturday Broadcast) look.
+ * Tap to open the depth chart and rotation. Game-day (Sunday Broadcast) look.
  */
 @Composable
 internal fun EnergyStrip(sim: GameSim, offense: Boolean, onOpen: () -> Unit) {

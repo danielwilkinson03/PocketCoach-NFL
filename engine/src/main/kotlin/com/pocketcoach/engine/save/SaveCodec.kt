@@ -37,7 +37,7 @@ object SaveCodec {
             obj = JsonObject(obj + ("saveVersion" to JsonPrimitive(version)))
         }
         return json.decodeFromJsonElement(Career.serializer(), obj).also {
-            com.pocketcoach.engine.season.Honors.ensureDivisionBooks(it)
+            com.pocketcoach.engine.season.Honors.ensureConferenceBooks(it)
             if (it.positionCoaches.isEmpty()) PositionCoaches.ensure(it)
             if (it.roster.isNotEmpty()) com.pocketcoach.engine.season.Captains.state(it)
         }

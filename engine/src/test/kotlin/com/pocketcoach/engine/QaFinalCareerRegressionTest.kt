@@ -52,7 +52,7 @@ class QaFinalCareerRegressionTest {
         return c
     }
 
-    /** Keep only [keep] players (non-seniors, so they return) at each listed position. */
+    /** Keep only [keep] players (non-veterans, so they return) at each listed position. */
     private fun thin(c: Career, keep: Map<Position, Int>) {
         val out = mutableSetOf<Int>()
         for ((pos, n) in keep) {
@@ -144,7 +144,7 @@ class QaFinalCareerRegressionTest {
         val boss = Staff.coach(c, Role.HC)!!
         assertNotEquals(old.name, boss.name, "a 74-year-old boss retires")
         assertEquals(Role.OC, c.role, "you keep your job")
-        assertEquals(boss.name, League.program(c, c.userTeamId)!!.coachName)
+        assertEquals(boss.name, League.club(c, c.userTeamId)!!.coachName)
         assertTrue(news.any { it.contains(boss.name) && it.contains("retired") }, "news: $news")
         assertNull(c.tree.coaches.firstOrNull { it.mentor && it.active && it.teamId == c.userTeamId && it.name == old.name }, "old boss leaves the club in your tree")
         RivalCoaches.ensure(c)
@@ -311,9 +311,9 @@ class QaFinalCareerRegressionTest {
         c.reputation = 90
         GeneralManagers.state(c).confidence = 10
         c.fired = false
-        assertNull(GeneralManagers.presidentProblem(c))
+        assertNull(GeneralManagers.ownerProblem(c))
         c.fired = true
-        assertNotNull(GeneralManagers.presidentProblem(c))
+        assertNotNull(GeneralManagers.ownerProblem(c))
     }
 
     @Test

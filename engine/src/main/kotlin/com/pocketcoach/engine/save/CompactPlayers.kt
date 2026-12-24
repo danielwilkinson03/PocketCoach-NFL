@@ -89,12 +89,12 @@ object CompactPlayers : KSerializer<List<Player>> {
         return listOf(
             p.id, clean(p.firstName), clean(p.lastName), p.position.name, p.age, p.exp, clean(p.college), p.potential,
             p.devTrait.name.first() + (if (p.devTraitRevealed) "+" else ""), p.height, p.weight, p.jersey, p.draftPick, p.spot,
-            p.salaryK, p.contractEnd, p.guaranteedK, ratings,
+            p.salaryK, p.contractEnd, p.guaranteedK, ratings, p.formerClub,
         ).joinToString("|")
     }
 
     fun decode(line: String): Player? = runCatching {
-        val f = line.split('|', limit = 18)
+        val f = line.split('|', limit = 19)
         val v = f[17].map(::num)
         val r = Ratings(
             speed = v[0], acceleration = v[1], strength = v[2], agility = v[3], stamina = v[4], injury = v[5], awareness = v[6],
@@ -108,7 +108,7 @@ object CompactPlayers : KSerializer<List<Player>> {
             ratings = r, age = f[4].toInt(), exp = f[5].toInt(), college = f[6], potential = f[7].toInt(),
             devTrait = DevTrait.entries.firstOrNull { it.name.first() == f[8].firstOrNull() } ?: DevTrait.NORMAL, devTraitRevealed = f[8].endsWith("+"),
             height = f[9].toInt(), weight = f[10].toInt(), jersey = f[11].toInt(), draftPick = f[12].toInt(), spot = f[13],
-            salaryK = f[14].toInt(), contractEnd = f[15].toInt(), guaranteedK = f[16].toInt(),
+            salaryK = f[14].toInt(), contractEnd = f[15].toInt(), guaranteedK = f[16].toInt(), formerClub = f.getOrElse(18) { "" },
         )
     }.getOrNull()
 

@@ -78,7 +78,7 @@ class RecruitingTrailTest {
         val before = p.interest[c.userTeamId] ?: 0
         Recruiting.weekly(c)
         assertTrue(p.visited)
-        assertTrue((p.interest[c.userTeamId] ?: 0) - before >= 150, "a home win on visit weekend sells the program")
+        assertTrue((p.interest[c.userTeamId] ?: 0) - before >= 150, "a home win on visit weekend sells the club")
         // A loss on the same day would have counted for much less.
         val win = RecruitingTrail.visitFactor(c, g)
         g.homeScore = 7; g.awayScore = 35

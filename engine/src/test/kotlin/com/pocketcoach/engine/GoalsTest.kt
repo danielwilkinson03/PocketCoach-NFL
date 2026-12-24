@@ -37,7 +37,7 @@ class GoalsTest {
             val wins = target(c, GoalKind.WINS)
             assertTrue(wins.toDouble() in (p.wins - 1.0)..(p.wins + 1.6), "$id ($lvl): goal $wins vs projection ${p.wins}")
             // Big jobs ask for more than the projection, rebuilding jobs for less.
-            if (lvl == JobLevel.BLUE_BLOOD) assertTrue(wins >= p.wins.toInt(), "$id asks at least the projection")
+            if (lvl == JobLevel.POWERHOUSE) assertTrue(wins >= p.wins.toInt(), "$id asks at least the projection")
             if (lvl == JobLevel.BUILDING) assertTrue(wins <= p.wins + 0.5, "$id is patient")
             assertTrue(c.goals.all { it.note.isNotEmpty() }, "$id: every goal explains itself")
         }
@@ -46,7 +46,7 @@ class GoalsTest {
     @Test
     fun highLevelJobsCarryHighExpectations() {
         val georgia = career("georgia")
-        assertEquals(JobLevel.BLUE_BLOOD, Goals.level(georgia))
+        assertEquals(JobLevel.POWERHOUSE, Goals.level(georgia))
         assertTrue(georgia.goals.any { it.kind == GoalKind.MAKE_PLAYOFF }, "blue blood: playoff or bust")
         val kent = career("kent-state")
         assertEquals(JobLevel.BUILDING, Goals.level(kent))

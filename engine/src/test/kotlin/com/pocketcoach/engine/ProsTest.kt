@@ -51,7 +51,7 @@ class ProsTest {
         val st = Pros.state(c)
         assertNotNull(st.lastSeason, "the NFL season was played")
         assertTrue(st.board.size > 300)
-        // Your juniors decide; ask one to stay.
+        // Your third-year players decide; ask one to stay.
         Pros.undecided(c).firstOrNull()?.let { d -> val msg = Pros.askToStay(c, d); assertTrue(msg.contains(d.name)); assertTrue(d.declared != null) }
         while (c.offseasonStep != OffseasonStep.DRAFT) SeasonEngine.advanceOffseason(c)
         val draft = st.drafts.last()
@@ -79,7 +79,7 @@ class ProsTest {
         SeasonEngine.advanceOffseason(c)
         assertEquals(SeasonPhase.REGULAR, c.phase)
         assertTrue(st.board.isEmpty())
-        // Drafted juniors are gone; nobody on the roster is in the pros list.
+        // Drafted third-year players are gone; nobody on the roster is in the pros list.
         val proNames = Pros.alumni(c).filter { it.coached }.map { it.name }.toSet()
         assertTrue(c.roster.none { it.name in proNames && it.year == Stage.VETERAN })
         // Recruiting cares about it.

@@ -53,7 +53,7 @@ fun CommitteeCard(vm: AppViewModel, c: Career) {
         }
         Gap(4.dp)
         Text(
-            "${r.label}: the selection committee's ${if (r.final) "final" else if (r.number == 1) "first" else "latest"} top 25" +
+            "${r.label}: the selection committee's ${if (r.final) "final" else if (r.number == 1) "first" else "latest"} top 10" +
                 (if (r.final) " and the playoff field." else ", with the reasons for every spot."),
             style = FoType.small,
         )

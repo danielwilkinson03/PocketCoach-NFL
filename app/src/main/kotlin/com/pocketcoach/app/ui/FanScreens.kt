@@ -167,7 +167,7 @@ fun FanPanel(c: Career, act: HubActions) {
     val color = fanMoodColor(f.mood)
     Panel("Fan pulse", trailing = if (f.unread > 0) "${f.unread} new · Feed" else "Feed", onTrailing = { act.go(Screen.Fans()) }) {
         PanelRow(
-            Fans.moodLabel(f.mood), detail = f.drivers.firstOrNull()?.let { "Latest: ${it.text}" } ?: "How your fans feel about the program",
+            Fans.moodLabel(f.mood), detail = f.drivers.firstOrNull()?.let { "Latest: ${it.text}" } ?: "How your fans feel about the club",
             status = "${f.mood}", statusColor = color, first = true,
         ) { act.go(Screen.Fans()) }
         Box(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp)) { Meter(f.mood, color = color) }

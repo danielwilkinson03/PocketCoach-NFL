@@ -3,8 +3,8 @@ package com.pocketcoach.engine
 import com.pocketcoach.engine.data.DataPackLoader
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.save.SaveCodec
-import com.pocketcoach.engine.season.AdAction
-import com.pocketcoach.engine.season.AdStyle
+import com.pocketcoach.engine.season.GmAction
+import com.pocketcoach.engine.season.GmStyle
 import com.pocketcoach.engine.season.GeneralManager
 import com.pocketcoach.engine.season.GeneralManagers
 import com.pocketcoach.engine.season.Career
@@ -33,11 +33,11 @@ class GeneralManagerTest {
     private fun career(team: String = "kansas-state", role: Role = Role.HC, difficulty: Difficulty = Difficulty.NORMAL) =
         SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, team, role, difficulty, 11)
 
-    private fun withAd(c: Career, style: AdStyle, patience: Int = 50, generosity: Int = 50) {
+    private fun withAd(c: Career, style: GmStyle, patience: Int = 50, generosity: Int = 50) {
         GeneralManagers.state(c).ad = GeneralManager("Test Boss", c.season - 55, style, patience, generosity, c.season - 3, "Test")
     }
 
-    private fun answer(c: Career, action: AdAction): String? {
+    private fun answer(c: Career, action: GmAction): String? {
         val m = GeneralManagers.state(c).meeting ?: return null
         m.topics.forEachIndexed { ti, t ->
             val ci = t.choices.indexOfFirst { it.action == action }
@@ -65,13 +65,13 @@ class GeneralManagerTest {
     fun headCoachMeetsTheAdBeforeTheSeasonWithADemand() {
         val c = career()
         val s = GeneralManagers.state(c)
-        assertTrue(s.ad.name.isNotBlank())
+        assertTrue(s.gm.name.isNotBlank())
         val m = assertNotNull(s.meeting, "preseason meeting")
         assertEquals(MeetingKind.PRESEASON, m.kind)
         assertNotNull(s.demand, "every style makes a demand")
         assertTrue(c.userGameThisWeek() == null || WeekTodo.items(c).any { it.target == TodoTarget.ATHLETIC_DIRECTOR }, "the meeting is on the to-do list")
-        assertNotNull(answer(c, AdAction.AGREE_DEMAND))
-        assertNotNull(answer(c, AdAction.KEEP_BUDGET))
+        assertNotNull(answer(c, GmAction.AGREE_DEMAND))
+        assertNotNull(answer(c, GmAction.KEEP_BUDGET))
         assertNull(s.meeting, "meeting closes when every topic is answered")
         assertTrue(s.log.isNotEmpty())
     }
@@ -83,22 +83,22 @@ class GeneralManagerTest {
         assertNull(s.meeting)
         assertNull(s.demand)
         assertEquals(1.0, GeneralManagers.pressure(c))
-        assertNotNull(GeneralManagers.presidentProblem(c))
+        assertNotNull(GeneralManagers.ownerProblem(c))
     }
 
     @Test
     fun generousAdsPayMoreAndSavingsShrinkTheBudget() {
         val c = career()
-        withAd(c, AdStyle.BUILDER, generosity = 90)
+        withAd(c, GmStyle.BUILDER, generosity = 90)
         val rich = Staff.budgetK(c)
         val richFund = com.pocketcoach.engine.season.Facilities.yearlyIncomeK(c)
-        withAd(c, AdStyle.BUDGET_HAWK, generosity = 10)
+        withAd(c, GmStyle.BUDGET_HAWK, generosity = 10)
         val poor = Staff.budgetK(c)
         assertTrue(rich > poor * 1.15, "generous $rich vs tight $poor")
         assertTrue(richFund > com.pocketcoach.engine.season.Facilities.yearlyIncomeK(c) * 1.1)
         val before = Staff.budgetK(c)
         val div = GeneralManagers.state(c).confidence
-        answer(c, AdAction.OFFER_SAVINGS)
+        answer(c, GmAction.OFFER_SAVINGS)
         assertTrue(Staff.budgetK(c) < before, "saving 5% lowers the budget")
         assertEquals(div + 7, GeneralManagers.state(c).confidence, "a budget hawk loves savings")
     }
@@ -106,9 +106,9 @@ class GeneralManagerTest {
     @Test
     fun impatientAdsHeatTheSeatFaster() {
         val c = career()
-        withAd(c, AdStyle.WIN_NOW, patience = 10)
+        withAd(c, GmStyle.WIN_NOW, patience = 10)
         val hot = GeneralManagers.scaleHotSeat(c, 10)
-        withAd(c, AdStyle.OLD_CLUB, patience = 90)
+        withAd(c, GmStyle.OLD_SCHOOL, patience = 90)
         val calm = GeneralManagers.scaleHotSeat(c, 10)
         assertTrue(hot > calm + 3, "impatient $hot vs patient $calm")
         assertEquals(-5, GeneralManagers.scaleHotSeat(c, -5), "good news is never shrunk")
@@ -120,11 +120,11 @@ class GeneralManagerTest {
         val s = GeneralManagers.state(c)
         s.confidence = 20
         GeneralManagers.seasonStart(c)
-        assertFalse(s.meeting!!.topics.first().choices.first { it.action == AdAction.PUSH_BACK }.enabled, "low trust: can't push back")
+        assertFalse(s.meeting!!.topics.first().choices.first { it.action == GmAction.PUSH_BACK }.enabled, "low trust: can't push back")
         s.confidence = 60
         // A fresh meeting with enough trust.
         GeneralManagers.seasonStart(c)
-        answer(c, AdAction.PUSH_BACK)
+        answer(c, GmAction.PUSH_BACK)
         assertFalse(s.demand!!.accepted)
         assertEquals(54, s.confidence)
     }
@@ -173,12 +173,12 @@ class GeneralManagerTest {
             c.reputation = 75
             val s = GeneralManagers.state(c)
             s.confidence = 20
-            assertNull(GeneralManagers.presidentProblem(c))
-            val old = s.ad.name
+            assertNull(GeneralManagers.ownerProblem(c))
+            val old = s.gm.name
             val seat = c.hotSeat
-            GeneralManagers.goToPresident(c)
-            if (s.ad.name != old) { replaced++; assertTrue(c.hotSeat <= seat) } else { backfired++; assertTrue(c.hotSeat >= seat + 15) }
-            assertNotNull(GeneralManagers.presidentProblem(c), "once per job")
+            GeneralManagers.goToOwner(c)
+            if (s.gm.name != old) { replaced++; assertTrue(c.hotSeat <= seat) } else { backfired++; assertTrue(c.hotSeat >= seat + 15) }
+            assertNotNull(GeneralManagers.ownerProblem(c), "once per job")
         }
         assertTrue(replaced > 0 && backfired > 0, "replaced $replaced, backfired $backfired")
     }
@@ -202,7 +202,7 @@ class GeneralManagerTest {
         val a = GeneralManagers.forClub(c, "ohio-state", c.season)
         assertEquals(a.name, GeneralManagers.forClub(c, "ohio-state", c.season).name, "same GM every time")
         val styles = c.teams.map { GeneralManagers.forClub(c, it.id, c.season).style }.toSet()
-        assertEquals(AdStyle.entries.toSet(), styles, "every personality shows up somewhere")
+        assertEquals(GmStyle.entries.toSet(), styles, "every personality shows up somewhere")
     }
 
     @Test
@@ -217,6 +217,6 @@ class GeneralManagerTest {
         assertTrue(Staff.budgetK(c) > 0)
         // Round trip.
         val again = SaveCodec.decode(SaveCodec.encode(c))
-        assertEquals(s.ad.name, again.ad?.ad?.name)
+        assertEquals(s.gm.name, again.ad?.ad?.name)
     }
 }

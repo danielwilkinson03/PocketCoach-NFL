@@ -33,7 +33,7 @@ class FacilitiesTest {
             assertTrue(abs(g - c.userTeam.facilities) <= 14, "$id grade $g vs data pack ${c.userTeam.facilities}")
         }
         assertTrue(Facilities.grade(career("ohio-state")) > Facilities.grade(career("kent-state")) + 30)
-        // Big programs raise far more money.
+        // Big clubs raise far more money.
         assertTrue(Facilities.yearlyIncomeK(career("ohio-state")) > 3 * Facilities.yearlyIncomeK(career("kent-state")))
     }
 

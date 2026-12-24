@@ -80,7 +80,7 @@ fun CarouselScreen(vm: AppViewModel) {
             if (!mustLeave) {
                 PcCard(Modifier.fillMaxWidth(), highlight = pick == -1, onClick = { pick = -1 }) {
                     Text("Stay at ${c.userTeam.club}", style = FoType.bodyStrong)
-                    Text("Keep building your program. Your commits and NIL deals stay with you.", style = FoType.small)
+                    Text("Keep building your club. Your commits and NIL deals stay with you.", style = FoType.small)
                     val ext = deal.extension
                     if (ext != null) {
                         Gap(4.dp)
@@ -246,7 +246,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.KeepStep(vm: AppViewM
             BigButton("Future schedules", Modifier.fillMaxWidth(), sub = futureScheduleLine(c)) { vm.go(Screen.FutureSchedule) }
         }
         SectionLabel("Players asking for a raise")
-        Text("Before the portal opens (January 2), breakout players want raises. A raise comes from next season's club pay (revenue sharing) if there's room, otherwise from booster NIL. Say no and they may enter the portal.", style = FoType.small)
+        Text("Before the portal opens (January 2), breakout players want raises. A raise comes from next season's club pay (the salary cap) if there's room, otherwise from booster NIL. Say no and they may enter the portal.", style = FoType.small)
         Gap(6.dp)
         if (st.raises.isEmpty()) PcCard(Modifier.fillMaxWidth()) { Text("Nobody is asking this year.", style = FoType.small) }
         st.raises.forEach { r ->
@@ -267,7 +267,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.KeepStep(vm: AppViewM
         }
     }
     Column(Modifier.padding(14.dp)) {
-        BigButton("Open the transfer portal", Modifier.fillMaxWidth(), gold = true) { vm.offseasonNext() }
+        BigButton("Open free agency", Modifier.fillMaxWidth(), gold = true) { vm.offseasonNext() }
         Gap(8.dp)
         SmallButton("Sim to Signing Day (staff handle raises and the portal)", Modifier.fillMaxWidth()) { vm.simToSigningDay() }
     }
@@ -438,7 +438,7 @@ fun CampBattlesCard(c: com.pocketcoach.engine.season.Career, battles: List<CampB
     }
 }
 
-/** Signing Day results across the country: the top classes and where the recruits you chased signed. */
+/** Signing Day results around the league: the top classes and where the recruits you chased signed. */
 @Composable
 private fun NationalClasses(c: com.pocketcoach.engine.season.Career) {
     val top = com.pocketcoach.engine.season.League.topClasses(c, 10)
@@ -556,7 +556,7 @@ private fun PositionStaffSection(vm: AppViewModel, c: com.pocketcoach.engine.sea
                     Text("Development ${co.development}", style = FoType.small)
                 }
             }
-            val rec = PositionCoaches.recruitingFactor(c, g.samplePosition())
+            val rec = PositionCoaches.scoutingFactor(c, g.samplePosition())
             Text("Growth ${PositionCoaches.edgeText(PositionCoaches.developmentFactor(c, g))} · recruiting ${PositionCoaches.edgeText(rec)}" +
                 (if (PositionCoaches.offseasonBonus(c, g) > 0) " · +1 offseason growth" else ""), style = FoType.small.copy(color = Fo.Gold))
             if (manage) {
@@ -646,7 +646,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.SummerContent(
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
         c.news.take(2).forEach { Text("• $it", style = FoType.small.copy(color = Fo.Gold)) }
         SectionLabel("Summer strength and conditioning")
-        Text("Pick what each position group works on in June and July. Most choices trade one thing for another. Freshmen change the most.", style = FoType.small)
+        Text("Pick what each position group works on in June and July. Most choices trade one thing for another. Rookies change the most.", style = FoType.small)
         Text("Weight room: ${com.pocketcoach.engine.season.Facilities.level(c, com.pocketcoach.engine.season.FacilityArea.WEIGHT_ROOM).level} of 5 stars (better rooms mean bigger changes).", style = FoType.small.copy(color = Fo.Muted))
         Gap(6.dp)
         Conditioning.groupsInOrder.forEach { g ->

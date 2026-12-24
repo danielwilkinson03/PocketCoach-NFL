@@ -79,9 +79,9 @@ class QaCareerRegressionTest {
                     for ((k, p) in back) {
                         val was = pv[k]!!
                         if (was.year == Stage.VETERAN) {
-                            assertTrue(!was.fifthYear && p.year == Stage.VETERAN && p.fifthYear, "$k: only a fourth-year senior comes back, for his fifth season")
+                            assertTrue(!was.fifthYear && p.year == Stage.VETERAN && p.fifthYear, "$k: only a fourth-year veteran comes back, for his fifth season")
                         } else assertEquals(was.year.ordinal + 1, p.year.ordinal, "$k moves up a class")
-                        // A walk-on-level freshman (low 30s) can jump a little more: his growth plus the yearly shift
+                        // A walk-on-level rookie (low 30s) can jump a little more: his growth plus the yearly shift
                         // that keeps the side at the club's strength, on ratings that were floored at 15.
                         assertTrue(p.overall - was.overall in -5..(if (was.overall < 40) 17 else 15), "$k develops plausibly (${was.overall} -> ${p.overall})")
                     }
@@ -107,7 +107,7 @@ class QaCareerRegressionTest {
 
     /**
      * Ten seasons as head coach: the draft stays full, drafted and early-entry players leave their clubs, your
-     * juniors don't all declare, Heisman winners aren't all freshmen, NIL stays in the black, two kickers.
+     * third-year players don't all declare, MVP winners aren't all rookies, NIL stays in the black, two kickers.
      */
     @Test
     fun tenSeasonCareerKeepsTheNationRealistic() {
@@ -120,7 +120,7 @@ class QaCareerRegressionTest {
             if (si >= 4) {
                 for (id in listOf("georgia", "kent-state")) {
                     val t = League.roster(c, id).players
-                    assertTrue(t.size >= 75 && t.count { it.year == Stage.VETERAN } >= 4, "$id still has a full roster with seniors in ${c.season}: ${t.size}, ${t.groupingBy { it.year }.eachCount()}")
+                    assertTrue(t.size >= 75 && t.count { it.year == Stage.VETERAN } >= 4, "$id still has a full roster with veterans in ${c.season}: ${t.size}, ${t.groupingBy { it.year }.eachCount()}")
                 }
             }
             playSeason(c)
@@ -149,10 +149,10 @@ class QaCareerRegressionTest {
             }
             assertTrue(c.roster.size <= Recruiting.ROSTER_LIMIT)
         }
-        assertTrue(userDeclared * 2 <= userJuniors.coerceAtLeast(2), "most of your juniors stay ($userDeclared of $userJuniors declared)")
-        val heismans = Honors.state(c).seasons.mapNotNull { s -> s.awards.firstOrNull { it.award == Award.HEISMAN }?.winner }
-        assertTrue(heismans.size >= 9, "a Heisman every year")
-        assertTrue(heismans.count { it.year == "FR" } <= 3, "Heisman winners aren't all freshmen: ${heismans.map { it.year }}")
+        assertTrue(userDeclared * 2 <= userJuniors.coerceAtLeast(2), "most of your third-year players stay ($userDeclared of $userJuniors declared)")
+        val mvps = Honors.state(c).seasons.mapNotNull { s -> s.awards.firstOrNull { it.award == Award.MVP }?.winner }
+        assertTrue(mvps.size >= 9, "a MVP every year")
+        assertTrue(mvps.count { it.year == "FR" } <= 3, "MVP winners aren't all rookies: ${mvps.map { it.year }}")
     }
 
     @Test
@@ -165,7 +165,7 @@ class QaCareerRegressionTest {
         SeasonEngine.beginOffseason(c, com.pocketcoach.engine.season.JobOffer("michigan", Role.HC, "test"))
         assertEquals("michigan", c.userTeamId)
         assertTrue(c.roster.size >= 75, "a full roster (${c.roster.size})")
-        assertTrue(c.roster.count { it.year == Stage.ROOKIE } < c.roster.size / 2, "not a team of freshmen")
+        assertTrue(c.roster.count { it.year == Stage.ROOKIE } < c.roster.size / 2, "not a team of rookies")
         assertEquals(seen.map { it.name to it.overall }, c.roster.map { it.name to it.overall }, "the roster you saw on the field")
         // The club's legacy pros played the NFL season that just ended: someone has more games than they could have
         // played without it (17 a season). Any recent class works, since one class can be a single pick who never played.
@@ -173,7 +173,7 @@ class QaCareerRegressionTest {
             c.pros.players.filter { it.legacy && it.club == "michigan" }.groupBy { it.draftYear }.mapValues { (_, v) -> v.map { it.games } } + " season ${c.season}")
         while (c.offseasonStep != OffseasonStep.DRAFT) SeasonEngine.advanceOffseason(c)
         val proIds = Pros.declaredJuniorIds(c)
-        assertTrue(c.roster.none { it.id in proIds }, "declared juniors left after spring")
+        assertTrue(c.roster.none { it.id in proIds }, "declared third-year players left after spring")
         val drafted = c.pros.drafts.last().picks.filter { it.club == "michigan" }.map { it.name }.toSet()
         assertTrue(c.roster.none { it.name in drafted && it.year != Stage.ROOKIE }, "drafted players are gone")
     }
@@ -245,8 +245,8 @@ class QaCareerRegressionTest {
         st.raises.forEach { assertNotNull(it.answer) }
         val own = Recruiting.portalPlayers(c).firstOrNull { it.fromTeam == c.userTeamId }
         if (own != null) {
-            assertEquals("He's leaving your program", Recruiting.canAct(c, own, RecruitAction.OFFER))
-            assertEquals("He's leaving your program", Recruiting.canAct(c, own, RecruitAction.CALL))
+            assertEquals("He's leaving your club", Recruiting.canAct(c, own, RecruitAction.OFFER))
+            assertEquals("He's leaving your club", Recruiting.canAct(c, own, RecruitAction.CALL))
         }
         while (c.offseasonStep != OffseasonStep.NONE) SeasonEngine.advanceOffseason(c)
         assertTrue(c.roster.size <= Recruiting.ROSTER_LIMIT)

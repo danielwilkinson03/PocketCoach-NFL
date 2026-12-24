@@ -158,7 +158,7 @@ fun ReviewScreen(vm: AppViewModel) {
             PcCard(Modifier.fillMaxWidth(), highlight = true) {
                 Text("${c.userTeam.club}: ${c.userSeason.record}", style = FoType.title)
                 h?.let { Text(it.finish, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
-                c.champion?.let { Text("National champion: ${c.info(it).club}", style = FoType.small) }
+                c.champion?.let { Text("Super Bowl champion: ${c.info(it).club}", style = FoType.small) }
             }
             if (com.pocketcoach.engine.season.Scrapbook.state(c).pages.any { it.season == c.season }) {
                 Gap(8.dp)
@@ -212,7 +212,7 @@ fun ReviewScreen(vm: AppViewModel) {
             RetirementCard(vm, c)
             SectionLabel("Final top 10")
             PcCard(Modifier.fillMaxWidth()) {
-                com.pocketcoach.engine.season.SeasonEngine.top25(c).take(10).forEach { t -> KeyValue("${t.rank}. ${c.info(t.id).club}", t.record) }
+                com.pocketcoach.engine.season.SeasonEngine.ranked(c).take(10).forEach { t -> KeyValue("${t.rank}. ${c.info(t.id).club}", t.record) }
             }
         }
         Box(Modifier.padding(14.dp)) {

@@ -62,9 +62,9 @@ object FilmGrades {
         val us = if (game.homeId == c.userTeamId) sim.homeScore else sim.awayScore
         val them = if (game.homeId == c.userTeamId) sim.awayScore else sim.homeScore
         val where = if (game.neutral) "vs" else if (game.homeId == c.userTeamId) "vs" else "at"
-        val opp = if (oppId == Career.FCS_TEAM.id && game.fcsName.isNotEmpty()) game.fcsName else c.info(oppId).club
+        val opp = c.info(oppId).club
         room.games += FilmGame(
-            game.week, oppId, "${if (us > them) "W" else "L"} $us-$them $where $opp",
+            game.week, oppId, "${if (us > them) "W" else if (us == them) "T" else "L"} $us-$them $where $opp",
             lines.mapValues { it.value.grade }, lines.mapValues { it.value.snaps },
         )
         room.games.sortBy { it.week }

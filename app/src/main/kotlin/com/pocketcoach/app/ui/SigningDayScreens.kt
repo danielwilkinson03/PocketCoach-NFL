@@ -170,7 +170,7 @@ private fun MomentHero(c: Career, e: SigningEvent) {
             if (club != null) { TeamBadge(club, 40.dp); HGap(8.dp) }
             Column(Modifier.weight(1f)) {
                 Text("${e.position.label} ${e.name}", style = FoType.title.copy(color = on))
-                Text("${"★".repeat(e.stars)} · No. ${e.rank} nationally · ${e.college}", style = FoType.small.copy(color = on))
+                Text("${"★".repeat(e.stars)} · No. ${e.rank} in the league · ${e.college}", style = FoType.small.copy(color = on))
             }
         }
         if (e.hats.isNotEmpty()) {

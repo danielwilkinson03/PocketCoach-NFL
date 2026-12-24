@@ -436,7 +436,7 @@ fun LockerRoomScreen(vm: AppViewModel) {
             val mentors = com.pocketcoach.engine.season.Mentoring.pairs(c)
             if (mentors.isNotEmpty()) {
                 Gap(12.dp)
-                Panel("Freshman mentors", trailing = "${mentors.count { it.mentor != null }} of ${mentors.size} paired") {
+                Panel("Rookie mentors", trailing = "${mentors.count { it.mentor != null }} of ${mentors.size} paired") {
                     mentors.sortedWith(compareBy({ it.mentee.position.ordinal }, { -it.mentee.potential })).forEachIndexed { i, pr ->
                         val m = pr.mentor
                         PanelRow(
@@ -447,7 +447,7 @@ fun LockerRoomScreen(vm: AppViewModel) {
                         ) { vm.go(Screen.PlayerDetail(pr.mentee.id, Screen.LockerRoom)) }
                     }
                 }
-                Text("The staff pairs every freshman with a veteran. Open a freshman to change his mentor.", style = FoType.small, modifier = Modifier.padding(top = 4.dp))
+                Text("The staff pairs every rookie with a veteran. Open a rookie to change his mentor.", style = FoType.small, modifier = Modifier.padding(top = 4.dp))
             }
             SectionLabel("Unhappy players")
             val upset = c.roster.filter { it.morale == com.pocketcoach.engine.model.Morale.UPSET }

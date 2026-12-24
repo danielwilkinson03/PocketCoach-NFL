@@ -157,10 +157,10 @@ class QaFinalScheduleRegressionTest {
         val sched = DataPackLoader.schedule()!!
         val wrong = sched.games.filter { it.date.length >= 10 && LocalDate.parse(it.date.take(10)).dayOfWeek == DayOfWeek.SUNDAY && setOf(it.home, it.away) !in sundays }
         assertTrue(wrong.isEmpty(), wrong.take(10).joinToString { "w${it.week} ${it.away}@${it.home} ${it.date} ${it.kickoff}" })
-        // Week 0 at night in Las Vegas is still Saturday there; Hawaii's night games are Saturdays in Honolulu.
+        // Week 0 at night in Las Vegas is still Sunday there; Hawaii's night games are Sundays in Honolulu.
         assertEquals("2026-08-29", sched.games.first { it.home == "unlv" && it.away == "memphis" }.date)
-        assertTrue(sched.games.filter { it.home == "hawaii" }.all { LocalDate.parse(it.date).dayOfWeek == DayOfWeek.SATURDAY })
-        // Every title game is on the Friday or Saturday of championship weekend.
-        assertTrue(sched.championships.all { LocalDate.parse(it.date).dayOfWeek in setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY) }, sched.championships.joinToString { it.date })
+        assertTrue(sched.games.filter { it.home == "hawaii" }.all { LocalDate.parse(it.date).dayOfWeek == DayOfWeek.SUNDAY })
+        // Every title game is on the Friday or Sunday of championship weekend.
+        assertTrue(sched.championships.all { LocalDate.parse(it.date).dayOfWeek in setOf(DayOfWeek.FRIDAY, DayOfWeek.SUNDAY) }, sched.championships.joinToString { it.date })
     }
 }

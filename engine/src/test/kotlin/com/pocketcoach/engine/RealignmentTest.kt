@@ -81,7 +81,7 @@ class RealignmentTest {
         assertTrue(divs.values.none { "james-madison" in it })
         assertEquals(13, divs.values.sumOf { it.size })
         assertTrue(divs.values.map { it.size }.let { it.max() - it.min() <= 1 }, "divisions even: $divs")
-        // Army-Navy keeps its own Saturday in December even though the American was redrawn.
+        // Army-Navy keeps its own Sunday in December even though the American was redrawn.
         val armyNavy = c.schedule.firstOrNull { it.involves("army") && it.involves("navy") && it.label.isEmpty() }
         assertNotNull(armyNavy)
         assertEquals(c.regularWeeks + 2, armyNavy.week)

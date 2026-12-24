@@ -70,8 +70,8 @@ class RivalCoachesTest {
         RivalCoaches.ensure(c)
         assertOneCoachPerClub(c)
         val mich = RivalCoaches.coachAt(c, "michigan")!!
-        // The same coach the computer program has, and the one awards name.
-        assertEquals(c.league.programs["michigan"]!!.coachName, mich.name)
+        // The same coach the computer club has, and the one awards name.
+        assertEquals(c.league.clubs["michigan"]!!.coachName, mich.name)
         assertEquals(mich.name, Honors.coachName(c, "michigan", Role.HC).first)
         assertTrue(mich.age in 38..66 && mich.stops.isNotEmpty())
         assertTrue(c.coaches.coaches.map { it.personality }.toSet().size >= 5, "a mix of personalities")
@@ -92,7 +92,7 @@ class RivalCoachesTest {
         val c = career("ohio-state", Role.HC)
         RivalCoaches.ensure(c)
         val prof = c.coaches.coaches.filter { it.personality == CoachPersonality.PROFESSOR }
-        val old = c.coaches.coaches.filter { it.personality == CoachPersonality.OLD_CLUB }
+        val old = c.coaches.coaches.filter { it.personality == CoachPersonality.OLD_SCHOOL }
         assertTrue(prof.isNotEmpty() && old.isNotEmpty())
         assertTrue(prof.map { it.boldness }.average() > old.map { it.boldness }.average() + 0.15, "professors go for it more than old-school coaches")
         val showman = c.coaches.coaches.first { it.personality == CoachPersonality.SHOWMAN && it.teamId.isNotEmpty() }
@@ -148,9 +148,9 @@ class RivalCoachesTest {
             playSeason(c)
             SeasonEngine.runOffseason(c, null)
             assertOneCoachPerClub(c)
-            // Every club's coach is the computer program's coach, or a head coach from your coaching tree there.
+            // Every club's coach is the computer club's coach, or a head coach from your coaching tree there.
             for (t in c.teams) if (t.id != c.userTeamId) {
-                val expected = CoachingTree.coachAt(c, t.id, Role.HC)?.name ?: c.league.programs[t.id]!!.coachName
+                val expected = CoachingTree.coachAt(c, t.id, Role.HC)?.name ?: c.league.clubs[t.id]!!.coachName
                 assertEquals(expected, RivalCoaches.coachAt(c, t.id)!!.name, t.id)
             }
             moves += c.coaches.carousel.size

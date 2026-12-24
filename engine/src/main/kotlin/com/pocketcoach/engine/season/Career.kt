@@ -82,7 +82,7 @@ class ScheduledGame(
     val neutral: Boolean = false,
     var homeScore: Int? = null,
     var awayScore: Int? = null,
-    /** Stadium and city ("Rose Bowl", "Pasadena"), when known. */
+    /** Stadium and city ("Lambeau Field", "Green Bay"), when known. */
     val venue: String = "",
     val city: String = "",
     /** Real calendar date (yyyy-mm-dd) of the game, when known. */
@@ -281,13 +281,13 @@ class Career(
     var practicePlans: MutableList<PracticePlan> = mutableListOf(),
     /** Your club's facilities and facilities fund; built from the data pack when missing. */
     var facilities: FacilityState? = null,
-    /** News section: stories, last poll and the preview show's pick records. */
+    /** News section: stories, last power rankings and the preview show's pick records. */
     var desk: NewsDesk = NewsDesk(),
     /** Your play-calling tendencies from recent games, which opponents study. */
     var userFilm: com.pocketcoach.engine.sim.TendencyFilm? = null,
     /** Press conferences and player storylines. */
     var media: MediaState = MediaState(),
-    /** Rivalry series, trophies, win streaks and program history (built from the data pack on first use). */
+    /** Rivalry series, trophies, win streaks and club history (built from the data pack on first use). */
     var legacy: LegacyState = LegacyState(),
     /** Plays drawn in the play editor. */
     var customPlays: com.pocketcoach.engine.sim.CustomPlaybook = com.pocketcoach.engine.sim.CustomPlaybook(),
@@ -298,11 +298,11 @@ class Career(
     var topPlaysLabel: String = "",
     /** Awards, record books, Rings of Honor and the Hall of Fame. */
     var honors: HonorsState = HonorsState(),
-    /** The rulebook games are played under, the rules committee's proposal and past changes. Older saves: the real 2026 rules. */
+    /** The rulebook games are played under, the competition committee's proposal and past changes. */
     var rulebook: Rulebook = Rulebook(),
     /** Your contract, career earnings and any extension on the table (built on first use). */
     var contracts: ContractState = ContractState(),
-    /** Homecoming, color-out and pregame-show picks for this season. */
+    /** Legends day, color-out and pregame-show picks for this season. */
     var atmosphere: AtmosphereState = AtmosphereState(),
     /** Every club's roster and head coach, and the free agents; built from the data pack when empty. */
     var league: LeagueState = LeagueState(),
@@ -318,11 +318,11 @@ class Career(
     var rivalryWeek: RivalryWeekState = RivalryWeekState(),
     /** Your coaching tree: assistants who worked under you, their branches and your mentors. */
     var tree: CoachingTreeState = CoachingTreeState(),
-    /** Discipline cases, suspensions and academics. */
+    /** Discipline cases, and suspensions. */
     var discipline: DisciplineState = DisciplineState(),
     /** Team captains voted in before each season; the vote is held on first use. */
     var captains: CaptainState = CaptainState(),
-    /** Mentors you picked for freshmen: freshman id to veteran id. The staff pairs everyone else. */
+    /** Mentors you picked for rookies: rookie id to veteran id. The staff pairs everyone else. */
     var mentorPicks: MutableMap<Int, Int> = mutableMapOf(),
     /** Fan reactions feed and fan mood meter. */
     var fans: FanState = FanState(),
@@ -334,7 +334,7 @@ class Career(
     var grades: GradeBook = GradeBook(),
     /** Summer strength and conditioning plan per position group and last summer's results. */
     var summer: SummerState = SummerState(),
-    /** This offseason's preseason scrimmage and its position battles; last spring's winners start next season. */
+    /** This offseason's preseason scrimmage and its position battles; last summer's winners start next season. */
     var camp: CampGameState? = null,
     /** How hard each position group rotates in your games; missing groups use the staff's default. */
     var rotation: MutableMap<com.pocketcoach.engine.model.Position, com.pocketcoach.engine.sim.RotationPlan> = mutableMapOf(),
@@ -363,7 +363,7 @@ class Career(
         const val CURRENT_SAVE_VERSION = 1
         /** Most starred highlights kept; the oldest drop off. */
         const val MAX_SAVED_HIGHLIGHTS = 40
-        val UNKNOWN_TEAM = TeamInfo("none", "Visitors", "Visitors", "VIS", "", "#5A6274", "#C8D0E6")
+        val UNKNOWN_TEAM = TeamInfo("none", "Visitors", "Visitors", "VIS", "", "#5A6274", "#C8D0E6", state = "", prestige = 50)
     }
 }
 

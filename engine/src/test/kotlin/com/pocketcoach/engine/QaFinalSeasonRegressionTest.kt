@@ -63,7 +63,7 @@ class QaFinalSeasonRegressionTest {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "baylor", Role.HC, Difficulty.NORMAL, 3)
         val kickoff = c.schedule.first { it.involves("baylor") && it.label.isNotEmpty() }
         assertFalse(Postseason.isBowlGame(c, kickoff), "${kickoff.label} is a regular-season game")
-        assertFalse(Postseason.isPostseasonGame(c, kickoff))
+        assertFalse(Postseason.isPlayoffGame(kickoff))
         val title = ScheduledGame(c.divChampWeek, "baylor", "tcu", false, "Big 12 Championship", neutral = true)
         assertTrue(Postseason.isDivTitleGame(c, title))
         assertFalse(Postseason.isBowlGame(c, title))
@@ -71,7 +71,7 @@ class QaFinalSeasonRegressionTest {
         assertTrue(Postseason.isBowlGame(c, bowl))
         val semi = ScheduledGame(c.firstPostseasonWeek + 2, "baylor", "tcu", false, "Playoff semifinal", neutral = true)
         assertFalse(Postseason.isBowlGame(c, semi))
-        assertTrue(Postseason.isBowlOrPlayoffGame(c, semi))
+        assertTrue(Postseason.isPlayoffGame(semi))
         // A September kickoff game counts toward the regular season the boss projects.
         assertEquals(c.schedule.count { it.involves("baylor") && it.week <= c.regularWeeks }, Goals.project(c).games)
         // Yearbook pages: the kickoff game is not a bowl.
@@ -168,14 +168,14 @@ class QaFinalSeasonRegressionTest {
         assertTrue(lines > 0)
     }
 
-    // ---------- 8. leadership: a fifth-year senior, not the retired redshirt flag ----------
+    // ---------- 8. leadership: a fifth-year veteran, not the retired redshirt flag ----------
 
     @Test fun fifthYearSeniorsLeadNotRedshirts() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NORMAL, 7)
         val sr = c.roster.filter { it.year == Stage.VETERAN }.map { it.copy(fifthYear = false, redshirted = false) }
             .first { Captains.leadership(it) <= 90 }
         assertEquals(Captains.leadership(sr), Captains.leadership(sr.copy(redshirted = true)), "the unused redshirt flag adds nothing")
-        assertEquals(Captains.leadership(sr) + 4, Captains.leadership(sr.copy(fifthYear = true)), "a fifth-year senior leads a little more")
+        assertEquals(Captains.leadership(sr) + 4, Captains.leadership(sr.copy(fifthYear = true)), "a fifth-year veteran leads a little more")
     }
 
     // ---------- 6. team chemistry ----------

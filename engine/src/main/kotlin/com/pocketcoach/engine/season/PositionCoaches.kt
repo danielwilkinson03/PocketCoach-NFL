@@ -13,8 +13,8 @@ import kotlin.random.Random
 class PositionCoach(
     val name: String,
     val group: PositionGroup,
-    /** How well he sells the club to players at his position. */
-    val recruiting: Int,
+    /** How well he judges, and wins over, players at his position. */
+    val scouting: Int,
     /** How fast his players grow. */
     val development: Int,
     /** Yearly salary in $K. */
@@ -23,11 +23,11 @@ class PositionCoach(
     /** Seasons on your staff. */
     val years: Int = 0,
 ) {
-    val overall get() = ((recruiting + development) / 2.0).roundToInt()
+    val overall get() = ((scouting + development) / 2.0).roundToInt()
     val title get() = PositionCoaches.title(group)
 
     fun copyWith(salaryK: Int = this.salaryK, years: Int = this.years, age: Int = this.age) =
-        PositionCoach(name, group, recruiting, development, salaryK, age, years)
+        PositionCoach(name, group, scouting, development, salaryK, age, years)
 }
 
 /**
@@ -37,18 +37,18 @@ class PositionCoach(
  * usually has (so a computer team, which has a typical staff, is the even line):
  * - Development: in-season growth for his players is up to 15% faster (or slower), and a coach well above the
  *   usual level adds 1 point of offseason growth to his players with room to grow.
- * - Recruiting: interest from your calls, visits, offers and camps for prospects at his positions is up to 20% higher
- *   (or 15% lower).
+ * - Scouting: his reports on prospects and free agents at his positions are sharper, and players he wants listen: their
+ *   asking price is up to 3% lower (or higher).
  *
  * The head coach hires and fires all of them. The OC runs the offensive position coaches and the DC the
  * defensive ones; the special teams coach answers to the head coach. They have their own budget.
- * Good ones get hired away as coordinators after the season. An open spot is filled by a graduate
- * assistant (weak ratings) until the next season starts, when the club hires someone.
+ * Good ones get hired away as coordinators after the season. An open spot is covered by a quality control
+ * coach (weak ratings) until the next season starts, when the club hires someone.
  */
 object PositionCoaches {
-    /** Ratings an empty spot counts as (a graduate assistant filling in). */
+    /** Ratings an empty spot counts as (a quality control coach filling in). */
     const val VACANT_RATING = 40
-    const val MIN_SALARY_K = 60
+    const val MIN_SALARY_K = 250
 
     val OFFENSE = listOf(PositionGroup.QB, PositionGroup.RB, PositionGroup.WR, PositionGroup.TE, PositionGroup.OL)
     val DEFENSE = listOf(PositionGroup.DL, PositionGroup.LB, PositionGroup.DB)
@@ -88,28 +88,25 @@ object PositionCoaches {
     fun offseasonBonus(c: Career, g: PositionGroup): Int =
         if ((coach(c, g)?.development ?: VACANT_RATING) - usualLevel(c) >= 10) 1 else 0
 
-    /** Recruiting interest multiplier for prospects at [pos] (1.0 = a typical staff). */
-    fun recruitingFactor(c: Career, pos: Position): Double =
-        (1 + ((coach(c, pos.group)?.recruiting ?: VACANT_RATING) - usualLevel(c)) * 0.008).coerceIn(0.85, 1.2)
+    /** How much players at [pos] like the club (1.0 = a typical staff). */
+    fun scoutingFactor(c: Career, pos: Position): Double =
+        (1 + ((coach(c, pos.group)?.scouting ?: VACANT_RATING) - usualLevel(c)) * 0.008).coerceIn(0.85, 1.2)
 
     /** Percent text for a factor, like "+6%" or "-3%". */
     fun edgeText(f: Double): String = ((f - 1) * 100).roundToInt().let { if (it >= 0) "+$it%" else "$it%" }
 
-    /** Yearly budget for all nine position coaches, in $K. Real Power 4 assistants earn about $400K-$1.2M. */
+    /** Yearly budget for all nine position coaches, in $K. Real position coaches earn about $400K-$1.5M. */
     fun budgetK(c: Career): Int {
         val info = c.userTeam
         val brand = if (info.brand > 0) info.brand else c.userSeason.prestige
-        val p4 = info.division in Postseason.POWER4
         // Never less than every spot at the minimum salary.
-        return ((if (p4) 2600 else 800) + brand * (if (p4) 45 else 14)).toInt().coerceAtLeast(PositionGroup.entries.size * MIN_SALARY_K)
+        return (4600 + brand * 40).coerceAtLeast(PositionGroup.entries.size * MIN_SALARY_K)
     }
 
     fun payrollK(c: Career) = c.positionCoaches.sumOf { it.salaryK }
 
     private fun salaryFor(c: Career, overall: Int, rng: Random): Int {
-        val p4 = c.userTeam.division in Postseason.POWER4
-        return if (p4) 150 + (overall - 40).coerceAtLeast(0) * 14 + rng.nextInt(0, 80)
-        else 70 + (overall - 40).coerceAtLeast(0) * 4 + rng.nextInt(0, 40)
+        return 280 + (overall - 40).coerceAtLeast(0) * 14 + rng.nextInt(0, 80)
     }
 
     private fun make(c: Career, g: PositionGroup, level: Int, rng: Random): PositionCoach {
@@ -147,7 +144,7 @@ object PositionCoaches {
         c.positionPool = PositionGroup.entries.flatMap { g -> List(2 + rng.nextInt(2)) { i -> make(c, g, (level - 6 + i * 8 + rng.nextInt(-3, 4)).coerceIn(35, 92), rng) } }.toMutableList()
     }
 
-    /** A new job: the old school's position coaches stay behind. */
+    /** A new job: the old club's position coaches stay behind. */
     fun newJob(c: Career) {
         c.positionCoaches.clear()
         c.positionPool.clear()

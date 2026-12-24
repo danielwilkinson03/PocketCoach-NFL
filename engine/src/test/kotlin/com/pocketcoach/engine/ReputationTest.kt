@@ -47,7 +47,7 @@ class ReputationTest {
         val c = career()
         c.reputation = 50
         val path = mutableListOf<Int>()
-        repeat(6) { season(c, 100, "National champion"); path += c.reputation }
+        repeat(6) { season(c, 100, "Super Bowl champion"); path += c.reputation }
         assertTrue(path[0] < 75 && path[1] < 90, "no overnight legends: $path")
         assertTrue(path.last() >= 95, "a dynasty does reach the top: $path")
         // Great but title-less seasons keep you in the 80s, not 100.
@@ -69,7 +69,7 @@ class ReputationTest {
         assertTrue(c.reputation <= 45, "years of losing sink you: ${c.reputation}")
         val champ = career()
         champ.reputation = 95
-        repeat(3) { season(champ, 100, "National champion") }
+        repeat(3) { season(champ, 100, "Super Bowl champion") }
         season(champ, 25)
         assertTrue(champ.reputation >= 80, "three rings soften one bad year: ${champ.reputation}")
     }
@@ -115,7 +115,7 @@ class ReputationTest {
         SeasonEngine.reviewSeason(c)
     }
 
-    /** Six seasons: the prestige spread holds, blue bloods stay blue, nobody piles up at 99, and the user's reputation is graded. */
+    /** Six seasons: the prestige spread holds, powerhouses stay blue, nobody piles up at 99, and the user's reputation is graded. */
     @Test
     fun prestigeKeepsTheCountryShapedLikeTheRealOne() {
         val c = career()
@@ -130,13 +130,13 @@ class ReputationTest {
         }
         val now = c.teams.map { it.prestige }
         assertTrue(now.count { it >= 97 } <= 2, "prestige doesn't pile up at the cap: ${now.sortedDescending().take(10)}")
-        assertTrue(now.count { it >= 80 } in 5..20, "a real group of elite programs: ${now.sortedDescending().take(20)}")
+        assertTrue(now.count { it >= 80 } in 5..20, "a real group of elite clubs: ${now.sortedDescending().take(20)}")
         assertTrue(now.count { it <= 25 } >= 8, "and a real bottom: ${now.sorted().take(15)}")
         for (id in listOf("ohio-state", "georgia", "alabama", "texas")) {
             assertTrue(c.ts(id)!!.prestige >= 75, "$id stays a blue blood: ${start[id]} -> ${c.ts(id)!!.prestige}")
         }
         val moves = c.teams.map { kotlin.math.abs(it.prestige - start[it.id]!!) }
-        assertTrue(moves.average() in 2.0..15.0, "programs rise and fall, but slowly (average move ${moves.average()})")
+        assertTrue(moves.average() in 2.0..15.0, "clubs rise and fall, but slowly (average move ${moves.average()})")
     }
 
     @Test

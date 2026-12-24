@@ -43,13 +43,13 @@ object Captains {
     const val COACH_PICK_COST = 2
 
     /**
-     * Leadership, 1..99. Seniors and long-time starters lead; awareness and talent help; and some players are
+     * Leadership, 1..99. Veterans and long-time starters lead; awareness and talent help; and some players are
      * just natural leaders (a fixed trait from the player's id, so it never changes week to week).
      */
     fun leadership(p: Player): Int {
         val year = when (p.year) { Stage.ROOKIE -> 22; Stage.YOUNG -> 36; Stage.PRIME -> 50; Stage.VETERAN -> 62 }
         val natural = ((p.id * 2654435761L) ushr 7).mod(23L).toInt() // 0..22
-        val v = year + (if (p.fifthYear) 4 else 0) + (p.ratings.awareness - 55) * 0.35 + (p.overall - 65) * 0.3 +
+        val v = year + (p.ratings.awareness - 55) * 0.35 + (p.overall - 65) * 0.3 +
             minOf(p.startStreak, 10) + natural - 6 + (if (p.personality == Personality.LEADER) 10 else 0)
         return v.roundToInt().coerceIn(1, 99)
     }
@@ -109,7 +109,7 @@ object Captains {
 
     /**
      * Only the head coach may overrule the team's captain vote (Daniel's call, December 2026). As OC or DC the
-     * computer head coach owns captains, like in real college programs.
+     * computer head coach owns captains, like on real clubs.
      */
     fun canPickCaptain(role: Role) = role == Role.HC
 

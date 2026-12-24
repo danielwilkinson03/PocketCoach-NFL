@@ -11,7 +11,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** What a position group's summer strength and conditioning program works on. */
+/** What a position group's summer strength and conditioning work is for. */
 @Serializable
 enum class SummerFocus(val label: String, val blurb: String) {
     BALANCED("Balanced", "A bit of everything: small strength and stamina gains, nothing lost."),
@@ -21,10 +21,10 @@ enum class SummerFocus(val label: String, val blurb: String) {
     RECOVERY("Recovery and mobility", "Stretching, mobility and treatment. Tougher to injure all season, no summer injuries, but no speed or strength gains."),
 }
 
-/** How hard the summer program pushes. */
+/** How hard the summer work pushes. */
 @Serializable
 enum class SummerLoad(val label: String, val blurb: String, val mult: Double) {
-    STANDARD("Standard", "The normal summer program. No added injury risk.", 1.0),
+    STANDARD("Standard", "The normal summer plan. No added injury risk.", 1.0),
     PUSH("Push it", "About 50% bigger changes, but a real chance of a summer injury that carries into the season.", 1.5),
 }
 
@@ -35,17 +35,17 @@ data class SummerChoice(val focus: SummerFocus = SummerFocus.BALANCED, val load:
 @Serializable
 class SummerState(
     val plan: MutableMap<PositionGroup, SummerChoice> = mutableMapOf(),
-    /** Plain-English results of the last summer program, one line per group, then injuries. */
+    /** Plain-English results of the last summer, one line per group, then injuries. */
     var report: MutableList<String> = mutableListOf(),
     /** The season those results led into (0 = never run). */
     var reportSeason: Int = 0,
 )
 
 /**
- * Summer strength and conditioning (June and July, after the NFL Draft and before fall camp). Every club runs one,
+ * Summer strength and conditioning (June and July, after the NFL Draft and before training camp). Every club runs one,
  * and the yearly growth in [SeasonEngine.advanceRoster] already includes a normal summer. Choosing a focus per
  * position group moves ratings on top of that: real tradeoffs (speed costs a little strength, size costs a step),
- * scaled by class year (freshmen change the most in their first college weight program) and the weight room.
+ * scaled by experience (rookies change the most in their first pro weight room) and the weight room.
  *
  * Sizes are kept small on purpose. A well-matched focus adds about +1 overall at the positions it fits; a mismatched
  * one can cost a little. "Push it" makes the changes about 50% bigger and risks injuries that carry into September.
@@ -89,14 +89,14 @@ object Conditioning {
         if (userSets(c.role, g)) c.summer.plan[g] = choice
     }
 
-    /** Class-year scale: a freshman's first college weight program changes him most, a senior's least. */
+    /** Experience scale: a rookie's first summer in a pro weight room changes him most, a veteran's least. */
     fun yearScale(y: Stage): Double = when (y) { Stage.ROOKIE -> 1.3; Stage.YOUNG -> 1.1; Stage.PRIME -> 0.9; Stage.VETERAN -> 0.7 }
 
     /** Weight room level 1..5 -> 0.9..1.1. */
     fun weightRoomScale(c: Career): Double =
         0.85 + 0.05 * Facilities.level(c, FacilityArea.WEIGHT_ROOM).level.coerceIn(1, Facilities.MAX_LEVEL)
 
-    /** Rating changes at a scale of 1.0 (a sophomore, Standard load, an average weight room). */
+    /** Rating changes at a scale of 1.0 (a second-year player, Standard load, an average weight room). */
     data class Deltas(
         val speed: Double = 0.0, val acceleration: Double = 0.0, val agility: Double = 0.0, val strength: Double = 0.0,
         /** Run block, pass block, block shedding, run stop, blocking: winning at the point of attack. */

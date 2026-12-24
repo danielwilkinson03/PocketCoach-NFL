@@ -160,6 +160,9 @@ data class Player(
     /** Regular-season games he has missed on injured reserve so far (he can come back after four). */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val reserveGames: Int = 0,
+    /** Team id of the club he played for before this one ("" = none or not known). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val formerClub: String = "",
 ) {
     val name: String get() = "$firstName $lastName"
     val shortName: String get() = "${firstName.first()}. $lastName"

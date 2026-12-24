@@ -26,7 +26,7 @@ import com.pocketcoach.engine.sim.GameSim
 import com.pocketcoach.engine.season.CampGame
 import com.pocketcoach.engine.sim.PlayMode
 
-enum class HubTab(val label: String) { WEEK("Week"), RECRUIT("Recruit"), SCHEDULE("Schedule"), RANKINGS("Top 25"), TEAM("Team"), CAREER("Career") }
+enum class HubTab(val label: String) { WEEK("Week"), RECRUIT("Recruit"), SCHEDULE("Schedule"), RANKINGS("top 10"), TEAM("Team"), CAREER("Career") }
 
 sealed interface Screen {
     data object Title : Screen

@@ -56,7 +56,7 @@ class MentoringTest {
         assertEquals(Mentoring.MIN_FACTOR, Mentoring.weeklyFactor(0.0))
         assertEquals(Mentoring.MAX_FACTOR, Mentoring.weeklyFactor(1.0))
         assertEquals(Mentoring.NO_MENTOR_FACTOR, Mentoring.weeklyFactor(null))
-        // Across real rosters, the average freshman's weekly growth stays close to the old baseline (1.0).
+        // Across real rosters, the average rookie's weekly growth stays close to the old baseline (1.0).
         val factors = listOf("michigan", "kansas", "georgia", "coastal-carolina", "oregon").flatMap { Mentoring.weeklyFactors(career(it)).values }
         val avg = factors.average()
         assertTrue(avg in 0.93..1.1, "average mentoring factor $avg")
@@ -101,7 +101,7 @@ class MentoringTest {
         Mentoring.choose(c, withMentor.mentee.id, withMentor.mentor!!.id)
         val bonus = Mentoring.offseasonBonus(c, Random(3))
         assertTrue(bonus.values.all { it in 1..2 })
-        assertTrue(bonus.isNotEmpty(), "some freshman should get a mentoring bump")
+        assertTrue(bonus.isNotEmpty(), "some rookie should get a mentoring bump")
         for ((id, extra) in bonus) {
             val p = c.roster.first { it.id == id }
             assertTrue(extra <= p.potential - p.overall)

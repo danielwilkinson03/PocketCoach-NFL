@@ -197,7 +197,7 @@ class FilmGrader(seed: Long) {
     fun punt(punterId: Int, net: Int) {
         val t = tally(punterId)
         t.snaps++
-        // About 39 yards net is an average punt (real FBS net punting is in the high 30s).
+        // About 39 yards net is an average punt (real NFL net punting is a little over 40).
         t.sum += ((net - 39) / 10.0).coerceIn(-1.2, 1.2)
     }
 

@@ -12,7 +12,7 @@ object Jobs {
         val pool = c.teams.filter { it.id != c.userTeamId }
         val result = mutableListOf<JobOffer>()
         if (c.fired) {
-            // A fired coach always lands somewhere: weaker programs first, then the smallest openings in the country.
+            // A fired coach always lands somewhere: weaker clubs first, then the smallest openings in the league.
             val role = if (c.role == Role.HC) Role.OC else c.role
             val picks = pool.filter { it.prestige < current - 10 }.shuffled(rng).take(3).toMutableList()
             for (t in pool.sortedBy { it.prestige }) {
@@ -30,11 +30,11 @@ object Jobs {
         // Coordinators who win get head coaching offers at smaller clubs.
         if (c.role != Role.HC && rep >= 50) {
             pool.filter { it.prestige <= rep - 15 }.shuffled(rng).take(1).forEach {
-                result += JobOffer(it.id, Role.HC, "They want to interview you to run the whole program.", status = OfferStatus.INTERVIEW)
+                result += JobOffer(it.id, Role.HC, "They want to interview you to run the whole club.", status = OfferStatus.INTERVIEW)
             }
         }
-        // Bigger programs in the same role. Big head coaching jobs only call coaches with a big name; a hot
-        // coordinator can jump a little further because the head coach's name is on the program.
+        // Bigger clubs in the same role. Big head coaching jobs only call coaches with a big name; a hot
+        // coordinator can jump a little further because the head coach's name is on the club.
         val reach = if (c.role == Role.HC) 12 else 20
         pool.filter { it.prestige in (current + 3)..(rep + reach) }.shuffled(rng).take(if (rep >= 40) 2 else 1).forEach {
             result += JobOffer(it.id, c.role, "A step up: bigger stage, bigger expectations.", status = OfferStatus.INTERVIEW)

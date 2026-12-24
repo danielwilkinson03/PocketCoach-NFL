@@ -47,7 +47,7 @@ data class FilmClip(
     val defPlayId: String?,
     /** Show the play's routes before answering (play-type questions). */
     val showRoutes: Boolean,
-    /** What a right answer teaches your players for Saturday. */
+    /** What a right answer teaches your players for Sunday. */
     val concept: OffConcept?,
     val call: DefCall?,
 )
@@ -68,7 +68,7 @@ data class FilmQuizGrade(val right: Int, val answered: Int, val total: Int, val 
 /**
  * The film room before a game: six clips of this week's opponent from their real play-calling habits
  * ([AiCoach] picks the same way in the game). Each clip asks one easy question (formation, kind of play,
- * coverage, safeties). Every right answer means your players recognize that call on Saturday: a small
+ * coverage, safeties). Every right answer means your players recognize that call on Sunday: a small
  * edge ([FilmReads.EDGE]) on snaps where the opponent uses it.
  *
  * Clips are rebuilt from the career's seeds (only the answers are saved, in [WeekPrep.filmQuiz]).

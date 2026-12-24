@@ -31,7 +31,7 @@ import com.pocketcoach.engine.season.Split
 
 enum class ProfileTab(val label: String) { OVERVIEW("Overview"), SEASONS("Seasons"), OPPONENTS("Opponents"), PRODUCED("Produced") }
 
-/** Your coach profile: career record every way it can be cut, your awards, and the players your programs produced. */
+/** Your coach profile: career record every way it can be cut, your awards, and the players your clubs produced. */
 @Composable
 fun CoachProfileScreen(vm: AppViewModel) {
     val c = vm.career ?: return
@@ -87,7 +87,7 @@ private fun SplitTable(title: String, rows: List<Split>, note: String? = null) {
 }
 
 private fun gameLine(c: Career, g: CoachGame): String {
-    val rank = if (g.oppRank in 1..25) "No. ${g.oppRank} " else ""
+    val rank = if (g.oppRank in 1..10) "No. ${g.oppRank} " else ""
     val where = if (g.label.isNotEmpty()) " · ${g.label}" else ""
     return "${g.season} ${if (g.won) "W" else "L"} ${g.score} ${g.siteWord} $rank${CoachProfile.opponentName(c, g)}$where"
 }
@@ -107,7 +107,7 @@ private fun ProfileOverview(c: Career) {
         }
         Hairline(Fo.LineSoft)
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("National titles" to natl, "Conf. titles" to div, "Playoffs" to playoffs, "Reputation" to c.reputation).forEach { (k, n) ->
+            listOf("Super Bowls" to natl, "Conf. titles" to div, "Playoffs" to playoffs, "Reputation" to c.reputation).forEach { (k, n) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$n", style = FoType.data)
                     Text(k.uppercase(), style = FoType.label)
@@ -122,7 +122,7 @@ private fun ProfileOverview(c: Career) {
         Panel("By club") {
             stints.forEachIndexed { i, s ->
                 val extras = listOfNotNull(
-                    s.nationalTitles.takeIf { it > 0 }?.let { "$it national title${if (it > 1) "s" else ""}" },
+                    s.superBowls.takeIf { it > 0 }?.let { "$it Super Bowl${if (it > 1) "s" else ""}" },
                     s.divTitles.takeIf { it > 0 }?.let { "$it div. title${if (it > 1) "s" else ""}" },
                     s.playoffs.takeIf { it > 0 }?.let { "$it playoff${if (it > 1) "s" else ""}" },
                     s.bowls.takeIf { it > 0 }?.let { "$it bowl${if (it > 1) "s" else ""}" },
@@ -174,7 +174,7 @@ private fun ProfileSeasons(c: Career) {
             val finish = buildString {
                 append(s.finish)
                 if (s.divChamp && s.finish != "Division champion") append(", div. champ")
-                if (s.rank in 1..25) append(" · No. ${s.rank}")
+                if (s.rank in 1..10) append(" · No. ${s.rank}")
                 if (s.grade >= 0) append(" · grade ${s.grade}")
             }
             PanelRow("${s.season}  ${c.info(s.teamId).club} · ${s.role.label}", finish, status = "${s.wins}-${s.losses}", statusColor = Fo.Text, first = i == 0)
@@ -209,15 +209,15 @@ private fun ProfileProduced(c: Career, onTree: () -> Unit) {
         Cells("Became head coaches" to 2f, "${tree.headCoaches}" to 1f, end = setOf(1))
         Cells("Head coaches right now" to 2f, "${tree.activeHeadCoaches}" to 1f, end = setOf(1))
         Cells("Their record as head coaches" to 2f, "${tree.hcWins}-${tree.hcLosses}" to 1f, end = setOf(1))
-        Cells("Their division / national titles" to 2f, "${tree.divTitles} / ${tree.natTitles}" to 1f, end = setOf(1))
+        Cells("Their division / Super Bowls" to 2f, "${tree.divTitles} / ${tree.superBowls}" to 1f, end = setOf(1))
     }
     Gap(12.dp)
     Panel("College honors") {
-        Cells("${Award.HEISMAN.short} winners" to 2f, "${p.heismans.size}" to 1f, end = setOf(1), first = true)
-        Cells("National award winners" to 2f, "${p.nationalAwards.size + p.heismans.size}" to 1f, end = setOf(1))
-        Cells("First-team All-Americans" to 2f, "${p.allAmericaFirst}" to 1f, end = setOf(1))
-        Cells("All-Americans (any team)" to 2f, "${p.allAmerica}" to 1f, end = setOf(1))
-        (p.heismans + p.nationalAwards).take(12).forEach { Cells(it to 1f) }
+        Cells("${Award.MVP.short} winners" to 2f, "${p.mvps.size}" to 1f, end = setOf(1), first = true)
+        Cells("National award winners" to 2f, "${p.majorAwards.size + p.mvps.size}" to 1f, end = setOf(1))
+        Cells("First-team All-Pros" to 2f, "${p.allProFirst}" to 1f, end = setOf(1))
+        Cells("All-Pros (any team)" to 2f, "${p.allPro}" to 1f, end = setOf(1))
+        (p.mvps + p.majorAwards).take(12).forEach { Cells(it to 1f) }
     }
     Gap(12.dp)
     Panel("In the NFL") {

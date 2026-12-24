@@ -120,7 +120,7 @@ class TieBreakersTest {
         for (seed in 1L..2L) {
             val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "georgia", Role.HC, Difficulty.NORMAL, seed)
             var guard = 0
-            // Play the regular season, then the title games, and pick the field (before any playoff game changes the poll).
+            // Play the regular season, then the title games, and pick the field (before any playoff game changes the power rankings).
             while (c.phase == SeasonPhase.REGULAR && guard++ < 40) {
                 if (c.userGameThisWeek() == null) { SeasonEngine.endWeek(c); continue }
                 SeasonEngine.prepareForGame(c)
@@ -139,7 +139,7 @@ class TieBreakersTest {
             }
             val g6 = field.filter { c.info(it.id).division !in Postseason.POWER4 && c.info(it.id).division != "Independent" }
             assertTrue(g6.isNotEmpty(), "a Group of Six team is in")
-            // The selection committee's final ranking (not the poll) picks and seeds the field.
+            // The selection committee's final ranking (not the power rankings) picks and seeds the field.
             fun cfp(id: String) = com.pocketcoach.engine.season.Committee.rankOf(c, id)!!.let { if (it == 0) 999 else it }
             if (cfp("notre-dame") <= 12) assertTrue("notre-dame" in c.playoffSeeds, "Notre Dame in the top 12 gets a bid")
             // Straight seeding by ranking.

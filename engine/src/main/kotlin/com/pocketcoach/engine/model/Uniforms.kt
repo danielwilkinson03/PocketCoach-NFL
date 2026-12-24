@@ -38,9 +38,8 @@ data class Uniform(
 data class UniformMatchup(val home: Uniform, val away: Uniform)
 
 /**
- * The real uniform sets of every club and the rules for choosing them before a game. Real college rule (NCAA
- * Rule 1-4-3): the visitors wear white unless the home team agrees otherwise, so the home team picks first and the
- * visitors must wear jerseys that clearly contrast with the home team's.
+ * The real uniform sets of every club and the rules for choosing them before a game. Real NFL rule: the home team
+ * picks its jersey first and the visitors must wear one that clearly contrasts with it.
  */
 object Uniforms {
     private val json = Json { ignoreUnknownKeys = true }
@@ -71,7 +70,7 @@ object Uniforms {
     private fun colors(o: JsonObject?): Map<String, Int> =
         o?.mapValues { (_, v) -> TeamTheme.parse(v.jsonPrimitive.content) ?: 0 } ?: emptyMap()
 
-    /** Every set a club wears; clubs missing from the pack (FCS opponents) get a plain home and road set from their colors. */
+    /** Every set a club wears; clubs missing from the pack get a plain home and road set from their colors. */
     fun forTeam(info: TeamInfo): List<Uniform> = pack[info.id] ?: generated(info)
 
     fun hasRealSets(teamId: String): Boolean = teamId in pack

@@ -159,7 +159,7 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
         val t = yb.totals
         KeyValue("Record", "${t.record} (${Retirement.pctText(t.pct)})")
         if (t.hcSeasons > 0) KeyValue("As head coach", "${t.hcRecord} in ${plural(t.hcSeasons, "season")}")
-        KeyValue("National titles", "${t.nationalTitles}")
+        KeyValue("Super Bowls", "${t.superBowls}")
         KeyValue("Division titles", "${t.divTitles}")
         KeyValue("Playoff trips", "${t.playoffs}")
         KeyValue("Postseason seasons", "${t.postseasons}")
@@ -167,7 +167,7 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
         KeyValue("Top-10 finishes", "${t.top10Finishes}")
         KeyValue("Longest win streak", "${t.longestWinStreak}")
         KeyValue("Trophy wins", "${t.trophies}")
-        KeyValue("All-Americans coached", "${t.allAmericans}")
+        KeyValue("All-Pros coached", "${t.allPros}")
         KeyValue("NFL draft picks", "${t.draftPicks}" + if (t.firstRounders > 0) " (${t.firstRounders} in round 1)" else "")
         KeyValue("Reputation", "${t.reputationFinal} (peak ${t.reputationPeak})")
         KeyValue("Career earnings", com.pocketcoach.engine.season.FrontOffice.money(t.earningsK))
@@ -206,7 +206,7 @@ private fun SeasonsTab(yb: Yearbook) {
     PcCard(Modifier.fillMaxWidth()) {
         yb.stops.forEach { s ->
             val extra = listOfNotNull(
-                if (s.nationalTitles > 0) plural(s.nationalTitles, "national title") else null,
+                if (s.superBowls > 0) plural(s.superBowls, "Super Bowl") else null,
                 if (s.divTitles > 0) plural(s.divTitles, "division title") else null,
             ).joinToString(", ")
             Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -228,7 +228,7 @@ private fun SeasonsTab(yb: Yearbook) {
                     Text("${s.season} ${yb.info(s.teamId).abbr} (${s.role.label})" + if (s.farewell) " · farewell" else "", style = FoType.bodyStrong, modifier = Modifier.weight(1f))
                     Text(s.record, style = FoType.bodyStrong)
                 }
-                Text(listOfNotNull(if (s.rank in 1..25) "No. ${s.rank}" else null, s.finish, if (s.grade >= 0) "grade ${s.grade}" else null).joinToString(" · "), style = FoType.small)
+                Text(listOfNotNull(if (s.rank in 1..10) "No. ${s.rank}" else null, s.finish, if (s.grade >= 0) "grade ${s.grade}" else null).joinToString(" · "), style = FoType.small)
                 if (s.awards.isNotEmpty()) Text(s.awards.joinToString(", "), style = FoType.small.copy(color = Fo.Gold))
             }
         }

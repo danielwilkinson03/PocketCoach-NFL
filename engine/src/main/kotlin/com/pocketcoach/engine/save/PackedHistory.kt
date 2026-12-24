@@ -1,8 +1,6 @@
 package com.pocketcoach.engine.save
 
-import com.pocketcoach.engine.season.DraftClass
 import com.pocketcoach.engine.season.Legacy
-import com.pocketcoach.engine.season.ProPlayer
 import com.pocketcoach.engine.season.RecordMark
 import com.pocketcoach.engine.season.SeasonHonors
 import com.pocketcoach.engine.season.SeriesState
@@ -18,12 +16,12 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Career history that only grows (season awards, players followed for career totals, record books, pro careers,
- * old drafts, rivalry meetings) is saved as its usual JSON, gzipped and base64-encoded into one string. Nothing is
+ * Career history that only grows (season awards, players followed for career totals, record books,
+ * rivalry meetings) is saved as its usual JSON, gzipped and base64-encoded into one string. Nothing is
  * dropped: loading unpacks exactly what was saved. Honors and box-score lines repeat the same names and stat words
  * over and over, so this is about a fifth of the plain size.
  *
- * Saves from before version 49 have the plain JSON array here; it still loads.
+ * A plain JSON array (as hand-written test saves have) loads too.
  *
  * The app saves after every tap, but these lists change only a few times a season, so the last packed text of each
  * list is kept in memory (never saved) and reused while the list's JSON is exactly the same. One entry per list,
@@ -61,7 +59,7 @@ open class GzipHistory<E>(element: KSerializer<E>, name: String) : KSerializer<M
                 .use { it.readBytes().toString(Charsets.UTF_8) }
             return jd.json.decodeFromString(inner, raw).toMutableList()
         }
-        // A save from before version 49: the plain JSON list.
+        // A plain JSON list.
         return jd.json.decodeFromJsonElement(inner, el).toMutableList()
     }
 
@@ -77,6 +75,4 @@ open class GzipHistory<E>(element: KSerializer<E>, name: String) : KSerializer<M
 object PackedSeasonHonors : GzipHistory<SeasonHonors>(SeasonHonors.serializer(), "PackedSeasonHonors")
 object PackedLegacies : GzipHistory<Legacy>(Legacy.serializer(), "PackedLegacies")
 object PackedRecords : GzipHistory<RecordMark>(RecordMark.serializer(), "PackedRecords")
-object PackedProPlayers : GzipHistory<ProPlayer>(ProPlayer.serializer(), "PackedProPlayers")
-object PackedDrafts : GzipHistory<DraftClass>(DraftClass.serializer(), "PackedDrafts")
 object PackedSeries : GzipHistory<SeriesState>(SeriesState.serializer(), "PackedSeries")

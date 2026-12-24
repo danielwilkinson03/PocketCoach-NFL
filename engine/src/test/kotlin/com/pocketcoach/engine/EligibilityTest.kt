@@ -46,12 +46,12 @@ class EligibilityTest {
                 val now = TeamFactory.aiRoster(info, 3L, pack.season + yr)
                 val next = TeamFactory.aiTeam(info, 3L, pack.season + yr + 1).players.associateBy { it.name + "|" + it.position }
                 val fifth = now.players.filter { it.fifthYear }
-                assertTrue(fifth.size in 2..30, "$id ${pack.season + yr}: some fifth-year seniors (${fifth.size})")
+                assertTrue(fifth.size in 2..30, "$id ${pack.season + yr}: some fifth-year veterans (${fifth.size})")
                 assertTrue(fifth.none { (it.name + "|" + it.position) in next }, "$id: fifth-years never play a sixth season")
                 val fourth = now.players.filter { Eligibility.fourthYearSenior(it) }
                 val back = fourth.count { (it.name + "|" + it.position) in next }
-                assertTrue(back in 1 until fourth.size, "$id ${pack.season + yr}: some fourth-year seniors return, not all ($back of ${fourth.size})")
-                // Every fourth-year senior who leaves is on the draft board's leaving list.
+                assertTrue(back in 1 until fourth.size, "$id ${pack.season + yr}: some fourth-year veterans return, not all ($back of ${fourth.size})")
+                // Every fourth-year veteran who leaves is on the draft board's leaving list.
                 for (p in fourth.filter { (it.name + "|" + it.position) !in next }) assertTrue(p.id in now.earlyEntrants, "$id ${p.name} leaves with a year left")
             }
         }
@@ -60,7 +60,7 @@ class EligibilityTest {
     @Test
     fun yourSeniorsUseTheirFifthSeasonOrMoveOn() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "iowa", Role.HC, Difficulty.NO_FIRING, 11)
-        assertTrue(c.roster.any { it.fifthYear } && c.roster.any { Eligibility.fourthYearSenior(it) }, "both kinds of senior on a real roster")
+        assertTrue(c.roster.any { it.fifthYear } && c.roster.any { Eligibility.fourthYearSenior(it) }, "both kinds of veteran on a real roster")
         var guard = 0
         while (c.phase != SeasonPhase.REVIEW && guard++ < 60) {
             if (c.userGameThisWeek() == null) { SeasonEngine.endWeek(c); continue }
@@ -83,7 +83,7 @@ class EligibilityTest {
         }
         val fourth = before.filter { Eligibility.fourthYearSenior(it) }
         val returned = fourth.count { after.containsKey(it.firstName + it.lastName + it.position) }
-        assertTrue(returned in 1 until fourth.size, "some fourth-year seniors come back ($returned of ${fourth.size})")
+        assertTrue(returned in 1 until fourth.size, "some fourth-year veterans come back ($returned of ${fourth.size})")
         assertTrue(c.roster.size in 75..105, "roster ${c.roster.size}")
         assertFalse(gone.isEmpty() && returned == fourth.size, "somebody moved on")
     }

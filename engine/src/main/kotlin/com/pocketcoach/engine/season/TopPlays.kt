@@ -20,13 +20,13 @@ object TopPlays {
 
     fun weekLabel(c: Career): String = when (c.phase) {
         SeasonPhase.REGULAR -> "Week ${c.week}"
-        SeasonPhase.CONF_CHAMP -> "Championship week"
-        else -> "Bowl season"
+        SeasonPhase.POSTSEASON -> News.weekLabel(c, c.week)
+        else -> "The playoffs"
     }
 
     /** "No. 4 Texas 31, Oklahoma 24": the game line, winner first, with ranks. */
     fun gameLine(c: Career, g: ScheduledGame): String {
-        fun name(id: String) = (c.ts(id)?.rank?.takeIf { it in 1..25 }?.let { "No. $it " } ?: "") + (if (id == "fcs" && g.fcsName.isNotEmpty()) g.fcsName else c.info(id).club)
+        fun name(id: String) = (c.ts(id)?.rank?.takeIf { it in 1..10 }?.let { "No. $it " } ?: "") + c.info(id).club
         val hs = g.homeScore ?: 0; val asc = g.awayScore ?: 0
         return if (hs >= asc) "${name(g.homeId)} $hs, ${name(g.awayId)} $asc" else "${name(g.awayId)} $asc, ${name(g.homeId)} $hs"
     }
@@ -35,13 +35,13 @@ object TopPlays {
         val hr = c.ts(g.homeId)?.rank ?: 0
         val ar = c.ts(g.awayId)?.rank ?: 0
         var s = 0
-        if (hr in 1..25) s += 26 - hr
-        if (ar in 1..25) s += 26 - ar
+        if (hr > 0) s += 33 - hr
+        if (ar > 0) s += 33 - ar
         val winner = g.winnerId()
         val loser = if (winner == g.homeId) g.awayId else g.homeId
         val lr = c.ts(loser)?.rank ?: 0
         val wr = c.ts(winner ?: "")?.rank ?: 0
-        if (lr in 1..25 && (wr == 0 || wr > lr)) s += 30
+        if (lr in 1..10 && wr > lr + 5) s += 30
         if (abs((g.homeScore ?: 0) - (g.awayScore ?: 0)) <= 7) s += 10
         if (g.rivalry.isNotEmpty()) s += 10
         return s
@@ -58,9 +58,7 @@ object TopPlays {
     }
 
     private fun gameTeam(c: Career, id: String, idBase: Int) =
-        if (id == "fcs") TeamFactory.aiTeam(Career.FCS_TEAM, c.worldSeed + c.week, c.season, 8, idBase = idBase)
-        else if (c.ts(id) == null) TeamFactory.aiTeam(c.info(id), c.worldSeed, c.season, idBase = idBase)
-        else League.gameTeam(c, id, idBase = idBase)
+        League.gameTeam(c, id, idBase = idBase)
 
     /** Play the game out quickly, choose the best play that fits the real final, then draw just that play. */
     private fun bestPlay(c: Career, g: ScheduledGame, i: Int): Clip? {

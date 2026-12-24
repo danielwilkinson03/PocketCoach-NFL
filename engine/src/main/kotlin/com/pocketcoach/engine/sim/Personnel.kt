@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 enum class Personnel(val code: String, val label: String, val backs: Int, val tightEnds: Int, val blurb: String) {
     // New entries go at the end: saved plays store the name, the play picker sorts by [order].
     TEN("10", "4 WR spread", 1, 0, "1 back, 4 receivers. Spreads the defense out and pulls a linebacker off the field."),
-    ELEVEN("11", "3 WR", 1, 1, "1 back, 1 tight end, 3 receivers. The everyday college package."),
+    ELEVEN("11", "3 WR", 1, 1, "1 back, 1 tight end, 3 receivers. The everyday NFL package."),
     TWELVE("12", "2 TE", 1, 2, "1 back, 2 tight ends. Run or throw from the same look."),
     TWENTY_ONE("21", "Fullback", 2, 1, "A fullback leads the way. Downhill runs and play action."),
     TWENTY_TWO("22", "Heavy / goal line", 2, 2, "2 backs, 2 tight ends, 1 receiver. For the goal line and short yardage."),

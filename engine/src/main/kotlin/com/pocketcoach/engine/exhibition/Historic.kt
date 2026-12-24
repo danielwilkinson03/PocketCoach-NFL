@@ -105,15 +105,12 @@ object Historic {
         val info: TeamInfo = pack.teams.first { it.id == teamId }
         val rating = g.ratings[teamId] ?: info.overall
         val real = g.players[teamId].orEmpty()
-        // Real players are listed as seniors so they start ahead of the filled-in depth.
-        val entries = real.map { PackPlayer(f = it.f, l = it.l, pos = it.pos, yr = "SR", no = it.no) }
+        // The players on the field that day keep the position they played; stars carry their own rating.
+        val entries = real.map { PackPlayer(f = it.f, l = it.l, pos = it.pos, no = it.no.toIntOrNull() ?: 0, ovr = if (it.star > 0) it.star else (rating - 4).coerceIn(60, 90), pot = 0, age = 27, exp = 5) }
         val teamSeed = seed xor teamId.hashCode().toLong()
-        var players = RosterGen.fromReal(entries, rating, rating, info.state, teamSeed, idBase)
-        // Named stars get their own rating.
-        players = players.map { p ->
-            val star = real.firstOrNull { it.f == p.firstName && it.l == p.lastName && it.star > 0 }
-            if (star != null) RosterGen.rerate(p, star.star - 1, teamSeed + p.id) else p
-        }
+        val starters = RosterGen.fromPack(entries, teamSeed, idBase)
+        val backups = RosterGen.generate(info.prestige, teamSeed, idBase + 200).map { RosterGen.withOverall(it, (it.overall - 6).coerceIn(50, 80)) }
+        val players = starters + backups
         return GameTeam(
             info = info,
             players = players,

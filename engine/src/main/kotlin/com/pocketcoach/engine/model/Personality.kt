@@ -2,12 +2,12 @@ package com.pocketcoach.engine.model
 
 /**
  * Every player has one personality. It is worked out from who he is (name and home state), not stored, so it never
- * changes, it is the same on the recruiting board and after he signs, and old saves get personalities with no
+ * changes, it is the same as a draft prospect and after he signs, and old saves get personalities with no
  * migration. Effects are modest on purpose: personalities color the locker room, they don't decide seasons.
  *
  * Where each effect lives: practice growth in [com.pocketcoach.engine.season.Development.weeklyChance], benching in
  * [com.pocketcoach.engine.season.WeekPlanner.afterGame], leaders in [com.pocketcoach.engine.season.Captains.leadership], press answers in
- * [com.pocketcoach.engine.season.Media], transfers in [com.pocketcoach.engine.season.Recruiting.openPortal].
+ * [com.pocketcoach.engine.season.Media], contract talks in [com.pocketcoach.engine.season.FrontOffice.ask].
  */
 enum class Personality(
     val label: String,
@@ -18,15 +18,15 @@ enum class Personality(
     val growth: Double,
     /** How much better than the starter (overall) he must be before sitting behind him upsets him. */
     val benchMargin: Int,
-    /** Change to his chance (in points out of 100) of entering the transfer portal. */
-    val portalShift: Int,
+    /** Change to his chance (in points out of 100) of entering free agency. */
+    val priceShift: Int,
 ) {
     STEADY("Steady", "Does his job and keeps an even keel. No surprises.", 42, 1.0, 5, 0),
     FILM_JUNKIE("Film junkie", "Lives in the film room. Grows a little faster in practice.", 11, 1.14, 5, 0),
-    TEAM_FIRST("Team first", "Puts the team ahead of his snaps. Rarely upset about playing time, shrugs off criticism, seldom transfers.", 12, 1.0, 10, -5),
+    TEAM_FIRST("Team first", "Puts the team ahead of his snaps. Rarely upset about playing time, shrugs off criticism, takes a little less to stay.", 12, 1.0, 10, -5),
     LEADER("Leader", "The locker room follows him. Teammates are much more likely to vote him a captain.", 8, 1.0, 5, -3),
     HOTHEAD("Hothead", "Plays with an edge and has a short fuse. Upset sooner when benched, and fires back when criticized in public.", 9, 1.0, 3, 5),
-    DIVA("Diva", "Wants the spotlight. Upset by any benching, loves public praise, and the first to look at the portal.", 8, 1.0, 0, 12),
+    DIVA("Diva", "Wants the spotlight. Upset by any benching, loves public praise, and asks for more in contract talks.", 8, 1.0, 0, 12),
     COASTER("Coaster", "Gets by on talent. Grows a little slower in practice.", 10, 0.85, 5, 3),
     ;
 

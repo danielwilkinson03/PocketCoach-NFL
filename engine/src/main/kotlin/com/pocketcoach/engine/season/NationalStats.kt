@@ -11,7 +11,7 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Player stat categories tracked for every FBS team. */
+/** Player stat categories tracked for every team. */
 @Serializable
 enum class Stat(val label: String, val short: String) {
     PASS_ATT("Pass attempts", "Att"),
@@ -49,7 +49,7 @@ enum class Stat(val label: String, val short: String) {
     }
 
     companion object {
-        /** Categories that have record books and national leader boards. */
+        /** Categories that have record books and league leader boards. */
         val RECORDS = listOf(PASS_YDS, PASS_TD, RUSH_YDS, RUSH_TD, REC, REC_YDS, REC_TD, TACKLES, SACKS, DEF_INT)
     }
 }
@@ -88,7 +88,7 @@ class GameMark(val stat: Stat, val value: Int, val key: String, val week: Int, v
 class TeamGameMark(val teamId: String, val points: Int, val margin: Int, val oppId: String, val week: Int)
 
 /**
- * One FBS team's season totals for the league stats page: its own offense, what its defense allowed, sacks and
+ * One team's season totals for the league stats page: its own offense, what its defense allowed, sacks and
  * takeaways. Built with the season table (real box scores for the user's games, score-based ones for the rest).
  */
 class TeamTotals(val teamId: String) {
@@ -107,7 +107,7 @@ class TeamTotals(val teamId: String) {
     val oppYards get() = oppPassYds + oppRushYds
 }
 
-/** Every FBS player's stats this season, plus the best single games. */
+/** Every player's stats this season, plus the best single games. */
 class SeasonTable(
     val rows: Map<String, StatRow>,
     /** Best game per (team, stat). */
@@ -115,7 +115,7 @@ class SeasonTable(
     /** Best scoring game and biggest win per team. */
     val teamPoints: Map<String, TeamGameMark>,
     val teamMargins: Map<String, TeamGameMark>,
-    /** Each FBS team's season totals (offense, yards allowed, sacks, takeaways). */
+    /** Each team's season totals (offense, yards allowed, sacks, takeaways). */
     val teamTotals: Map<String, TeamTotals> = emptyMap(),
 ) {
     fun leaders(stat: Stat, n: Int = 10, minGames: Int = 0): List<StatRow> =
@@ -131,7 +131,7 @@ object PlayerKeys {
 }
 
 /**
- * Season stats for all of college football. Games the user coaches keep their real snap-by-snap box score;
+ * Season stats for the whole league. Games the user coaches keep their real snap-by-snap box score;
  * every other game gets a box score built from its final score and the two rosters (better players, bigger numbers),
  * the same every time for the same game, so nothing extra has to be saved for them.
  */
@@ -169,7 +169,6 @@ object NationalStats {
         for ((id, line) in sim.playerStats) {
             val p = sim.playerOf(id) ?: continue
             val teamId = when (id) { in homeIds -> game.homeId; in awayIds -> game.awayId; else -> continue }
-            if (c.ts(teamId) == null) continue // FCS opponents don't count toward FBS stats
             val opp = if (teamId == game.homeId) game.awayId else game.homeId
             val v = IntArray(Stat.entries.size)
             v[Stat.PASS_ATT.ordinal] = line.passAtt; v[Stat.PASS_CMP.ordinal] = line.passComp
@@ -257,9 +256,8 @@ object NationalStats {
                 if (pf > pa && margins[id]?.let { pf - pa > it.margin } != false) margins[id] = TeamGameMark(id, pf, pf - pa, opp, g.week)
             }
             if (g.involves(c.userTeamId) && g.week in userWeeks) {
-                // FCS opponents have no box score lines: their side is estimated from the score.
-                val h = userSides[g.week to g.homeId] ?: boxSide(fcsEstimate(hs), 0)
-                val a = userSides[g.week to g.awayId] ?: boxSide(fcsEstimate(aw), 0)
+                val h = userSides[g.week to g.homeId] ?: IntArray(6)
+                val a = userSides[g.week to g.awayId] ?: IntArray(6)
                 if (c.ts(g.homeId) != null) tally(g.homeId, h, a)
                 if (c.ts(g.awayId) != null) tally(g.awayId, a, h)
                 continue
@@ -276,8 +274,8 @@ object NationalStats {
             }
             val homeBox = home?.let { offense(rng, it, hs, sink(g.homeId)) }
             val awayBox = away?.let { offense(rng, it, aw, sink(g.awayId)) }
-            val awayFaced = awayBox ?: fcsBox(rng, aw)
-            val homeFaced = homeBox ?: fcsBox(rng, hs)
+            val awayFaced = awayBox ?: OffBox(0, 0, 0)
+            val homeFaced = homeBox ?: OffBox(0, 0, 0)
             if (home != null) defense(rng, home, away, awayFaced, sink(g.homeId))
             if (away != null) defense(rng, away, home, homeFaced, sink(g.awayId))
             fun sacksBy(teamId: String) = gameStats.entries.sumOf { (k, v) -> if (PlayerKeys.team(k) == teamId) v[Stat.SACKS.ordinal] else 0 }
@@ -302,6 +300,27 @@ object NationalStats {
         return SeasonTable(rows, bests, points, margins, totals)
     }
 
+    /** Both teams' lines from one finished game (the real box score for the user's games). */
+    fun gameRows(c: Career, g: ScheduledGame): List<StatRow> {
+        if (!g.played) return emptyList()
+        val mine = userLines(c).filter { it.week == g.week }
+        if (g.involves(c.userTeamId) && mine.isNotEmpty()) return mine.map { l -> StatRow(l.key, l.pos, l.year, l.ovr).also { r -> r.games = 1; for (i in l.v.indices) r.v[i] = l.v[i] } }
+        val rng = Random(c.worldSeed xor (c.season * 7919L) xor (g.week * 104729L) xor (g.homeId.hashCode().toLong() shl 16))
+        val rows = LinkedHashMap<String, StatRow>()
+        fun sink(teamId: String): (Player, Stat, Int) -> Unit = { p, s, n ->
+            val k = PlayerKeys.of(teamId, p)
+            rows.getOrPut(k) { StatRow(k, p.position, p.year, p.overall).also { it.games = 1 } }.v[s.ordinal] += n
+        }
+        val home = lineup(c, g.homeId) ?: return emptyList()
+        val away = lineup(c, g.awayId) ?: return emptyList()
+        // The same order of dice as the season table, so the two always agree.
+        val homeBox = offense(rng, home, g.homeScore!!, sink(g.homeId))
+        val awayBox = offense(rng, away, g.awayScore!!, sink(g.awayId))
+        defense(rng, home, away, awayBox, sink(g.homeId))
+        defense(rng, away, home, homeBox, sink(g.awayId))
+        return rows.values.toList()
+    }
+
     private data class Quad(val id: String, val pf: Int, val pa: Int, val opp: String)
 
     private fun starters(t: GameTeam): List<Player> =
@@ -312,18 +331,6 @@ object NationalStats {
         val passAtt: Int, val rushAtt: Int, val ints: Int,
         val passYds: Int = 0, val rushYds: Int = 0, val passTd: Int = 0, val rushTd: Int = 0,
     )
-
-    /** An FCS offense's day, for the FBS side's defensive stats. Yards come from the score alone (no dice), like a real FCS box. */
-    private fun fcsBox(rng: Random, pts: Int): OffBox {
-        val est = fcsEstimate(pts)
-        return OffBox(28 + rng.nextInt(10), 30 + rng.nextInt(10), if (rng.nextDouble() < 0.6) 1 else 0, est.passYds, est.rushYds, est.passTd, est.rushTd)
-    }
-
-    private fun fcsEstimate(pts: Int): OffBox {
-        val total = 190 + pts * 7
-        val tds = (pts * 0.82 / 7).roundToInt()
-        return OffBox(0, 0, 0, (total * 0.56).roundToInt(), total - (total * 0.56).roundToInt(), tds / 2, tds - tds / 2)
-    }
 
     private fun gauss(rng: Random): Double {
         val u1 = rng.nextDouble().coerceAtLeast(1e-9)
@@ -388,31 +395,31 @@ object NationalStats {
         val wrs = t.wrs
         val te = t.tes.firstOrNull()
         val tds = (pts * 0.82 / 7).roundToInt().coerceAtLeast(if (pts >= 6) 1 else 0)
-        // Real FBS 2024 per team game: 387 yards (227 passing on 31 throws, 62% complete, 7.4 a throw; 36 carries) for 28 points.
-        val total = (190 + pts * 7.0 + gauss(rng) * 45).coerceAtLeast(110.0)
-        val passShare = (0.58 + (qb.overall - rbs.first().overall) / 160.0 + gauss(rng) * 0.06).coerceIn(0.3, 0.8)
+        // Real NFL 2024 per team game: about 350 yards before sacks (230 passing on 32 throws, 65% complete, 7.1 a throw; 27 carries for 120) for 23 points.
+        val total = (205 + pts * 6.4 + gauss(rng) * 45).coerceAtLeast(110.0)
+        val passShare = (0.655 + (qb.overall - rbs.first().overall) / 160.0 + gauss(rng) * 0.06).coerceIn(0.38, 0.85)
         val passYds = (total * passShare).roundToInt()
         val rushYds = (total - passYds).roundToInt()
-        val ypa = (7.4 + (qb.overall - 71) * 0.06 + gauss(rng) * 0.9).coerceIn(4.5, 12.0)
+        val ypa = (7.1 + (qb.overall - 82) * 0.05 + gauss(rng) * 0.9).coerceIn(4.5, 12.0)
         val att = (passYds / ypa).roundToInt().coerceIn(12, 60)
-        val cmpPct = (0.62 + (qb.ratings.shortAccuracy - 76) * 0.004 + gauss(rng) * 0.05).coerceIn(0.42, 0.8)
+        val cmpPct = (0.65 + (qb.ratings.shortAccuracy - 85) * 0.003 + gauss(rng) * 0.05).coerceIn(0.42, 0.8)
         val cmp = (att * cmpPct).roundToInt().coerceAtMost(att)
-        // About 1 pass in 70 is picked off for a careful passer, 1 in 30 for a reckless one (FBS averages about 1 in 45).
-        val intRate = (0.023 - (qb.ratings.decisions - 72) * 0.0005).coerceIn(0.012, 0.04)
+        // About 1 pass in 70 is picked off for a careful passer, 1 in 30 for a reckless one (the league averages about 1 in 45).
+        val intRate = (0.022 - (qb.ratings.decisions - 81) * 0.0005).coerceIn(0.012, 0.04)
         val ints = poisson(rng, att * intRate).coerceAtMost(att - cmp)
         var passTd = 0
         var rushTd = 0
-        // Real FBS touchdowns split about evenly between passing and rushing.
-        repeat(tds) { if (rng.nextDouble() < passShare - 0.08) passTd++ else rushTd++ }
+        // Real NFL touchdowns are about 60% passing.
+        repeat(tds) { if (rng.nextDouble() < passShare - 0.05) passTd++ else rushTd++ }
         // A touchdown pass is a completion.
         if (passTd > cmp) { rushTd += passTd - cmp; passTd = cmp }
         add(qb, Stat.PASS_ATT, att); add(qb, Stat.PASS_CMP, cmp); add(qb, Stat.PASS_YDS, passYds)
         add(qb, Stat.PASS_TD, passTd); add(qb, Stat.INT_THROWN, ints)
 
         // Rushing: carries first, then yards by carries (faster backs gain more per carry), then touchdowns for ball carriers.
-        val qbRun = when { qb.ratings.speed >= 80 -> 0.24; qb.ratings.speed >= 72 -> 0.13; else -> 0.05 }
+        val qbRun = when { qb.ratings.speed >= 82 -> 0.24; qb.ratings.speed >= 74 -> 0.14; else -> 0.06 }
         val rushW = listOf<Pair<Player?, Double>>(qb to qbRun, rbs[0] to 0.5 * talent(rbs[0]), rbs.getOrNull(1) to 0.26 * talent(rbs.getOrElse(1) { rbs[0] }), null to 0.14)
-        val carries = (rushYds / 4.4).roundToInt().coerceIn(14, 55)
+        val carries = (rushYds / 4.4).roundToInt().coerceIn(12, 48)
         val carriesBy = LinkedHashMap<Player, Int>()
         splitAmount(rng, carries, rushW) { p, n -> if (n > 0) carriesBy[p] = (carriesBy[p] ?: 0) + n }
         carriesBy.forEach { (p, n) -> add(p, Stat.RUSH_ATT, n) }
@@ -447,10 +454,10 @@ object NationalStats {
             d.safeties.forEachIndexed { i, p -> add(p to 0.09 * (1 - i * 0.1)) }
             d.cbs.take(2).forEachIndexed { i, p -> add(p to 0.06 * (1 - i * 0.1)) }
         }.map { (p, w) -> p to w * (0.6 + (p?.ratings?.tackling ?: 60) / 120.0) } + listOf(null to 0.12)
-        splitAmount(rng, (plays * 0.9).roundToInt(), tackleW) { p, n -> add(p, Stat.TACKLES, n) }
+        splitAmount(rng, (plays * 1.0).roundToInt(), tackleW) { p, n -> add(p, Stat.TACKLES, n) }
         val oppOl = opp?.ol?.map { it.overall }?.average() ?: 60.0
         val rushers = d.dl.map { it.ratings.passRush }.average()
-        val sacks = poisson(rng, (2.1 + (rushers - oppOl) / 14.0).coerceIn(0.5, 4.5))
+        val sacks = poisson(rng, (2.4 + (rushers - oppOl) / 14.0).coerceIn(0.5, 4.5))
         splitEvents(rng, sacks, d.dl.mapIndexed { i, p -> p as Player? to (p.ratings.passRush / 70.0).let { it * it } * (1 - i * 0.12) } +
             d.lbs.map { it as Player? to 0.35 } + listOf<Pair<Player?, Double>>(d.safeties.firstOrNull() to 0.1)) {
             add(it, Stat.SACKS, 1); add(it, Stat.TACKLES, 1)

@@ -31,9 +31,9 @@ class RecruitOriginsTest {
         assertEquals(420, hs.size, "the high school class is unchanged")
         assertEquals(30, juco.size)
         assertEquals(18, intl.size)
-        // JUCO: mostly juniors (two of five seasons used), older, ready to play, less growth left.
+        // JUCO: mostly third-year players (two of five seasons used), older, ready to play, less growth left.
         assertTrue(juco.all { it.player.year == Stage.PRIME || it.player.year == Stage.YOUNG })
-        assertTrue(juco.count { it.player.year == Stage.PRIME } >= 15, "most JUCO players arrive as juniors")
+        assertTrue(juco.count { it.player.year == Stage.PRIME } >= 15, "most JUCO players arrive as third-year players")
         assertTrue(juco.all { Motive.PLAYING_TIME in it.motives && it.scouted == 1 && it.fromClub.isNotBlank() })
         assertTrue(juco.map { it.originRank }.sorted() == (1..30).toList())
         for (stars in 3..4) {
@@ -42,7 +42,7 @@ class RecruitOriginsTest {
             if (j.size >= 3) assertTrue(j.average() > h.average(), "$stars-star JUCOs are more ready than high schoolers: ${j.average()} vs ${h.average()}")
         }
         assertTrue(juco.map { it.player.potential - it.trueOverall }.average() < hs.map { it.player.potential - it.trueOverall }.average())
-        // Australian punters: older, polished freshmen.
+        // Australian punters: older, polished rookies.
         val aussies = intl.filter { it.position == Position.P || it.position == Position.K }.filter { it.fromClub == "ProKick Australia" }
         assertEquals(8, aussies.size)
         assertTrue(aussies.all { it.age in 21..26 && it.player.year == Stage.ROOKIE && it.trueOverall >= 55 })

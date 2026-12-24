@@ -126,7 +126,7 @@ private fun FilmClipView(vm: AppViewModel, clips: List<FilmClip>, index: Int, op
             } else {
                 val good = picked == clip.correct
                 Text(
-                    if (good) "RIGHT: your players will spot this on Saturday" else "MISSED: it was ${clip.options[clip.correct]}",
+                    if (good) "RIGHT: your players will spot this on Sunday" else "MISSED: it was ${clip.options[clip.correct]}",
                     style = FoType.bodyStrong.copy(color = if (good) Fo.Good else Fo.Bad),
                     modifier = Modifier.padding(top = 6.dp),
                 )

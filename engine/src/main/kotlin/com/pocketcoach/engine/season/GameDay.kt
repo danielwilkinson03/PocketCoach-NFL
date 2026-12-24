@@ -22,12 +22,13 @@ object GameDay {
             ?: if (!g.neutral) DataPackLoader.venue(home.stadium, home.city) else null
     }
 
-    /** Real kickoff from the data pack's schedule for the same matchup (home/away may be flipped in later seasons). */
-    private fun kickoffFor(c: Career, g: ScheduledGame): String {
-        val games = DataPackLoader.schedule()?.games ?: return ""
-        val pair = setOf(g.homeId, g.awayId)
-        return (games.firstOrNull { it.week == g.week && setOf(it.home, it.away) == pair }
-            ?: games.firstOrNull { setOf(it.home, it.away) == pair })?.kickoff.orEmpty()
+    /** Kickoff in universal time, from the game's date and Eastern kickoff time. */
+    private fun kickoffFor(g: ScheduledGame): String {
+        if (g.date.length < 10 || g.time.length < 5) return ""
+        return runCatching {
+            java.time.LocalDateTime.of(java.time.LocalDate.parse(g.date.substring(0, 10)), java.time.LocalTime.parse(g.time.substring(0, 5)))
+                .atZone(java.time.ZoneId.of("America/New_York")).withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime().toString().take(16) + "Z"
+        }.getOrDefault("")
     }
 
     private fun seedFor(c: Career, g: ScheduledGame): Long =
@@ -39,9 +40,9 @@ object GameDay {
         val date = g.date.ifBlank { "${c.season}-${"%02d".format(monthForWeek(g.week, c.regularWeeks))}-15" }
         return Weather.forGame(
             venue = venue,
-            college = c.info(g.homeId).state,
+            homeState = c.info(g.homeId).state,
             date = date,
-            kickoffUtc = kickoffFor(c, g),
+            kickoffUtc = kickoffFor(g),
             seed = seedFor(c, g),
             awayState = c.info(g.awayId).state,
             awayElevationFt = awayHome?.elevationFt ?: 0,
@@ -49,12 +50,12 @@ object GameDay {
         )
     }
 
-    /** Rough month when an older save has no real date: September openers to January playoff games. */
+    /** Rough month when a game has no date: September openers to January playoff games. */
     private fun monthForWeek(week: Int, regularWeeks: Int): Int = when {
         week <= 4 -> 9
         week <= 8 -> 10
-        week <= regularWeeks -> 11
-        week <= regularWeeks + 2 -> 12
+        week <= 12 -> 11
+        week <= 17 -> 12
         else -> 1
     }
 
@@ -64,14 +65,14 @@ object GameDay {
 
     /**
      * How loud the home crowd will be: brand, stadium, matchup, then how full the stands are ([Tickets]). [extraBonus] (0..0.15) is added on top for the user's own upgraded stadium,
-     * and big-game events (the pregame show on campus, a color-out, homecoming) add their own noise.
+     * and big-game events (the pregame show, a color-out, legends day) add their own noise.
      */
     fun crowd(c: Career, g: ScheduledGame, wx: GameConditions, extraBonus: Double = defaultBonus(c, g), gate: Boolean = true): CrowdSetup {
         val raw = crowdBeforeGate(c, g, wx, extraBonus)
         return if (gate) Tickets.applyToCrowd(raw, Tickets.forecast(c, g, wx)) else raw
     }
 
-    /** The crowd from brand, stadium size and matchup alone (games started before ticket sales existed). */
+    /** The crowd from brand, stadium size and matchup alone. */
     private fun crowdBeforeGate(c: Career, g: ScheduledGame, wx: GameConditions, extraBonus: Double): CrowdSetup {
         val home = c.info(g.homeId)
         val venue = venueFor(c, g)
@@ -86,8 +87,8 @@ object GameDay {
             homeRank = homeTs?.rank ?: 0,
             awayRank = awayTs?.rank ?: 0,
             indoor = wx.indoor,
-            cupcake = g.awayId == "fcs" || gap >= 15,
-            lateSeason = g.week >= 9,
+            cupcake = gap >= 12,
+            lateSeason = g.week >= 12,
         )
         val (bigPts, bigWhy) = Atmosphere.crowdBoost(Atmosphere.forGame(c, g), home.club)
         if (extraBonus <= 0.0 && bigPts == 0 && bigWhy.isEmpty()) return base

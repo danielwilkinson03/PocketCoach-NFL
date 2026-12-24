@@ -275,7 +275,7 @@ private fun TeamRow(label: String, t: TeamInfo, onClick: () -> Unit) {
             HGap()
             Column(Modifier.weight(1f)) {
                 Text(label, style = FoType.label)
-                Text(t.club + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong)
+                Text(t.club + if (t.apRank in 1..10) "  #${t.apRank}" else "", style = FoType.bodyStrong)
                 Text("${t.nickname} · OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
             }
             Text("Change", style = FoType.small.copy(color = Fo.Gold))
@@ -293,10 +293,10 @@ private fun TeamPicker(vm: AppViewModel, title: String, selectedId: String, excl
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Pick $title", onBack = onBack)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallButton("Top 25", selected = div == TOP25) { div = TOP25 }
+            SmallButton("top 10", selected = div == TOP25) { div = TOP25 }
             divs.forEach { cf -> SmallButton(cf, selected = div == cf) { div = cf } }
         }
-        val list = if (div == TOP25) teams.filter { it.apRank in 1..25 }.sortedBy { it.apRank }
+        val list = if (div == TOP25) teams.filter { it.apRank in 1..10 }.sortedBy { it.apRank }
         else teams.filter { it.division == div }.sortedByDescending { it.overall }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(list, key = { it.id }) { t ->
@@ -306,7 +306,7 @@ private fun TeamPicker(vm: AppViewModel, title: String, selectedId: String, excl
                         TeamBadge(t)
                         HGap()
                         Column(Modifier.weight(1f)) {
-                            Text(t.club + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong.copy(color = if (taken) Fo.Muted else Fo.Text))
+                            Text(t.club + if (t.apRank in 1..10) "  #${t.apRank}" else "", style = FoType.bodyStrong.copy(color = if (taken) Fo.Muted else Fo.Text))
                             Text(if (taken) "Already in this game" else "${t.nickname} · OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
                         }
                         Text(starText(t.starTier), style = FoType.body.copy(color = Fo.Gold), modifier = Modifier.width(80.dp))

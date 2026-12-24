@@ -39,11 +39,11 @@ class HonorsTest {
     @Test
     fun realHistoryShipsInTheDataPack() {
         val h = Honors.history
-        assertTrue(h.heisman.size >= 90, "heisman winners: ${h.heisman.size}")
-        assertEquals("Fernando Mendoza", h.heisman.first { it.year == 2025 }.name)
-        assertEquals(5967, Honors.realNational(RecordScope.SEASON, Stat.PASS_YDS)!!.value)
-        // Every Heisman club in FBS maps to a team in the pack.
-        h.heisman.filter { it.teamId.isNotBlank() }.forEach { w -> assertTrue(pack.teams.any { it.id == w.teamId }, w.club) }
+        assertTrue(h.mvp.size >= 90, "mvp winners: ${h.mvp.size}")
+        assertEquals("Fernando Mendoza", h.mvp.first { it.year == 2025 }.name)
+        assertEquals(5967, Honors.realRecord(RecordScope.SEASON, Stat.PASS_YDS)!!.value)
+        // Every MVP club in FBS maps to a team in the pack.
+        h.mvp.filter { it.teamId.isNotBlank() }.forEach { w -> assertTrue(pack.teams.any { it.id == w.teamId }, w.club) }
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NORMAL, 3)
         val ring = Honors.ringFor(c, "ohio-state")
         assertTrue(ring.any { it.name == "Archie Griffin" && "twice" in it.reason }, ring.joinToString { it.name })
@@ -56,8 +56,8 @@ class HonorsTest {
         val season = Honors.season(c, c.season)
         assertNotNull(season, "awards for the season")
         Award.entries.forEach { a -> assertTrue(season.awards.any { it.award == a }, "missing ${a.label}") }
-        assertEquals(10, season.heisman.size)
-        assertTrue(season.allAmerica.count { it.team == 1 } == 25, "first team size ${season.allAmerica.count { it.team == 1 }}")
+        assertEquals(10, season.mvp.size)
+        assertTrue(season.allPro.count { it.team == 1 } == 25, "first team size ${season.allPro.count { it.team == 1 }}")
         assertTrue(season.divisions.size >= 9)
         assertTrue(season.leaders.isNotEmpty())
 
@@ -70,7 +70,7 @@ class HonorsTest {
         val sackLeader = lead(Stat.SACKS)
         val tackleLeader = lead(Stat.TACKLES)
         println("Leaders: pass $passLeader rush $rushLeader rec $recLeader sacks $sackLeader tackles $tackleLeader")
-        println("Heisman: " + season.heisman.take(4).joinToString { "${it.who.name} ${it.who.pos} ${c.info(it.who.teamId).abbr} ${it.points} (${it.who.line})" })
+        println("MVP: " + season.mvp.take(4).joinToString { "${it.who.name} ${it.who.pos} ${c.info(it.who.teamId).abbr} ${it.points} (${it.who.line})" })
         assertTrue(passLeader in 3500..6200, "pass $passLeader")
         assertTrue(rushLeader in 1300..2700, "rush $rushLeader")
         assertTrue(recLeader in 1100..2100, "rec $recLeader")
@@ -80,7 +80,7 @@ class HonorsTest {
         val st = Honors.state(c)
         assertTrue(st.records.any { it.book == "texas" && it.scope == RecordScope.SEASON }, "club book filled")
         // Real national records still stand after one season (they're hard to beat).
-        val fbs = Honors.book(c, RecordMark.FBS, RecordScope.CAREER)
+        val fbs = Honors.book(c, RecordMark.NFL, RecordScope.CAREER)
         assertTrue(fbs.first { it.label == Stat.REC_YDS.label }.real)
         // The user's real box scores are kept through the review, so the stat tables don't change after the awards.
         assertTrue(st.userLines.isNotEmpty(), "game lines kept until next season")
@@ -133,7 +133,7 @@ class HonorsSaveMigrationTest {
         SeasonEngine.reviewSeason(c)
         val s = Honors.season(c, c.season)
         assertNotNull(s)
-        assertTrue(s.awards.any { it.award == Award.HEISMAN })
+        assertTrue(s.awards.any { it.award == Award.MVP })
         // Weeks played before the update still count (their box scores are rebuilt from the scores).
         assertTrue(NationalStats.table(c).rows.isNotEmpty())
     }

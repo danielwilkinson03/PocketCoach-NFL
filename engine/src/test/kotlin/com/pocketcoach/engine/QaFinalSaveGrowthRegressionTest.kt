@@ -56,7 +56,7 @@ class QaFinalSaveGrowthRegressionTest {
         assertEquals((rawHonors["seasons"] as JsonArray).size, Honors.state(c).seasons.size, "season awards")
         assertEquals((rawHonors["legacies"] as JsonArray).size, Honors.state(c).legacies.size, "followed players")
         // Division books are filled from the club books on load (they came later), so only the original books are counted.
-        assertEquals((rawHonors["records"] as JsonArray).size, Honors.state(c).records.count { !RecordMark.isDivision(it.book) }, "record books")
+        assertEquals((rawHonors["records"] as JsonArray).size, Honors.state(c).records.count { !RecordMark.isConference(it.book) }, "record books")
         assertEquals((raw["pros"]!!.jsonObject["players"] as JsonArray).size, c.pros.players.size, "pro careers")
         assertEquals((raw["legacy"]!!.jsonObject["series"] as JsonArray).size, c.legacy.series.size, "rivalry series")
         assertTrue(Honors.state(c).seasons.isNotEmpty() && Honors.state(c).records.isNotEmpty() && c.pros.players.isNotEmpty() && c.legacy.series.isNotEmpty())
@@ -94,7 +94,7 @@ class QaFinalSaveGrowthRegressionTest {
         val last = c.season - 1
         // Finished careers that stay: honored ones the Ring, the Hall, the NFL board or your yearbook still need.
         for (l in st.legacies.filter { it.done && it.finalSeason < last }) assertTrue(
-            l.allAmericaFirst > 0 || l.nationalAwards > 0 || l.ringOfHonor || l.hallOfFame || (l.allAmerica > 0 && c.history.any { it.teamId == l.teamId }),
+            l.allProFirst > 0 || l.majorAwards > 0 || l.ringOfHonor || l.hallOfFame || (l.allPro > 0 && c.history.any { it.teamId == l.teamId }),
             "${l.key} kept without a reason")
         // Career record marks stay in the books even when the player's followed career is gone.
         val careerMarks = st.records.filter { it.scope == RecordScope.CAREER }

@@ -44,7 +44,7 @@ class RecruitTargetsTest {
     fun smallClubsGetFewerFiveStars() {
         val big = RecruitTargets.recommend(career("georgia")).count { it.prospect.stars >= 4 }
         val small = RecruitTargets.recommend(career("kent-state")).count { it.prospect.stars >= 4 }
-        assertTrue(small < big, "a smaller program is steered toward recruits it can land: $small vs $big")
+        assertTrue(small < big, "a smaller club is steered toward recruits it can land: $small vs $big")
     }
 
     @Test

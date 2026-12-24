@@ -103,7 +103,7 @@ fun TitleScreen(vm: AppViewModel) {
         Gap(14.dp)
         PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.Clinic(Screen.Title)) }) {
             Text("COACH'S CLINIC", style = FoType.label.copy(color = Fo.Accent))
-            Text("Learn to read defenses, call plays and run a program.", style = FoType.small)
+            Text("Learn to read defenses, call plays and run a club.", style = FoType.small)
             Text("${vm.clinic.doneCount} of ${vm.clinic.total} lessons finished", style = FoType.small.copy(color = Fo.Muted))
         }
         Gap(14.dp)
@@ -169,7 +169,7 @@ fun NewCareerScreen(vm: AppViewModel) {
                                 TeamBadge(t)
                                 HGap()
                                 Column(Modifier.weight(1f)) {
-                                    Text(t.club + if (t.apRank in 1..25) "  #${t.apRank}" else "", style = FoType.bodyStrong)
+                                    Text(t.club + if (t.apRank in 1..10) "  #${t.apRank}" else "", style = FoType.bodyStrong)
                                     Text("${t.nickname} · OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
                                 }
                                 Text(starText(t.starTier), style = FoType.body.copy(color = Fo.Gold))

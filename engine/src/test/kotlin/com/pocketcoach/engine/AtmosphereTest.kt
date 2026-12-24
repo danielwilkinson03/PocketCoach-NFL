@@ -64,7 +64,7 @@ class AtmosphereTest {
         val g = Atmosphere.showGame(c)
         assertNotNull(g)
         assertEquals(1, g.week)
-        assertTrue(c.desk.stories.any { it.category == NewsCategory.TOP && it.headline.startsWith("Saturday Countdown heads to") })
+        assertTrue(c.desk.stories.any { it.category == NewsCategory.TOP && it.headline.startsWith("Sunday Countdown heads to") })
         // The preview show goes live from that campus.
         val show = News.previewShow(c)!!
         assertTrue(show.segments.any { it.kicker == "ON CAMPUS" })
@@ -103,7 +103,7 @@ class AtmosphereTest {
         val c = career("ohio-state")
         val g = Atmosphere.showGame(c)!!
         val big = Atmosphere.forGame(c, g)
-        val bothRanked = (c.ts(g.homeId)?.rank ?: 0) in 1..25 && (c.ts(g.awayId)?.rank ?: 0) in 1..25
+        val bothRanked = (c.ts(g.homeId)?.rank ?: 0) in 1..10 && (c.ts(g.awayId)?.rank ?: 0) in 1..10
         if (!g.neutral && (bothRanked || g.rivalry.isNotBlank())) {
             assertTrue(big.primeTime)
             assertEquals(KickoffSlot.NIGHT, GameDay.conditions(c, g).kickoff)

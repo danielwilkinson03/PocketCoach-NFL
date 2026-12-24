@@ -30,7 +30,7 @@ class EarlyEnrolleeTest {
         SeasonEngine.finishUserGame(c, sim)
     }
 
-    /** Real-life rates: about half of a power program's high school signees enroll early, fewer at small clubs. */
+    /** Real-life rates: about half of a power club's high school signees enroll early, fewer at small clubs. */
     @Test
     fun earlyEnrollmentRatesLookReal() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "ohio-state", Role.HC, Difficulty.NORMAL, 7)

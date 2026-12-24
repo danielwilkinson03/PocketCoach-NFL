@@ -119,7 +119,7 @@ class QaFinalSaveRegressionTest {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "tulane", Role.HC, Difficulty.NO_FIRING, 5L)
         SaveCodec.encode(c) // builds the computer rosters the first time they are needed
         CompactPlayers.clearCache()
-        val rosters = c.league.programs.values.sumOf { (if (it.players.isNotEmpty()) 1 else 0) + (if (it.signees.isNotEmpty()) 1 else 0) }
+        val rosters = c.league.clubs.values.sumOf { (if (it.players.isNotEmpty()) 1 else 0) + (if (it.signees.isNotEmpty()) 1 else 0) }
         assertTrue(rosters > 100, "computer rosters in the league ($rosters)")
         val cold = SaveCodec.encode(c)
         assertEquals(0, CompactPlayers.cacheHits, "first save packs every roster")
@@ -127,16 +127,16 @@ class QaFinalSaveRegressionTest {
         assertEquals(cold, warm)
         assertTrue(CompactPlayers.cacheHits >= rosters, "second save reuses every unchanged roster (${CompactPlayers.cacheHits} of $rosters)")
         // A change to one computer player is written, not served stale from the cache.
-        val program = c.league.programs.values.first { it.players.isNotEmpty() }
-        val old = program.players.first()
+        val club = c.league.clubs.values.first { it.players.isNotEmpty() }
+        val old = club.players.first()
         val p = old.copy(ratings = old.ratings.copy(speed = if (old.ratings.speed > 60) old.ratings.speed - 10 else old.ratings.speed + 10))
-        program.players = listOf(p) + program.players.drop(1)
+        club.players = listOf(p) + club.players.drop(1)
         val changed = SaveCodec.encode(c)
         assertTrue(changed != warm, "changed player is saved")
         assertEquals(encodeWithCache(c, false), changed)
         val back = SaveCodec.decode(changed)
-        val id = c.league.programs.entries.first { it.value === program }.key
-        assertEquals(p.ratings.speed, back.league.programs[id]!!.players.first().ratings.speed)
+        val id = c.league.clubs.entries.first { it.value === club }.key
+        assertEquals(p.ratings.speed, back.league.clubs[id]!!.players.first().ratings.speed)
     }
 
     /** Opt-in timing table for the report: QA_ENCODE_TIMES=1. */
@@ -167,7 +167,7 @@ class QaFinalSaveRegressionTest {
         assertEquals(e1, e2, "a loaded fixture saves the same twice")
     }
 
-    /** Head coach, offseason after the second season, sitting on the transfer portal step. */
+    /** Head coach, offseason after the second season, sitting on free agency step. */
     private fun makeOffseasonHc(): Career {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "mississippi-state", Role.HC, Difficulty.NO_FIRING, 4801L)
         val start = c.season
@@ -257,7 +257,7 @@ class QaFinalSaveRegressionTest {
         val rec = assertNotNull(c.recruiting, "recruiting cycle")
         assertTrue(rec.boosters.isNotEmpty(), "boosters")
         assertTrue(rec.prospects.any { it.transfer }, "portal players")
-        assertTrue(c.league.programs.size > 100 && c.league.programs.values.count { it.players.isNotEmpty() } > 100, "computer rosters")
+        assertTrue(c.league.clubs.size > 100 && c.league.clubs.values.count { it.players.isNotEmpty() } > 100, "computer rosters")
         assertTrue(c.coaches.coaches.isNotEmpty(), "rival coaches")
         assertTrue(c.coachLog.games.isNotEmpty(), "coach log")
         playThroughNextOffseason(c, c.season + 1)

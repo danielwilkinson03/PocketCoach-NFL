@@ -59,7 +59,7 @@ fun FacilitiesContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${c.userTeam.club} facilities", style = FoType.title)
-                        Text("No. ${Facilities.nationalRank(c)} in the country. Recruits who care about facilities see this grade.", style = FoType.small)
+                        Text("No. ${Facilities.leagueRank(c)} in the league. Recruits who care about facilities see this grade.", style = FoType.small)
                     }
                     Text(Facilities.gradeLetter(g), style = FoType.headline.copy(color = Fo.Gold))
                 }
@@ -75,7 +75,7 @@ fun FacilitiesContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) 
                 BigButton("Donor campaign", Modifier.fillMaxWidth(), enabled = why == null,
                     sub = why ?: "Once a year. Raises more when you're winning and well known.") { update { msg = Facilities.campaign(it) } }
                 Gap(6.dp)
-                ToggleRow("Let the general manager decide upgrades", st.adHandles) { on -> update { Facilities.state(it).adHandles = on } }
+                ToggleRow("Let the general manager decide upgrades", st.gmHandles) { on -> update { Facilities.state(it).gmHandles = on } }
             } else {
                 PcCard(Modifier.fillMaxWidth()) {
                     Text("As ${c.role.longLabel} you don't control the facilities budget. The general manager and head coach decide upgrades each summer.", style = FoType.small)

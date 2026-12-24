@@ -2177,7 +2177,7 @@ class GameSim(val setup: GameSetup) {
 
     /**
      * Coaches pull their starters once a game is out of reach (and send them back if it tightens up),
-     * so a blowout ends with backups on the field, like a real Saturday.
+     * so a blowout ends with backups on the field, like a real Sunday.
      */
     private fun updateResting() {
         for (side in TeamSide.entries) {

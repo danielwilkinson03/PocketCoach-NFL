@@ -74,7 +74,7 @@ fun StorylinesScreen(vm: AppViewModel) {
             if (stories.isEmpty()) {
                 PcCard(Modifier.fillMaxWidth()) {
                     Text("No storylines yet.", style = FoType.body)
-                    Text("Breakouts, ${Award.HEISMAN.short} runs, comebacks, homecomings, transfer rumors and Senior Day stories show up as the season unfolds.", style = FoType.small)
+                    Text("Breakouts, ${Award.MVP.short} runs, comebacks, homecomings, transfer rumors and Veteran Day stories show up as the season unfolds.", style = FoType.small)
                 }
             }
             stories.forEach { s ->

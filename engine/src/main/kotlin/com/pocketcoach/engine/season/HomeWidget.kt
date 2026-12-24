@@ -12,15 +12,15 @@ import kotlinx.serialization.json.Json
  * standalone-games file. Text only, so the widget needs no game logic of its own.
  */
 enum class WidgetStat(val label: String, val blurb: String, val career: Boolean = true, val short: String = label) {
-    RECORD("Season record", "This season's record and poll ranking"),
+    RECORD("Season record", "This season's record and power ranking"),
     NEXT_GAME("Next game", "Who you play next, where and when"),
     LAST_GAME("Last result", "The score of your last game"),
     DIVISION("Division", "Division record and place in the standings"),
     CAREER("Career record", "Your wins and losses over every season"),
-    TROPHIES("Trophy case", "National titles, division titles and rivalry trophies won"),
+    TROPHIES("Trophy case", "Super Bowls, division titles and rivalry trophies won"),
     HOT_SEAT("Job security", "How safe your job is right now"),
     STAR("Top player", "Your best healthy player"),
-    RECRUITING("Recruiting class", "How many recruits have committed to you", short = "Recruits"),
+    CAP_ROOM("Cap room", "Room under the salary cap right now"),
     DAILY("Daily Moment", "Today's Historic Moment and whether you've played it", career = false),
     STREAK("Daily streak", "Days in a row you've won the Daily Moment, and your best", career = false),
     MOMENTS("Moments won", "How many Historic Moments you've won", career = false),
@@ -71,7 +71,7 @@ object HomeWidget {
         val lines = mutableMapOf<String, WidgetLine>()
         fun put(s: WidgetStat, value: String, hint: String = "") { lines[s.name] = WidgetLine(s.short, value, hint) }
 
-        val rank = us.rank.takeIf { it in 1..25 }?.let { " · No. $it" } ?: ""
+        val rank = us.rank.takeIf { it in 1..10 }?.let { " · No. $it" } ?: ""
         put(WidgetStat.RECORD, "${us.record}$rank")
 
         val next = when {
@@ -82,16 +82,16 @@ object HomeWidget {
         when {
             next != null -> {
                 val opp = c.info(next.opponentOf(id))
-                val oppRank = c.ts(opp.id)?.rank?.takeIf { it in 1..25 }?.let { "No. $it " } ?: ""
+                val oppRank = c.ts(opp.id)?.rank?.takeIf { it in 1..10 }?.let { "No. $it " } ?: ""
                 val where = if (next.neutral || next.homeId == id) "vs" else "at"
                 val live = if (c.liveGame != null) "In progress · " else ""
                 val hint = listOfNotNull(next.rivalry.ifBlank { null } ?: next.label.ifBlank { null }, prettyDate(next.date)).joinToString(" · ")
                 put(WidgetStat.NEXT_GAME, "$live$where $oppRank${opp.club}", hint)
             }
             c.offseasonStep != OffseasonStep.NONE -> put(WidgetStat.NEXT_GAME, "Offseason", c.offseasonStep.label)
-            c.phase == SeasonPhase.POSTSEASON || c.phase == SeasonPhase.CONF_CHAMP -> put(WidgetStat.NEXT_GAME, "Season over", "")
+            c.phase == SeasonPhase.POSTSEASON -> put(WidgetStat.NEXT_GAME, "Season over", "")
             c.phase == SeasonPhase.REVIEW -> put(WidgetStat.NEXT_GAME, "Season complete", "Season review")
-            else -> put(WidgetStat.NEXT_GAME, "Open week", "")
+            else -> put(WidgetStat.NEXT_GAME, "Bye week", "")
         }
 
         val last = c.schedule.filter { it.involves(id) && it.played }.maxByOrNull { it.week }
@@ -99,29 +99,27 @@ object HomeWidget {
             val mine = if (last.homeId == id) last.homeScore!! else last.awayScore!!
             val theirs = if (last.homeId == id) last.awayScore!! else last.homeScore!!
             val where = if (last.neutral || last.homeId == id) "vs" else "at"
-            put(WidgetStat.LAST_GAME, "${if (mine > theirs) "W" else "L"} $mine-$theirs $where ${c.info(last.opponentOf(id)).club}")
+            put(WidgetStat.LAST_GAME, "${if (mine > theirs) "W" else if (mine == theirs) "T" else "L"} $mine-$theirs $where ${c.info(last.opponentOf(id)).club}")
         } else put(WidgetStat.LAST_GAME, "No games yet")
 
         val div = c.userTeam.division
         val place = runCatching { SeasonEngine.standings(c, div).indexOfFirst { it.id == id } }.getOrDefault(-1)
-        put(WidgetStat.DIVISION, "${us.divWins}-${us.divLosses}" + if (place >= 0) " · ${ordinal(place + 1)}" else "", div)
+        put(WidgetStat.DIVISION, us.divRecord + if (place >= 0) " · ${ordinal(place + 1)}" else "", div)
 
         val finished = c.history
         val seasonDone = finished.any { it.season == c.season }
         val w = finished.sumOf { it.wins } + if (seasonDone) 0 else us.wins
         val l = finished.sumOf { it.losses } + if (seasonDone) 0 else us.losses
         val seasons = finished.map { it.season }.toSet().size + if (seasonDone) 0 else 1
-        put(WidgetStat.CAREER, "$w-$l", "$seasons season${if (seasons == 1) "" else "s"}")
+        val t = finished.sumOf { it.ties } + if (seasonDone) 0 else us.ties
+        put(WidgetStat.CAREER, "$w-$l" + (if (t > 0) "-$t" else ""), "$seasons season${if (seasons == 1) "" else "s"}")
 
-        val natl = finished.count { it.finish == "National champion" }
-        // A season's finish line names only its best result, so league titles come from the program's title list.
-        val divTitles = finished.count { r ->
-            r.finish == "Division champion" || c.legacy.programs[r.teamId]?.divTitles?.contains(r.season) == true
-        } + if (!seasonDone && us.divChampion) 1 else 0
+        val natl = finished.count { it.finish == "Super Bowl champion" }
+        val divTitles = finished.count { it.divChampion } + if (!seasonDone && us.divChampion) 1 else 0
         val rivalry = c.legacy.trophyCase.size
         put(
             WidgetStat.TROPHIES,
-            listOf(natl to "natl", divTitles to "div", rivalry to "rivalry").filter { it.first > 0 }.joinToString(" · ") { "${it.first} ${it.second}" }
+            listOf(natl to (if (natl == 1) "ring" else "rings"), divTitles to "div", rivalry to "rivalry").filter { it.first > 0 }.joinToString(" · ") { "${it.first} ${it.second}" }
                 .ifBlank { "Empty so far" },
         )
 
@@ -131,12 +129,7 @@ object HomeWidget {
         if (star != null) put(WidgetStat.STAR, "${star.position.name} ${star.shortName}", "${star.overall} OVR")
         else put(WidgetStat.STAR, "–")
 
-        val st = c.recruiting
-        if (st != null) {
-            val mine = st.prospects.filter { it.committedTo == id && !it.transfer }
-            val stars = if (mine.isEmpty()) "" else "%.1f★ avg".format(mine.map { it.stars }.average())
-            put(WidgetStat.RECRUITING, "${mine.size} commit${if (mine.size == 1) "" else "s"}", stars)
-        } else put(WidgetStat.RECRUITING, "Opens soon")
+        put(WidgetStat.CAP_ROOM, FrontOffice.money(FrontOffice.spaceK(c, id)))
 
         return WidgetCareer(c.userTeam.club, c.userTeam.nickname, c.role.label, c.season, theme.bar, theme.accent, lines)
     }

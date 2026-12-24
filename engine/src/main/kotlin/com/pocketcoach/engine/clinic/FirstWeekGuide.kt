@@ -39,7 +39,7 @@ object FirstWeekGuide {
             "pick_job", GuideSpot.NEW_CAREER, "Pick your job",
             listOf(
                 "Career mode starts you as a coordinator at a smaller club, the way real coaches climb. Pick any job lets you start anywhere.",
-                "OC calls the offense, DC calls the defense, and the head coach (HC) runs it all, including 4th downs and recruiting.",
+                "OC calls the offense, DC calls the defense, and the head coach (HC) runs it all, including 4th downs and the roster.",
                 "Job security sets how quickly you can be fired. Normal is a good first choice.",
             ),
         ),
@@ -104,7 +104,7 @@ object FirstWeekGuide {
             "rivalry_week", GuideSpot.RIVALRY_WEEK, "Rivalry week",
             listOf(
                 "Your next rivalry game: the series record, any trophy on the line and past meetings.",
-                "In hate week you pick an approach for the week. Fans, recruits and your players all care more about this one.",
+                "In hate week you pick an approach for the week. Fans, the owner and your players all care more about this one.",
             ),
         ),
         GuideTip(
@@ -155,7 +155,7 @@ object FirstWeekGuide {
             "post_game", GuideSpot.POST_GAME, "That's a week",
             listOf(
                 "Every week repeats this loop: prepare, then play. Your boss's goals and the hot seat meter are on the Week screen.",
-                "Want to go deeper? The Coach's clinic on the Career tab has full lessons on reading defenses, recruiting and more. Enjoy the season, coach.",
+                "Want to go deeper? The Coach's clinic on the Career tab has full lessons on reading defenses, the salary cap and more. Enjoy the season, coach.",
             ),
             last = true,
         ),

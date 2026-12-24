@@ -44,7 +44,7 @@ enum class ClinicChapter(val label: String) {
     READING("Reading the defense"),
     DEFENSE("Calling the defense"),
     WEEK("Your week"),
-    PROGRAM("Building a program"),
+    CLUB("Building a club"),
 }
 
 data class ClinicPage(
@@ -89,8 +89,8 @@ object ClinicField {
     private val teams: Pair<GameTeam, GameTeam> by lazy {
         val pack = DataPackLoader.load()
         val sorted = pack.teams.sortedByDescending { it.overall }
-        val off = TeamFactory.aiTeam(sorted[0], 7L, pack.season, idBase = 700_000)
-        val def = TeamFactory.aiTeam(sorted[1], 7L, pack.season, idBase = 800_000)
+        val off = TeamFactory.packTeam(sorted[0], 7L, idBase = 700_000)
+        val def = TeamFactory.packTeam(sorted[1], 7L, idBase = 800_000)
         off to def
     }
 
@@ -164,7 +164,7 @@ object ClinicDrills {
 
     /** Defense with a coordinator of the given skill (better coordinators disguise more). */
     private fun defenseWith(coach: Int): GameTeam = teamCache.getOrPut(coach) {
-        val base = TeamFactory.aiTeam(ClinicField.defenseInfo, 7L, DataPackLoader.load().season, idBase = 800_000)
+        val base = TeamFactory.packTeam(ClinicField.defenseInfo, 7L, idBase = 800_000)
         GameTeam(base.info, base.players, TeamFactory.bestDepth(base.players), base.offenseCoach, coach, emptySet(), emptySet())
     }
 

@@ -26,7 +26,7 @@ class Honoree(
     val teamId: String,
     /** Position label ("QB", "HC", "OC"...). */
     val pos: String,
-    /** Class year label ("JR"), blank for coaches. */
+    /** Where he was in his career ("Prime"), blank for coaches. */
     val year: String = "",
     /** Short stat line ("4,210 pass yds, 38 TD"). */
     val line: String = "",
@@ -38,22 +38,22 @@ class Honoree(
 class AwardResult(val award: Award, val winner: Honoree, val finalists: List<Honoree> = emptyList())
 
 @Serializable
-class HeismanVote(val who: Honoree, val first: Int, val second: Int, val third: Int) {
+class MVPVote(val who: Honoree, val first: Int, val second: Int, val third: Int) {
     val points get() = first * 3 + second * 2 + third
 }
 
-/** A spot on an All-America or all-division team. Saved as one short string. */
+/** A spot on an All-Pro team or a Pro Bowl roster. Saved as one short string. */
 @Serializable(with = TeamSpotPacked::class)
 class TeamSpot(val team: Int, val slot: String, val who: Honoree)
 
 @Serializable
-class DivisionHonors(
-    val division: String,
+class ConferenceHonors(
+    val conference: String,
     val offensivePlayer: Honoree? = null,
     val defensivePlayer: Honoree? = null,
-    val freshman: Honoree? = null,
+    val rookie: Honoree? = null,
     val coach: Honoree? = null,
-    /** First team. Kept for the last 5 seasons (older ones are trimmed to keep saves small). */
+    /** The Pro Bowl roster. Kept for the last 5 seasons (older ones are trimmed to keep saves small). */
     var team: List<TeamSpot> = emptyList(),
 )
 
@@ -65,9 +65,9 @@ class LeaderSpot(val stat: Stat, val who: Honoree, val value: Int)
 class SeasonHonors(
     val season: Int,
     val awards: MutableList<AwardResult> = mutableListOf(),
-    val heisman: List<HeismanVote> = emptyList(),
-    val allAmerica: List<TeamSpot> = emptyList(),
-    val divisions: List<DivisionHonors> = emptyList(),
+    val mvp: List<MVPVote> = emptyList(),
+    val allPro: List<TeamSpot> = emptyList(),
+    val conferences: List<ConferenceHonors> = emptyList(),
     var leaders: List<LeaderSpot> = emptyList(),
     var champion: String = "",
 )
@@ -83,7 +83,7 @@ enum class TeamStat(val label: String, val scope: RecordScope) {
 }
 
 /**
- * A record set in this career. [book] is a team id, or [FBS] for the national book. Short field names keep saves small
+ * A record set in this career. [book] is a team id, a conference ("conf:AFC"), or [NFL] for the league book. Short field names keep saves small
  * (every club has its own book).
  */
 @Serializable(with = RecordMarkPacked::class)
@@ -99,31 +99,32 @@ class RecordMark(
     val detail: String = "",
 ) {
     companion object {
-        const val FBS = "FBS"
-        private const val CONF = "div:"
+        const val NFL = "NFL"
+        private const val CONF = "conf:"
 
-        /** The book key of a division's record book ("div:SEC"). */
-        fun division(name: String) = CONF + name
-        fun isDivision(book: String) = book.startsWith(CONF)
-        fun divisionOf(book: String) = book.removePrefix(CONF)
+        /** The book key of a conference's record book ("conf:AFC"). */
+        fun conference(name: String) = CONF + name
+        fun isConference(book: String) = book.startsWith(CONF)
+        fun conferenceOf(book: String) = book.removePrefix(CONF)
     }
 }
 
 /** A player followed across seasons for career totals, the Ring of Honor and the Hall of Fame. Saved as one short string. */
 @Serializable(with = LegacyPacked::class)
 class Legacy(
-    val key: String,
+    /** "team|name|POS" for his club now; it changes when he changes clubs. */
+    var key: String,
     val pos: Position,
     var firstSeason: Int,
     var lastSeason: Int,
     var year: Stage,
     val totals: IntArray = IntArray(Stat.entries.size),
     val honors: MutableList<String> = mutableListOf(),
-    var heismans: Int = 0,
-    var allAmericaFirst: Int = 0,
-    var allAmerica: Int = 0,
-    var nationalAwards: Int = 0,
-    var allDivision: Int = 0,
+    var mvps: Int = 0,
+    var allProFirst: Int = 0,
+    var allPro: Int = 0,
+    var majorAwards: Int = 0,
+    var proBowls: Int = 0,
     var done: Boolean = false,
     /** Season the career ended (0 while still playing). */
     var finalSeason: Int = 0,
@@ -131,7 +132,13 @@ class Legacy(
     var hallOfFame: Boolean = false,
     /** Last season whose stats were added to [totals]. */
     var totalsSeason: Int = 0,
+    /** What he has done for his club now (club record books only count this part). */
+    var clubTotals: IntArray = IntArray(Stat.entries.size),
+    /** Seasons with each club, so the one he gave the most years honors him. */
+    val clubs: MutableMap<String, Int> = mutableMapOf(),
 ) {
+    /** The club he is remembered with: the one he played the most seasons for. */
+    val homeClub get() = clubs.entries.maxByOrNull { it.value }?.key ?: teamId
     val teamId get() = PlayerKeys.team(key)
     val name get() = PlayerKeys.name(key)
     val years get() = if (firstSeason == lastSeason) "$firstSeason" else "$firstSeason-${lastSeason % 100}"
@@ -147,7 +154,7 @@ class HallEntry(val classOf: Int, val name: String, val teamId: String, val pos:
 class HonorsState(
     /** Real box scores of the user's games in [linesSeason] (kept through the review; dropped at the next season's first game). */
     var userLines: MutableList<GameLine> = mutableListOf(),
-    /** Season of [userLines] (0 in saves from before this field: the lines are the current season's). */
+    /** Season of [userLines]. */
     var linesSeason: Int = 0,
     @Serializable(with = com.pocketcoach.engine.save.PackedSeasonHonors::class)
     var seasons: MutableList<SeasonHonors> = mutableListOf(),
@@ -158,52 +165,40 @@ class HonorsState(
     var ring: MutableList<RingEntry> = mutableListOf(),
     var hall: MutableList<HallEntry> = mutableListOf(),
     /** Seasons a player waits after his last season before Hall of Fame voters can pick him. */
-    var hallWait: Int = 3,
+    var hallWait: Int = 5,
     var announced: Int = 0,
     var closed: Int = 0,
     /** Teams the user has already been honored by (Ring of Honor as a coach). */
     var coachRings: MutableList<String> = mutableListOf(),
-    /** Division record books exist (saves from before them are filled once from the club books on load). */
-    var divBooks: Boolean = false,
+    /** Table keys of good players who missed most of last season hurt: candidates for the comeback award. */
+    val comebacks: MutableSet<String> = mutableSetOf(),
+    /** Conference record books exist. */
+    var confBooks: Boolean = false,
 )
 
 /**
- * College football's national awards, in the order of the awards show. Their real names live in the data pack
- * (datapack/awards.json), so they can be swapped with the rest of the real names; the names here are generic
- * stand-ins used only if the pack has none.
+ * The league's awards, in the order of the awards show. Their real names live in the data pack (datapack/awards.json),
+ * so they can be swapped with the rest of the real names; the names here are generic stand-ins used only if the pack
+ * has none.
  */
 @Serializable
 enum class Award(private val generic: String, private val genericBlurb: String, val coach: Boolean = false) {
-    HEISMAN("National Player of the Year", "Most outstanding player"),
-    MAXWELL("Player of the Year Award", "Player of the year"),
-    WALTER_CAMP("Writers' Player of the Year", "Player of the year"),
-    OBRIEN("Quarterback of the Year", "Best quarterback"),
-    UNITAS("Senior Quarterback of the Year", "Best senior quarterback"),
-    DOAK_WALKER("Running Back of the Year", "Best running back"),
-    BILETNIKOFF("Receiver of the Year", "Best receiver"),
-    MACKEY("Tight End of the Year", "Best tight end"),
-    OUTLAND("Interior Lineman of the Year", "Best interior lineman"),
-    JOE_MOORE("Offensive Line of the Year", "Best offensive line (unit)"),
-    BEDNARIK("Defensive Player of the Year", "Defensive player of the year"),
-    NAGURSKI("Defender of the Year", "Best defensive player"),
-    LOMBARDI("Lineman of the Year", "Best lineman or linebacker"),
-    HENDRICKS("Defensive End of the Year", "Best defensive end"),
-    BUTKUS("Linebacker of the Year", "Best linebacker"),
-    THORPE("Defensive Back of the Year", "Best defensive back"),
-    GROZA("Kicker of the Year", "Best kicker"),
-    RAY_GUY("Punter of the Year", "Best punter"),
-    FRESHMAN("Freshman of the Year", "Best freshman"),
-    AP_COACH("Coach of the Year", "Head coach", true),
-    ROBINSON("Writers' Coach of the Year", "Head coach (writers)", true),
-    BRYANT("Coaches' Coach of the Year", "Head coach", true),
-    CAMP_COACH("National Coach of the Year", "Head coach", true),
-    BROYLES("Assistant Coach of the Year", "Best assistant coach", true),
+    MVP("Most Valuable Player", "The league's most valuable player"),
+    OPOY("Offensive Player of the Year", "Best season by an offensive player"),
+    DPOY("Defensive Player of the Year", "Best season by a defensive player"),
+    OROY("Offensive Rookie of the Year", "Best offensive rookie"),
+    DROY("Defensive Rookie of the Year", "Best defensive rookie"),
+    COMEBACK("Comeback Player of the Year", "Best return from injury or a lost season"),
+    PROTECTOR("Lineman of the Year", "Best offensive lineman"),
+    COACH("Coach of the Year", "Best head coach", true),
+    ASSISTANT("Assistant Coach of the Year", "Best coordinator", true),
+    SB_MVP("Super Bowl MVP", "Best player in the Super Bowl"),
     ;
 
-    /** The award's real name from the data pack ("Heisman Trophy"). */
+    /** The award's real name from the data pack ("MVP award"). */
     val label: String get() = AwardNames.of(this)?.name?.ifBlank { null } ?: generic
     val blurb: String get() = AwardNames.of(this)?.blurb?.ifBlank { null } ?: genericBlurb
-    /** The name for tight spaces and talk ("Heisman"). */
+    /** The name for tight spaces and talk ("MVP"). */
     val short: String get() = AwardNames.of(this)?.short?.ifBlank { null } ?: label
 }
 
@@ -228,11 +223,11 @@ object AwardNames {
 /** Real history shipped in the data pack (history.json). */
 @Serializable
 class PackHistory(
-    val heisman: List<PackHeisman> = emptyList(),
-    val nationalRecords: List<PackRecord> = emptyList(),
+    val mvp: List<PackMVP> = emptyList(),
+    val leagueRecords: List<PackRecord> = emptyList(),
     /**
-     * Marks a career has to beat before the national book takes notice, in categories with no official record we can
-     * cite (the NCAA only began keeping FBS tackle and sack records in 2000). Never shown as anyone's record.
+     * Marks a career has to beat before the league book takes notice, in categories with no official record we can
+     * cite (tackles are not an official league statistic). Never shown as anyone's record.
      */
     val recordFloors: List<PackFloor> = emptyList(),
 )
@@ -241,7 +236,7 @@ class PackHistory(
 class PackFloor(val scope: RecordScope, val stat: Stat, val value: Int)
 
 @Serializable
-class PackHeisman(val year: Int, val name: String, val club: String, val pos: String, val teamId: String = "")
+class PackMVP(val year: Int, val name: String, val club: String, val pos: String, val teamId: String = "")
 
 @Serializable
 class PackRecord(val scope: RecordScope, val stat: Stat, val value: Int, val holder: String, val club: String, val years: String, val teamIds: List<String> = emptyList())
@@ -250,13 +245,21 @@ class PackRecord(val scope: RecordScope, val stat: Stat, val value: Int, val hol
 class BookLine(val label: String, val value: Int, val holder: String, val team: String, val years: String, val detail: String, val real: Boolean, val inCareer: Boolean)
 
 /**
- * Awards, All-Americans, all-division teams, record books, Rings of Honor and the Hall of Fame,
+ * Awards, All-Pro teams, Pro Bowls, record books, Rings of Honor and the Hall of Fame,
  * following docs/design/season-and-career.md ("Honors and history").
  */
 object Honors {
+    /** [hallScore] a player needs to be voted into the Hall of Fame. */
+    const val HALL_BAR = 85
+
     private val json = Json { ignoreUnknownKeys = true }
     val history: PackHistory by lazy {
         DataPackLoader.text("history.json")?.let { json.decodeFromString(PackHistory.serializer(), it) } ?: PackHistory()
+    }
+
+    /** What today's real players had done before the first season ("team|name|POS" to first season and totals), from careers.json. */
+    private val careers: Map<String, List<Int>> by lazy {
+        DataPackLoader.text("careers.json")?.let { json.decodeFromString(it) } ?: emptyMap()
     }
 
     fun state(c: Career): HonorsState = c.honors
@@ -278,16 +281,16 @@ object Honors {
 
     private fun teamFactor(c: Career, teamId: String): Double {
         val ts = c.ts(teamId) ?: return 0.8
-        val gp = (ts.wins + ts.losses).coerceAtLeast(1)
-        return 0.72 + ts.wins.toDouble() / gp * 0.38 + when (ts.rank) { in 1..5 -> 0.14; in 6..12 -> 0.09; in 13..25 -> 0.04; else -> 0.0 } +
+        val gp = ts.games.coerceAtLeast(1)
+        return 0.72 + ts.pct * 0.38 + when (ts.rank) { in 1..4 -> 0.14; in 5..9 -> 0.08; in 10..14 -> 0.04; else -> 0.0 } +
             (if (teamId in c.playoffSeeds) 0.04 else 0.0)
     }
 
     private fun isDefense(p: Position) = p == Position.DL || p == Position.LB || p == Position.CB || p == Position.S
 
-    /** Heisman-style "most outstanding player" score. */
+    /** MVP score: quarterbacks win nearly every year, a historic season by a back now and then. */
     private fun starScore(c: Career, r: StatRow): Double {
-        val mult = when (r.pos) { Position.QB, Position.RB -> 1.0; Position.WR -> 0.93; Position.TE -> 0.75; else -> 0.5 }
+        val mult = when (r.pos) { Position.QB -> 1.0; Position.RB -> 0.82; Position.WR, Position.TE -> 0.72; else -> 0.5 }
         return prod(r) * teamFactor(c, r.teamId) * mult + r.ovr * 0.8
     }
 
@@ -301,7 +304,7 @@ object Honors {
     /** Linemen, kickers and punters have no stats here: talent plus how the team did. */
     private fun noStatScore(c: Career, teamId: String, p: Player): Double {
         val ts = c.ts(teamId) ?: return p.overall * 3.0
-        val gp = (ts.wins + ts.losses).coerceAtLeast(1)
+        val gp = ts.games.coerceAtLeast(1)
         val ppg = ts.pointsFor.toDouble() / gp
         return p.overall * 3.0 + ts.wins * 1.5 + when (p.position) { Position.OL -> ppg * 0.6; Position.K -> ppg * 0.3; else -> 0.0 }
     }
@@ -346,19 +349,25 @@ object Honors {
 
     private fun expectedWins(c: Career, ts: TeamSeason): Double {
         val avg = c.teams.map { if (it.rating > 0) it.rating else 75 }.average()
-        val gp = (ts.wins + ts.losses).coerceAtLeast(1)
-        return ((6.5 + ((if (ts.rating > 0) ts.rating else 75) - avg) * 0.42) * gp / 12.0).coerceIn(1.0, (gp - 0.5).coerceAtLeast(1.0))
+        val gp = ts.games.coerceAtLeast(1)
+        return ((8.5 + ((if (ts.rating > 0) ts.rating else 75) - avg) * 0.55) * gp / 17.0).coerceIn(1.0, (gp - 0.5).coerceAtLeast(1.0))
     }
 
     private fun coachScore(c: Career, ts: TeamSeason, rng: Random): Double =
-        ts.wins - expectedWins(c, ts) + (if (ts.divChampion) 1.5 else 0.0) + (if (ts.id in c.playoffSeeds) 1.0 else 0.0) +
-            (if (ts.rank in 1..10) 1.0 else 0.0) + rng.nextDouble() * 1.2
+        ts.wins + ts.ties * 0.5 - expectedWins(c, ts) + (if (ts.divChampion) 1.5 else 0.0) + (if (ts.id in c.playoffSeeds) 1.0 else 0.0) +
+            (if (ts.rank in 1..5) 1.0 else 0.0) + rng.nextDouble() * 1.2
 
-    // ---------- the awards show (after the division title games) ----------
+    // ---------- the awards show (at the end of the regular season) ----------
 
-    private val allAmericaSlots = listOf(
-        Position.QB to 1, Position.RB to 2, Position.WR to 3, Position.TE to 1, Position.OL to 5, Position.K to 1,
+    private val allProSlots = listOf(
+        Position.QB to 1, Position.RB to 1, Position.WR to 3, Position.TE to 1, Position.OL to 5, Position.K to 1,
         Position.DL to 4, Position.LB to 3, Position.CB to 2, Position.S to 2, Position.P to 1,
+    )
+
+    /** How many of each position a conference sends to the Pro Bowl. */
+    private val proBowlSlots = listOf(
+        Position.QB to 3, Position.RB to 3, Position.WR to 4, Position.TE to 2, Position.OL to 8, Position.K to 1,
+        Position.DL to 6, Position.LB to 4, Position.CB to 4, Position.S to 3, Position.P to 1,
     )
 
     private class Candidates(val rows: List<StatRow>, val noStat: List<Triple<String, Player, Double>>)
@@ -382,22 +391,22 @@ object Honors {
             (if (isDefense(pos)) rows.sortedByDescending { defenseScore(c, it) } else rows.sortedByDescending { positionScore(c, it) }).map { honoree(c, it) }
         }
 
-    private fun pickTeams(c: Career, cand: Candidates, teams: Int, filter: (String) -> Boolean): List<TeamSpot> {
+    private fun pickTeams(c: Career, cand: Candidates, teams: Int, slots: List<Pair<Position, Int>> = allProSlots, filter: (String) -> Boolean): List<TeamSpot> {
         val out = mutableListOf<TeamSpot>()
-        for ((pos, n) in allAmericaSlots) {
+        for ((pos, n) in slots) {
             val list = ranked(c, cand, pos, filter)
             for (team in 1..teams) list.drop((team - 1) * n).take(n).forEach { out += TeamSpot(team, pos.label, it) }
         }
         return out
     }
 
-    /** Leaders now, for the "Heisman watch" during the season. */
-    fun heismanWatch(c: Career, n: Int = 5): List<Honoree> {
+    /** Leaders now, for the "MVP watch" during the season. */
+    fun mvpWatch(c: Career, n: Int = 5): List<Honoree> {
         val t = NationalStats.table(c)
         return t.rows.values.filter { it.games > 0 && c.ts(it.teamId) != null }.sortedByDescending { starScore(c, it) }.take(n).map { honoree(c, it) }
     }
 
-    /** Hand out the season's awards. Real ceremonies happen in December, after the division title games. */
+    /** Hand out the season's awards, all voted on when the regular season ends. */
     fun announceAwards(c: Career) {
         val st = state(c)
         if (st.announced >= c.season) return
@@ -413,16 +422,15 @@ object Honors {
         fun byScore(filter: (StatRow) -> Boolean, score: (StatRow) -> Double): List<Honoree> =
             rows.filter(filter).map { it to noisy(score(it)) }.sortedByDescending { it.second }.map { honoree(c, it.first) }
 
-        // Heisman: top 10 in the voting; points are 3-2-1 from about 870 ballots.
-        val heis = rows.map { it to starScore(c, it) }.sortedByDescending { it.second }.take(10)
-        val votes = if (heis.isEmpty()) emptyList() else {
-            // 870 ballots, each naming a 1st, 2nd and 3rd choice (3-2-1 points), leaning on how good each season was.
-            val top = heis.first().second
-            val weight = heis.map { kotlin.math.exp((it.second - top) / (top * 0.07)) }
-            val tally = Array(heis.size) { IntArray(3) }
+        // MVP: 50 voters rank their top five, 10-5-3-2-1. Shown here as first, second and third-place votes.
+        val front = rows.map { it to starScore(c, it) }.sortedByDescending { it.second }.take(10)
+        val votes = if (front.isEmpty()) emptyList() else {
+            val top = front.first().second
+            val weight = front.map { kotlin.math.exp((it.second - top) / (top * 0.06)) }
+            val tally = Array(front.size) { IntArray(3) }
             val ballotRng = Random(rng.nextLong())
-            repeat(870) {
-                val left = heis.indices.toMutableList()
+            repeat(50) {
+                val left = front.indices.toMutableList()
                 for (place in 0..2) {
                     if (left.isEmpty()) break
                     var roll = ballotRng.nextDouble() * left.sumOf { weight[it] }
@@ -431,104 +439,113 @@ object Honors {
                     left.remove(pick)
                 }
             }
-            heis.mapIndexed { i, (r, _) -> HeismanVote(honoree(c, r), tally[i][0], tally[i][1], tally[i][2]) }.sortedByDescending { it.points }
+            front.mapIndexed { i, (r, _) -> MVPVote(honoree(c, r), tally[i][0], tally[i][1], tally[i][2]) }.sortedByDescending { it.points }
         }
-        if (votes.isNotEmpty()) result.awards += AwardResult(Award.HEISMAN, votes.first().who, votes.take(if (votes.size > 3 && votes[3].points > votes[0].points * 0.4) 4 else 3).map { it.who })
-        award(Award.MAXWELL, byScore({ true }) { starScore(c, it) })
-        award(Award.WALTER_CAMP, byScore({ true }) { starScore(c, it) })
-        award(Award.OBRIEN, byScore({ it.pos == Position.QB }) { positionScore(c, it) })
-        award(Award.UNITAS, byScore({ it.pos == Position.QB && it.year == Stage.VETERAN }) { positionScore(c, it) })
-        award(Award.DOAK_WALKER, byScore({ it.pos == Position.RB }) { positionScore(c, it) })
-        award(Award.BILETNIKOFF, byScore({ it.pos == Position.WR || it.pos == Position.TE }) { positionScore(c, it) * (if (it.pos == Position.TE) 0.85 else 1.0) })
-        award(Award.MACKEY, byScore({ it.pos == Position.TE }) { positionScore(c, it) })
-        // Outland: interior linemen on either side of the ball, by talent and team.
-        val interior = (cand.noStat.filter { it.second.position == Position.OL }.map { honoree(c, it.first, it.second) to noisy(it.third) } +
-            rows.filter { it.pos == Position.DL }.map { r -> honoree(c, r) to noisy(r.ovr * 3.0 + r[Stat.TACKLES] * 0.3 + (c.ts(r.teamId)?.wins ?: 0) * 1.5) })
-            .sortedByDescending { it.second }.map { it.first }
-        award(Award.OUTLAND, interior)
-        // Joe Moore Award: an offensive line as a unit.
-        val lines = c.teams.mapNotNull { t ->
-            val team = NationalStats.lineup(c, t.id) ?: return@mapNotNull null
-            val gp = (t.wins + t.losses).coerceAtLeast(1)
-            Triple(t.id, team.ol.map { it.overall }.average(), noisy(team.ol.map { it.overall }.average() * 3 + t.pointsFor.toDouble() / gp + t.wins * 1.5))
-        }.sortedByDescending { it.third }
-        if (lines.isNotEmpty()) {
-            val l = lines.take(3).map { (id, ovr, _) -> Honoree("unit|$id|OL", "${c.info(id).club} offensive line", id, "OL", "", "line average ${ovr.roundToInt()} overall") }
-            result.awards += AwardResult(Award.JOE_MOORE, l.first(), l)
-        }
-        award(Award.BEDNARIK, byScore({ isDefense(it.pos) }) { defenseScore(c, it) })
-        award(Award.NAGURSKI, byScore({ isDefense(it.pos) }) { defenseScore(c, it) })
-        award(Award.LOMBARDI, byScore({ it.pos == Position.DL || it.pos == Position.LB }) { defenseScore(c, it) })
-        award(Award.HENDRICKS, byScore({ it.pos == Position.DL }) { it[Stat.SACKS] * 8.0 + defenseScore(c, it) * 0.5 })
-        award(Award.BUTKUS, byScore({ it.pos == Position.LB }) { defenseScore(c, it) })
-        award(Award.THORPE, byScore({ it.pos == Position.CB || it.pos == Position.S }) { defenseScore(c, it) })
-        fun specialist(pos: Position) = cand.noStat.filter { it.second.position == pos }.map { it to noisy(it.third) }.sortedByDescending { it.second }.map { honoree(c, it.first.first, it.first.second) }
-        award(Award.GROZA, specialist(Position.K))
-        award(Award.RAY_GUY, specialist(Position.P))
-        award(Award.FRESHMAN, byScore({ it.year == Stage.ROOKIE }) { starScore(c, it) * (if (isDefense(it.pos)) 1.5 else 1.0) })
+        if (votes.isNotEmpty()) result.awards += AwardResult(Award.MVP, votes.first().who, votes.take(5).map { it.who })
+        val rookies = rookieKeys(c)
+        // The offensive award usually goes to a back or a receiver: voters save quarterbacks for MVP.
+        award(Award.OPOY, byScore({ !isDefense(it.pos) }) { positionScore(c, it) * (if (it.pos == Position.QB) 0.82 else 1.0) })
+        award(Award.DPOY, byScore({ isDefense(it.pos) }) { defenseScore(c, it) })
+        award(Award.OROY, byScore({ it.key in rookies && !isDefense(it.pos) }) { prod(it) * (if (it.pos == Position.QB) 1.0 else 0.95) + it.ovr * 0.5 })
+        award(Award.DROY, byScore({ it.key in rookies && isDefense(it.pos) }) { defenseScore(c, it) })
+        award(Award.COMEBACK, byScore({ c.honors.comebacks.contains(it.key) }) { positionScore(c, it) })
+        c.honors.comebacks.clear()
+        award(Award.PROTECTOR, cand.noStat.filter { it.second.position == Position.OL }.map { honoree(c, it.first, it.second) to noisy(it.third) }.sortedByDescending { it.second }.map { it.first })
 
         // Coaches.
         val coachRng = Random(rng.nextLong())
-        for (a in listOf(Award.AP_COACH, Award.ROBINSON, Award.BRYANT, Award.CAMP_COACH)) {
-            val ranked = c.teams.map { it to coachScore(c, it, coachRng) }.sortedByDescending { it.second }.take(3)
-            val list = ranked.map { (ts, _) -> coachHonoree(c, ts.id, Role.HC, "${ts.wins}-${ts.losses}${if (ts.rank in 1..25) ", No. ${ts.rank}" else ""}") }
-            if (list.isNotEmpty()) result.awards += AwardResult(a, list.first(), list)
-        }
-        // Broyles: best assistant. Coordinators of good teams, judged by their side of the ball.
-        val asst = c.teams.filter { it.rank in 1..30 || it.id == c.userTeamId }.flatMap { ts ->
-            val gp = (ts.wins + ts.losses).coerceAtLeast(1)
-            val ppg = ts.pointsFor.toDouble() / gp
-            val papg = ts.pointsAgainst.toDouble() / gp
+        val headCoaches = c.teams.map { it to coachScore(c, it, coachRng) }.sortedByDescending { it.second }.take(3)
+            .map { (ts, _) -> coachHonoree(c, ts.id, Role.HC, ts.record) }
+        if (headCoaches.isNotEmpty()) result.awards += AwardResult(Award.COACH, headCoaches.first(), headCoaches)
+        // The best assistant: coordinators of good teams, judged by their side of the ball.
+        val asst = c.teams.filter { it.rank in 1..16 || it.id == c.userTeamId }.flatMap { ts ->
+            val gp = ts.games.coerceAtLeast(1)
             listOf(
-                Triple(ts, Role.OC, (ppg - 28) * 0.5 + ts.wins + coachRng.nextDouble() * 2),
-                Triple(ts, Role.DC, (24 - papg) * 0.6 + ts.wins + coachRng.nextDouble() * 2),
+                Triple(ts, Role.OC, (ts.pointsFor.toDouble() / gp - 22.5) * 0.6 + ts.wins + coachRng.nextDouble() * 2),
+                Triple(ts, Role.DC, (22.5 - ts.pointsAgainst.toDouble() / gp) * 0.7 + ts.wins + coachRng.nextDouble() * 2),
             )
         }.sortedByDescending { it.third }.take(3).map { (ts, role, _) ->
-            val gp = (ts.wins + ts.losses).coerceAtLeast(1)
+            val gp = ts.games.coerceAtLeast(1)
             val line = if (role == Role.OC) "%.1f points per game".format(ts.pointsFor.toDouble() / gp) else "%.1f points allowed per game".format(ts.pointsAgainst.toDouble() / gp)
             coachHonoree(c, ts.id, role, line)
         }
-        if (asst.isNotEmpty()) result.awards += AwardResult(Award.BROYLES, asst.first(), asst)
+        if (asst.isNotEmpty()) result.awards += AwardResult(Award.ASSISTANT, asst.first(), asst)
 
-        val allAmerica = pickTeams(c, cand, 3) { true }
-        val divs = c.teamInfo.filter { c.ts(it.id) != null }.map { it.division }.distinct().filter { it != "Independent" }.sorted()
-        val divisions = divs.map { div ->
-            val inDiv: (String) -> Boolean = { c.info(it).division == div }
-            val divRows = rows.filter { inDiv(it.teamId) }
-            val coach = c.teams.filter { inDiv(it.id) }.maxByOrNull { coachScore(c, it, coachRng) }
-            DivisionHonors(
-                division = div,
-                offensivePlayer = divRows.filter { !isDefense(it.pos) }.maxByOrNull { starScore(c, it) }?.let { honoree(c, it) },
-                defensivePlayer = divRows.filter { isDefense(it.pos) }.maxByOrNull { defenseScore(c, it) }?.let { honoree(c, it) },
-                freshman = divRows.filter { it.year == Stage.ROOKIE }.maxByOrNull { starScore(c, it) * (if (isDefense(it.pos)) 1.5 else 1.0) }?.let { honoree(c, it) },
-                coach = coach?.let { coachHonoree(c, it.id, Role.HC, "${it.wins}-${it.losses}, ${it.divWins}-${it.divLosses} in division") },
-                team = pickTeams(c, cand, 1, inDiv),
+        val allPro = pickTeams(c, cand, 2) { true }
+        val conferences = Postseason.CONFERENCES.map { conf ->
+            val inConf: (String) -> Boolean = { c.info(it).conference == conf }
+            val confRows = rows.filter { inConf(it.teamId) }
+            val coach = c.teams.filter { inConf(it.id) }.maxByOrNull { coachScore(c, it, coachRng) }
+            ConferenceHonors(
+                conference = conf,
+                offensivePlayer = confRows.filter { !isDefense(it.pos) }.maxByOrNull { starScore(c, it) }?.let { honoree(c, it) },
+                defensivePlayer = confRows.filter { isDefense(it.pos) }.maxByOrNull { defenseScore(c, it) }?.let { honoree(c, it) },
+                rookie = confRows.filter { it.key in rookies }.maxByOrNull { starScore(c, it) * (if (isDefense(it.pos)) 1.5 else 1.0) }?.let { honoree(c, it) },
+                coach = coach?.let { coachHonoree(c, it.id, Role.HC, it.record) },
+                team = pickTeams(c, cand, 1, proBowlSlots, inConf),
             )
         }
-        val done = SeasonHonors(c.season, result.awards, votes, allAmerica, divisions)
+        val done = SeasonHonors(c.season, result.awards, votes, allPro, conferences)
         st.seasons.removeAll { it.season == c.season }
         st.seasons += done
 
         // Credit players' legacies and tell the user.
-        for (a in done.awards) if (!a.award.coach && a.award != Award.JOE_MOORE) credit(c, a.winner, "${c.season} ${a.award.label}", national = true, heisman = a.award == Award.HEISMAN)
-        for (s in allAmerica) credit(c, s.who, "${c.season} All-America (${ordinal(s.team)} team)", aa = s.team)
-        for (ch in divisions) for (s in ch.team.filter { it.team == 1 }) credit(c, s.who, "${c.season} All-${ch.division} (1st team)", allDiv = true)
-        val heisman = done.awards.firstOrNull { it.award == Award.HEISMAN }?.winner
-        if (heisman != null) c.news.add(0, "${Award.HEISMAN.label}: ${heisman.name} (${heisman.pos}, ${c.info(heisman.teamId).club}) wins college football's top award.")
-        val ours = done.awards.filter { it.winner.teamId == c.userTeamId && it.award != Award.HEISMAN }
+        for (a in done.awards) if (!a.award.coach) credit(c, a.winner, "${c.season} ${a.award.label}", major = true, mvp = a.award == Award.MVP)
+        for (s in allPro) credit(c, s.who, "${c.season} All-Pro (${ordinal(s.team)} team)", aa = s.team)
+        for (ch in conferences) for (s in ch.team) credit(c, s.who, "${c.season} Pro Bowl", proBowl = true)
+        val mvp = done.awards.firstOrNull { it.award == Award.MVP }?.winner
+        if (mvp != null) c.news.add(0, "${Award.MVP.label}: ${mvp.name} (${mvp.pos}, ${c.info(mvp.teamId).club}) wins the league's top award.")
+        val ours = done.awards.filter { it.winner.teamId == c.userTeamId && it.award != Award.MVP }
         if (ours.isNotEmpty()) c.news.add(0, "Awards: " + ours.joinToString("; ") { "${it.winner.name} wins the ${it.award.label}" } + ".")
-        val aa = allAmerica.count { it.who.teamId == c.userTeamId }
-        if (aa > 0) c.news.add(0, "$aa of your players made the All-America teams (${allAmerica.count { it.who.teamId == c.userTeamId && it.team == 1 }} on the first team).")
+        val aa = allPro.count { it.who.teamId == c.userTeamId }
+        if (aa > 0) c.news.add(0, "$aa of your players made All-Pro (${allPro.count { it.who.teamId == c.userTeamId && it.team == 1 }} on the first team).")
+        val bowlers = conferences.sumOf { ch -> ch.team.count { it.who.teamId == c.userTeamId } }
+        if (bowlers > 0) c.news.add(0, "Pro Bowl: ${plural(bowlers, "of your players was", "of your players were").replaceFirst(",", "")} picked.")
+    }
+
+    /** Table keys of this season's rookies. */
+    private fun rookieKeys(c: Career): Set<String> =
+        c.teams.flatMap { t -> NationalStats.lineup(c, t.id)?.players.orEmpty().filter { it.exp == 0 }.map { PlayerKeys.of(t.id, it) } }.toSet()
+
+    /** The best player in the Super Bowl: the winning quarterback about half the time, else its biggest game. */
+    fun superBowlMvp(c: Career, g: ScheduledGame) {
+        val honors = state(c).seasons.firstOrNull { it.season == c.season } ?: return
+        if (honors.awards.any { it.award == Award.SB_MVP }) return
+        val winner = g.winnerId() ?: return
+        val box = NationalStats.gameRows(c, g).filter { it.teamId == winner }
+        val best = box.map { r ->
+            val base = if (isDefense(r.pos)) prod(r) * 1.6 else prod(r) * (if (r.pos == Position.QB) 1.15 else 1.0)
+            r to base
+        }.sortedByDescending { it.second }.map { honoree(c, it.first) }
+        if (best.isEmpty()) return
+        honors.awards += AwardResult(Award.SB_MVP, best.first(), best.take(3))
+        credit(c, best.first(), "${c.season} ${Award.SB_MVP.label}", sbMvp = true)
+        c.news.add(0, "${Award.SB_MVP.label}: ${best.first().name} (${best.first().pos}, ${c.info(winner).club}), ${best.first().line}.")
     }
 
     fun ordinal(n: Int) = when (n) { 1 -> "1st"; 2 -> "2nd"; 3 -> "3rd"; else -> "${n}th" }
 
     private fun legacy(c: Career, key: String, pos: Position, year: Stage): Legacy {
         val st = state(c)
-        return st.legacies.firstOrNull { it.key == key && !it.done } ?: Legacy(key, pos, c.season, c.season, year).also { st.legacies += it }
+        return st.legacies.firstOrNull { it.key == key && !it.done } ?: newLegacy(c, key, pos, year).also { st.legacies += it }
     }
 
-    private fun credit(c: Career, h: Honoree, text: String, national: Boolean = false, heisman: Boolean = false, aa: Int = 0, allDiv: Boolean = false) {
+    /** Start following a player, picking up a real veteran's career so far. */
+    private fun newLegacy(c: Career, key: String, pos: Position, year: Stage): Legacy {
+        val before = if (c.history.isEmpty() || c.history.none { it.season < c.season }) careers[key] else null
+        val l = Legacy(key, pos, before?.first() ?: c.season, c.season, year)
+        if (before != null) {
+            for (i in l.totals.indices) l.totals[i] = before.getOrElse(i + 1) { 0 }
+            l.mvps = history.mvp.count { it.name == l.name && it.year >= l.firstSeason }
+            history.mvp.filter { it.name == l.name && it.year >= l.firstSeason }.forEach { l.honors += "${it.year} ${Award.MVP.label}" }
+            l.majorAwards = l.mvps
+            l.allProFirst = l.mvps
+            l.allPro = l.mvps
+        }
+        return l
+    }
+
+    private fun credit(c: Career, h: Honoree, text: String, major: Boolean = false, mvp: Boolean = false, aa: Int = 0, proBowl: Boolean = false, sbMvp: Boolean = false) {
         if (h.key.startsWith("coach|") || h.key.startsWith("unit|")) return
         val pos = Position.entries.firstOrNull { it.label == h.pos } ?: return
         val year = Stage.entries.firstOrNull { it.label == h.year } ?: Stage.ROOKIE
@@ -536,18 +553,18 @@ object Honors {
         // Linemen and specialists have no stat rows, so an honor is also proof he played this season.
         if (c.season >= l.lastSeason) { l.lastSeason = c.season; l.year = year }
         if (text !in l.honors) l.honors += text
-        if (national) l.nationalAwards++
-        if (heisman) l.heismans++
-        if (aa == 1) l.allAmericaFirst++
-        if (aa > 0) l.allAmerica++
-        if (allDiv) l.allDivision++
+        if (major || sbMvp) l.majorAwards++
+        if (mvp) l.mvps++
+        if (aa == 1) l.allProFirst++
+        if (aa > 0) l.allPro++
+        if (proBowl) l.proBowls++
     }
 
     // ---------- records ----------
 
-    fun realNational(scope: RecordScope, stat: Stat): PackRecord? = history.nationalRecords.firstOrNull { it.scope == scope && it.stat == stat }
+    fun realRecord(scope: RecordScope, stat: Stat): PackRecord? = history.leagueRecords.firstOrNull { it.scope == scope && it.stat == stat }
 
-    /** The national book's minimum for a category without an official record (0 when there is a real one). */
+    /** The league book's minimum for a category without an official record (0 when there is a real one). */
     fun floor(scope: RecordScope, stat: Stat): Int = history.recordFloors.firstOrNull { it.scope == scope && it.stat == stat }?.value ?: 0
 
     private fun current(c: Career, book: String, scope: RecordScope, stat: Stat?, teamStat: TeamStat?): RecordMark? =
@@ -556,54 +573,49 @@ object Honors {
     /** The value to beat in a book: this career's record, else the real one. */
     fun toBeat(c: Career, book: String, scope: RecordScope, stat: Stat): Int {
         val mine = current(c, book, scope, stat, null)?.value ?: 0
-        val real = if (book == RecordMark.FBS) maxOf(realNational(scope, stat)?.value ?: 0, floor(scope, stat))
+        val real = if (book == RecordMark.NFL) maxOf(realRecord(scope, stat)?.value ?: 0, floor(scope, stat))
         else realHeldBy(c, book, scope, stat)?.value ?: 0
         return maxOf(mine, real)
     }
 
-    /** Clubs a book covers: one club, or a division's current members. */
+    /** Clubs a book covers: one club, or a conference's clubs. */
     private fun bookClubs(c: Career, book: String): Set<String> =
-        if (RecordMark.isDivision(book)) RecordMark.divisionOf(book).let { div -> c.teamInfo.filter { it.division == div }.map { it.id }.toSet() }
+        if (RecordMark.isConference(book)) RecordMark.conferenceOf(book).let { conf -> c.teamInfo.filter { it.conference == conf }.map { it.id }.toSet() }
         else setOf(book)
 
-    /** The best real national record held by a player from one of the book's clubs. */
+    /** The best real NFL record held by a player from one of the book's clubs. */
     private fun realHeldBy(c: Career, book: String, scope: RecordScope, stat: Stat): PackRecord? {
         val clubs = bookClubs(c, book)
-        return history.nationalRecords.filter { it.scope == scope && it.stat == stat && it.teamIds.any { id -> id in clubs } }.maxByOrNull { it.value }
+        return history.leagueRecords.filter { it.scope == scope && it.stat == stat && it.teamIds.any { id -> id in clubs } }.maxByOrNull { it.value }
     }
 
-    /** The division record book a club's marks also go into (none for independents). */
-    fun divisionBook(c: Career, teamId: String): String? =
-        c.info(teamId).division.takeIf { it.isNotBlank() && it != "Independent" }?.let { RecordMark.division(it) }
+    /** The conference record book a club's marks also go into. */
+    fun conferenceBook(c: Career, teamId: String): String? = c.info(teamId).conference.takeIf { it.isNotBlank() }?.let { RecordMark.conference(it) }
 
-    /** Divisions with a record book, the user's first. */
-    fun divisionBooks(c: Career): List<String> {
-        val all = c.teams.map { c.info(it.id).division }.distinct().filter { it.isNotBlank() && it != "Independent" }.sorted()
-        val mine = c.userTeam.division
-        return (listOfNotNull(mine.takeIf { it in all }) + all.filter { it != mine })
-    }
+    /** Conferences with a record book, the user's first. */
+    fun conferenceBooks(c: Career): List<String> = Postseason.CONFERENCES.sortedBy { it != c.userTeam.conference }
 
-    /** A record book's name in a sentence: "FBS", "SEC" or "Alabama". */
+    /** A record book's name in a sentence: "NFL", "AFC" or "Buffalo". */
     fun bookName(c: Career, book: String): String = when {
-        book == RecordMark.FBS -> "FBS"
-        RecordMark.isDivision(book) -> RecordMark.divisionOf(book)
+        book == RecordMark.NFL -> "NFL"
+        RecordMark.isConference(book) -> RecordMark.conferenceOf(book)
         else -> c.info(book).club
     }
 
     /**
-     * Fill the division books once for a save from before they existed: each division takes the best marks its
+     * Fill the conference books once: each conference takes the best marks its
      * current clubs already hold in their own books. Safe to call more than once.
      */
-    fun ensureDivisionBooks(c: Career) {
+    fun ensureConferenceBooks(c: Career) {
         val st = state(c)
-        if (st.divBooks) return
-        val clubMarks = st.records.filter { it.book != RecordMark.FBS && !RecordMark.isDivision(it.book) }
+        if (st.confBooks) return
+        val clubMarks = st.records.filter { it.book != RecordMark.NFL && !RecordMark.isConference(it.book) }
         // Nothing to copy yet (a new career): the first season close turns the books on.
         if (clubMarks.isEmpty()) return
-        st.divBooks = true
+        st.confBooks = true
         for (m in clubMarks.sortedByDescending { it.value }) {
-            val div = divisionBook(c, m.book) ?: continue
-            offer(c, div, m.scope, m.stat, m.teamStat, m.value, m.holder, m.holderTeam, m.years, m.detail)
+            val conf = conferenceBook(c, m.book) ?: continue
+            offer(c, conf, m.scope, m.stat, m.teamStat, m.value, m.holder, m.holderTeam, m.years, m.detail)
         }
     }
 
@@ -635,10 +647,10 @@ object Honors {
             val before = news.size
             val name = PlayerKeys.name(l.key)
             val clubSeasonBest = earlier.maxOfOrNull { it.v[s.ordinal] } ?: 0
-            val fbs = toBeat(c, RecordMark.FBS, RecordScope.GAME, s)
+            val nfl = toBeat(c, RecordMark.NFL, RecordScope.GAME, s)
             when {
-                fbs > 0 && v > fbs && v > clubSeasonBest && v > (elsewhere.filter { it.stat == s }.maxOfOrNull { it.value } ?: 0) ->
-                    news += "NATIONAL RECORD! $name: ${s.amount(v)} in one game."
+                nfl > 0 && v > nfl && v > clubSeasonBest && v > (elsewhere.filter { it.stat == s }.maxOfOrNull { it.value } ?: 0) ->
+                    news += "NFL RECORD! $name: ${s.amount(v)} in one game."
                 v > toBeat(c, c.userTeamId, RecordScope.GAME, s) && v > clubSeasonBest && current(c, c.userTeamId, RecordScope.GAME, s, null) != null ->
                     news += "Club record: $name, ${s.amount(v)} in one game."
             }
@@ -649,15 +661,17 @@ object Honors {
 
     private fun opponentText(c: Career, oppId: String, week: Int) = "vs ${c.info(oppId).club}, week $week"
 
-    // ---------- closing the season (after the national championship) ----------
+    // ---------- closing the season (after the Super Bowl) ----------
 
     fun closeSeason(c: Career) {
         val st = state(c)
         if (st.closed >= c.season) return
         if (st.announced < c.season) announceAwards(c)
         st.closed = c.season
-        ensureDivisionBooks(c)
-        st.divBooks = true
+        ensureConferenceBooks(c)
+        st.confBooks = true
+        seedCareers(c)
+        followMoves(c)
         val table = NationalStats.table(c)
         val season = c.season
         val news = mutableListOf<String>()
@@ -671,21 +685,21 @@ object Honors {
             val name = PlayerKeys.name(m.key)
             val detail = opponentText(c, m.oppId, m.week)
             if (offer(c, teamId, RecordScope.GAME, stat, null, m.value, name, teamId, "$season", detail) && teamId == c.userTeamId) Unit
-            if (offer(c, RecordMark.FBS, RecordScope.GAME, stat, null, m.value, name, teamId, "$season", detail)) news += "National record: $name (${c.info(teamId).club}), ${stat.amount(m.value)} in one game."
-            divisionBook(c, teamId)?.let { div ->
-                if (offer(c, div, RecordScope.GAME, stat, null, m.value, name, teamId, "$season", detail) && teamId == c.userTeamId)
-                    news += "${RecordMark.divisionOf(div)} record: $name, ${stat.amount(m.value)} in one game."
+            if (offer(c, RecordMark.NFL, RecordScope.GAME, stat, null, m.value, name, teamId, "$season", detail)) news += "NFL record: $name (${c.info(teamId).club}), ${stat.amount(m.value)} in one game."
+            conferenceBook(c, teamId)?.let { conf ->
+                if (offer(c, conf, RecordScope.GAME, stat, null, m.value, name, teamId, "$season", detail) && teamId == c.userTeamId)
+                    news += "${RecordMark.conferenceOf(conf)} record: $name, ${stat.amount(m.value)} in one game."
             }
         }
         for (m in table.teamPoints.values) {
-            divisionBook(c, m.teamId)?.let { offer(c, it, RecordScope.GAME, null, TeamStat.GAME_POINTS, m.points, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week)) }
+            conferenceBook(c, m.teamId)?.let { offer(c, it, RecordScope.GAME, null, TeamStat.GAME_POINTS, m.points, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week)) }
             offer(c, m.teamId, RecordScope.GAME, null, TeamStat.GAME_POINTS, m.points, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week))
-            offer(c, RecordMark.FBS, RecordScope.GAME, null, TeamStat.GAME_POINTS, m.points, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week))
+            offer(c, RecordMark.NFL, RecordScope.GAME, null, TeamStat.GAME_POINTS, m.points, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week))
         }
         for (m in table.teamMargins.values) {
-            divisionBook(c, m.teamId)?.let { offer(c, it, RecordScope.GAME, null, TeamStat.MARGIN, m.margin, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week)) }
+            conferenceBook(c, m.teamId)?.let { offer(c, it, RecordScope.GAME, null, TeamStat.MARGIN, m.margin, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week)) }
             offer(c, m.teamId, RecordScope.GAME, null, TeamStat.MARGIN, m.margin, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week))
-            offer(c, RecordMark.FBS, RecordScope.GAME, null, TeamStat.MARGIN, m.margin, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week))
+            offer(c, RecordMark.NFL, RecordScope.GAME, null, TeamStat.MARGIN, m.margin, c.info(m.teamId).club, m.teamId, "$season", opponentText(c, m.oppId, m.week))
         }
         // Single-season records.
         val byTeam = table.rows.values.filter { c.ts(it.teamId) != null }.groupBy { it.teamId }
@@ -694,25 +708,25 @@ object Honors {
             val clubBefore = current(c, teamId, RecordScope.SEASON, s, null)
             if (offer(c, teamId, RecordScope.SEASON, s, null, best[s], best.name, teamId, "$season", "") && teamId == c.userTeamId && clubBefore != null)
                 news += "Club record: ${best.name}, ${s.amount(best[s])} this season."
-            if (offer(c, RecordMark.FBS, RecordScope.SEASON, s, null, best[s], best.name, teamId, "$season", ""))
-                news += "National record: ${best.name} (${c.info(teamId).club}), ${s.amount(best[s])} in a season."
-            divisionBook(c, teamId)?.let { div ->
-                if (offer(c, div, RecordScope.SEASON, s, null, best[s], best.name, teamId, "$season", "") && teamId == c.userTeamId)
-                    news += "${RecordMark.divisionOf(div)} record: ${best.name}, ${s.amount(best[s])} this season."
+            if (offer(c, RecordMark.NFL, RecordScope.SEASON, s, null, best[s], best.name, teamId, "$season", ""))
+                news += "NFL record: ${best.name} (${c.info(teamId).club}), ${s.amount(best[s])} in a season."
+            conferenceBook(c, teamId)?.let { conf ->
+                if (offer(c, conf, RecordScope.SEASON, s, null, best[s], best.name, teamId, "$season", "") && teamId == c.userTeamId)
+                    news += "${RecordMark.conferenceOf(conf)} record: ${best.name}, ${s.amount(best[s])} this season."
             }
         }
         for (t in c.teams) {
-            divisionBook(c, t.id)?.let { div ->
-                offer(c, div, RecordScope.SEASON, null, TeamStat.WINS, t.wins, c.info(t.id).club, t.id, "$season", "${t.wins}-${t.losses}")
-                offer(c, div, RecordScope.SEASON, null, TeamStat.POINTS, t.pointsFor, c.info(t.id).club, t.id, "$season", "")
+            conferenceBook(c, t.id)?.let { conf ->
+                offer(c, conf, RecordScope.SEASON, null, TeamStat.WINS, t.wins, c.info(t.id).club, t.id, "$season", t.record)
+                offer(c, conf, RecordScope.SEASON, null, TeamStat.POINTS, t.pointsFor, c.info(t.id).club, t.id, "$season", "")
             }
-            offer(c, t.id, RecordScope.SEASON, null, TeamStat.WINS, t.wins, c.info(t.id).club, t.id, "$season", "${t.wins}-${t.losses}")
+            offer(c, t.id, RecordScope.SEASON, null, TeamStat.WINS, t.wins, c.info(t.id).club, t.id, "$season", t.record)
             offer(c, t.id, RecordScope.SEASON, null, TeamStat.POINTS, t.pointsFor, c.info(t.id).club, t.id, "$season", "")
-            offer(c, RecordMark.FBS, RecordScope.SEASON, null, TeamStat.WINS, t.wins, c.info(t.id).club, t.id, "$season", "${t.wins}-${t.losses}")
-            offer(c, RecordMark.FBS, RecordScope.SEASON, null, TeamStat.POINTS, t.pointsFor, c.info(t.id).club, t.id, "$season", "")
+            offer(c, RecordMark.NFL, RecordScope.SEASON, null, TeamStat.WINS, t.wins, c.info(t.id).club, t.id, "$season", t.record)
+            offer(c, RecordMark.NFL, RecordScope.SEASON, null, TeamStat.POINTS, t.pointsFor, c.info(t.id).club, t.id, "$season", "")
         }
 
-        // Careers: follow every notable player (top 80 nationally in a category, honored, or on your team).
+        // Careers: follow every notable player (top 80 in the league in a category, honored, or on your team).
         val notable = HashSet<String>()
         for (s in Stat.RECORDS) table.leaders(s, 80).forEach { notable += it.key }
         table.rows.values.filter { it.teamId == c.userTeamId }.forEach { notable += it.key }
@@ -721,7 +735,8 @@ object Honors {
             val r = table.rows[key] ?: continue
             val l = legacy(c, key, r.pos, r.year)
             if (l.totalsSeason == season) continue
-            for (i in r.v.indices) l.totals[i] += r.v[i]
+            for (i in r.v.indices) { l.totals[i] += r.v[i]; l.clubTotals[i] += r.v[i] }
+            l.clubs[l.teamId] = (l.clubs[l.teamId] ?: 0) + 1
             l.totalsSeason = season
             l.lastSeason = season
             l.year = r.year
@@ -730,47 +745,30 @@ object Honors {
         for (l in st.legacies.filter { it.lastSeason == season }) for (s in Stat.RECORDS) {
             val v = l.totals[s.ordinal]
             if (v <= 0) continue
-            val before = current(c, l.teamId, RecordScope.CAREER, s, null)
-            if (offer(c, l.teamId, RecordScope.CAREER, s, null, v, l.name, l.teamId, l.years, "") && l.teamId == c.userTeamId && before != null && l.year == Stage.VETERAN)
-                news += "Club record: ${l.name} finishes his career with ${s.amount(v)}."
-            if (offer(c, RecordMark.FBS, RecordScope.CAREER, s, null, v, l.name, l.teamId, l.years, ""))
-                news += "National record: ${l.name} (${c.info(l.teamId).club}) now has ${s.amount(v)} in his career."
-            divisionBook(c, l.teamId)?.let { offer(c, it, RecordScope.CAREER, s, null, v, l.name, l.teamId, l.years, "") }
-        }
-        // Careers end by the roster, not the stat sheet (linemen and specialists have no stat rows): a senior's career
-        // ends with his last season (his fifth, or his fourth if he moves on), and anyone no longer on his club's roster (early to the NFL, the portal) is done.
-        val rosters = HashMap<String, Map<String, Player>>()
-        fun onRoster(teamId: String, key: String): Player? = rosters.getOrPut(teamId) {
-            NationalStats.lineup(c, teamId)?.players?.associateBy { PlayerKeys.of(teamId, it) } ?: emptyMap()
-        }[key]
-        for (l in st.legacies.filter { !it.done }) {
-            val p = onRoster(l.teamId, l.key)
-            if (p != null) {
-                l.lastSeason = season
-                l.year = p.year
-            }
-            // A fourth-year senior may come back for a fifth season; if he doesn't, he's off the roster next year.
-            if (p == null || com.pocketcoach.engine.model.Eligibility.finalSeason(p)) {
-                l.done = true
-                l.finalSeason = l.lastSeason
-                ringOfHonor(c, l)?.let { if (l.teamId == c.userTeamId) news += it }
-            }
+            val forClub = l.clubTotals[s.ordinal]
+            if (forClub > 0) offer(c, l.teamId, RecordScope.CAREER, s, null, forClub, l.name, l.teamId, l.years, "")
+            if (offer(c, RecordMark.NFL, RecordScope.CAREER, s, null, v, l.name, l.teamId, l.years, ""))
+                news += "NFL record: ${l.name} (${c.info(l.teamId).club}) now has ${s.amount(v)} in his career."
+            conferenceBook(c, l.teamId)?.let { offer(c, it, RecordScope.CAREER, s, null, v, l.name, l.teamId, l.years, "") }
         }
         news += hallOfFameClass(c, season + 1)
-        // Forget role players who never did anything worth remembering, to keep the save small. Careers that ended
-        // before this season with only all-division or second/third-team All-America honors go too (the NFL board has
-        // already read them; the Ring of Honor was decided when they finished, and the Hall of Fame needs a first-team
-        // All-American), unless they were All-Americans for you (your career yearbook lists them). A finished career
-        // that only holds a record book mark goes as well: the record book keeps the mark, name, club and years itself.
+        // Forget role players who never did anything worth remembering, to keep the save small: finished careers without
+        // honors, and ones that ended a while ago without a case for the Hall of Fame, unless they were All-Pros for you
+        // (your career yearbook lists them). The record books keep their marks, names and years themselves.
         st.legacies.removeAll {
-            it.done && (it.honors.isEmpty() ||
-                it.finalSeason < season && it.allAmericaFirst == 0 && it.nationalAwards == 0 && !it.ringOfHonor && !it.hallOfFame &&
-                !(it.allAmerica > 0 && coachedThere(c, it)))
+            it.done && !it.hallOfFame && !it.ringOfHonor && !(it.allPro > 0 && coachedThere(c, it)) &&
+                (it.honors.isEmpty() && hallScore(it) < HALL_BAR || it.finalSeason < season && hallScore(it) < HALL_BAR)
         }
         if (st.linesSeason == 0) st.linesSeason = season
-        st.seasons.filter { it.season <= season - 5 }.forEach { old -> old.divisions.forEach { it.team = emptyList() } }
-        // Last season's national stat leaders are kept; older lists are never shown, so they go.
+        st.seasons.filter { it.season <= season - 5 }.forEach { old -> old.conferences.forEach { it.team = emptyList() } }
+        // Last season's stat leaders are kept; older lists are never shown, so they go.
         st.seasons.filter { it.season < season }.forEach { it.leaders = emptyList() }
+        // Good players who missed most of the year: next season's comeback candidates.
+        st.comebacks.clear()
+        for (t in c.teams) for (p in FrontOffice.rosterOf(c, t.id)) {
+            val key = PlayerKeys.of(t.id, p)
+            if (p.overall >= 80 && p.exp > 0 && p.position != Position.OL && (table.rows[key]?.games ?: 0) <= 8) st.comebacks += key
+        }
         c.news.addAll(0, news.distinct().take(8))
         News.trimFeed(c)
     }
@@ -781,11 +779,11 @@ object Honors {
 
     /**
      * Club career records that mean something: club books start empty with the career, so a mark only counts
-     * toward the Ring of Honor and the Hall of Fame once it is a career a program would really celebrate.
+     * toward the Ring of Honor and the Hall of Fame once it is a career a club would really celebrate.
      */
     private val careerMarkFloor = mapOf(
-        Stat.PASS_YDS to 9_000, Stat.PASS_TD to 70, Stat.RUSH_YDS to 3_800, Stat.RUSH_TD to 40, Stat.REC to 200,
-        Stat.REC_YDS to 3_000, Stat.REC_TD to 30, Stat.TACKLES to 350, Stat.SACKS to 25, Stat.DEF_INT to 14,
+        Stat.PASS_YDS to 25_000, Stat.PASS_TD to 160, Stat.RUSH_YDS to 6_500, Stat.RUSH_TD to 50, Stat.REC to 500,
+        Stat.REC_YDS to 7_000, Stat.REC_TD to 50, Stat.TACKLES to 750, Stat.SACKS to 60, Stat.DEF_INT to 25,
     )
 
     private fun clubCareerRecords(c: Career, l: Legacy) =
@@ -794,21 +792,71 @@ object Honors {
                 it.stat != null && it.value >= (careerMarkFloor[it.stat] ?: Int.MAX_VALUE)
         }
 
+    /** Career milestones worth a Hall of Fame argument: about 100 points is a typical first-ballot career. */
+    private val milestone = mapOf(
+        Stat.PASS_YDS to 45_000, Stat.PASS_TD to 330, Stat.RUSH_YDS to 11_000, Stat.RUSH_TD to 90, Stat.REC to 1_050,
+        Stat.REC_YDS to 13_500, Stat.REC_TD to 100, Stat.TACKLES to 1_500, Stat.SACKS to 130, Stat.DEF_INT to 55,
+    )
+
+    /** How strong a player's Hall of Fame case is: awards, All-Pro teams, Pro Bowls and career numbers. */
+    fun hallScore(l: Legacy): Int {
+        val numbers = milestone.maxOf { (s, m) -> l.totals[s.ordinal].toDouble() / m }
+        return (l.mvps * 22 + l.allProFirst * 12 + (l.allPro - l.allProFirst) * 5 + l.proBowls * 4 + (l.majorAwards - l.mvps) * 10 + numbers.coerceAtMost(1.4) * 55).roundToInt()
+    }
+
+    /** The first closing of a career: start following real veterans whose careers are already worth following. */
+    private fun seedCareers(c: Career) {
+        if (c.history.any { it.season < c.season } || state(c).legacies.any { it.totalsSeason != 0 }) return
+        val have = state(c).legacies.map { it.key }.toSet()
+        for (key in careers.keys) {
+            if (key in have) continue
+            val team = PlayerKeys.team(key)
+            val p = NationalStats.lineup(c, team)?.players?.firstOrNull { PlayerKeys.of(team, it) == key } ?: continue
+            legacy(c, key, p.position, p.year)
+        }
+    }
+
+    /** Players change clubs: give each one we follow his new club's key, and end the careers of those out of the league. */
+    private fun followMoves(c: Career) {
+        val here = HashMap<String, String>()
+        fun note(team: String, players: List<Player>) { for (p in players) here.putIfAbsent("${p.name}|${p.position.name}", team) }
+        for (t in c.teams) note(t.id, FrontOffice.rosterOf(c, t.id))
+        for (l in state(c).legacies.filter { !it.done }) {
+            val id = l.key.substringAfter('|')
+            // Still at his club, or unsigned for now (he may be back): nothing changes.
+            val team = here[id] ?: continue
+            if (team == l.teamId || FrontOffice.rosterOf(c, l.teamId).any { "${it.name}|${it.position.name}" == id }) continue
+            moved(l, team)
+        }
+    }
+
+    private fun moved(l: Legacy, team: String) {
+        l.key = "$team|${l.key.substringAfter('|')}"
+        l.clubTotals = IntArray(Stat.entries.size)
+    }
+
+    /** A career ended (retired): his numbers are final, and the club he gave the most years honors him if he earned it. */
+    fun playerRetired(c: Career, teamId: String, p: Player): String? {
+        val l = state(c).legacies.firstOrNull { !it.done && it.key == PlayerKeys.of(teamId, p) } ?: return null
+        l.done = true
+        l.finalSeason = c.season
+        return ringOfHonor(c, l)
+    }
+
     /** A club honors its greats when their careers end. */
     private fun ringOfHonor(c: Career, l: Legacy): String? {
         val records = clubCareerRecords(c, l).size
-        val worthy = l.heismans > 0 || l.allAmericaFirst >= 2 || (l.allAmericaFirst >= 1 && (l.nationalAwards >= 1 || records >= 1)) ||
-            l.nationalAwards >= 2 || (records >= 2 && l.allAmerica >= 1)
+        val worthy = l.mvps > 0 || l.allProFirst >= 2 || l.proBowls >= 5 || (records >= 1 && l.proBowls >= 2) || hallScore(l) >= HALL_BAR
         if (!worthy || l.ringOfHonor) return null
         l.ringOfHonor = true
         val reason = buildList {
-            if (l.heismans > 0) add(if (l.heismans > 1) "${l.heismans}x ${Award.HEISMAN.label}" else Award.HEISMAN.label)
-            if (l.allAmericaFirst > 0) add("${l.allAmericaFirst}x first-team All-American")
-            if (l.nationalAwards - l.heismans > 0) add(plural(l.nationalAwards - l.heismans, "national award"))
+            if (l.mvps > 0) add(if (l.mvps > 1) "${l.mvps}x ${Award.MVP.label}" else Award.MVP.label)
+            if (l.allProFirst > 0) add("${l.allProFirst}x first-team All-Pro")
+            if (l.proBowls > 0) add(plural(l.proBowls, "Pro Bowl"))
             if (records > 0) add(plural(records, "club career record"))
         }.joinToString(", ")
-        state(c).ring += RingEntry(l.teamId, l.name, l.pos.label, l.years, reason, c.season)
-        return "${c.info(l.teamId).club} adds ${l.name} to its Ring of Honor."
+        state(c).ring += RingEntry(l.homeClub, l.name, l.pos.label, l.years, reason, c.season)
+        return "${c.info(l.homeClub).club} adds ${l.name} to its Ring of Honor."
     }
 
     /** You join a club's Ring of Honor as a coach after a great run there. */
@@ -817,14 +865,14 @@ object Honors {
         val stints = c.history.groupBy { it.teamId }
         for ((teamId, seasons) in stints) {
             if (teamId in st.coachRings) continue
-            val titles = seasons.count { it.finish == "National champion" }
+            val titles = seasons.count { it.finish == "Super Bowl champion" }
             val hc = seasons.filter { it.role == Role.HC }
             val wins = hc.sumOf { it.wins }; val losses = hc.sumOf { it.losses }
-            val worthy = (titles >= 1 && hc.isNotEmpty()) || (hc.size >= 8 && wins >= (wins + losses) * 0.65)
+            val worthy = (titles >= 1 && hc.isNotEmpty()) || (hc.size >= 8 && wins >= (wins + losses) * 0.6)
             if (!worthy) continue
             st.coachRings += teamId
             val years = "${seasons.minOf { it.season }}-${seasons.maxOf { it.season } % 100}"
-            val reason = (if (titles > 0) "$titles national title${if (titles > 1) "s" else ""}, " else "") + "$wins-$losses as head coach"
+            val reason = (if (titles > 0) "$titles Super Bowl${if (titles > 1) "s" else ""}, " else "") + "$wins-$losses as head coach"
             st.ring += RingEntry(teamId, "You (head coach)", "HC", years, reason, c.season)
             c.news.add(0, "${c.info(teamId).club} puts you in its Ring of Honor.")
         }
@@ -832,39 +880,41 @@ object Honors {
     }
 
     /**
-     * The College Football Hall of Fame's real rule: first-team All-Americans only, chosen some seasons after their
-     * career ends ([HonorsState.hallWait]). Up to 6 players a year.
+     * The Pro Football Hall of Fame's real rule: a player waits five full seasons after his last game
+     * ([HonorsState.hallWait]). Up to 6 players a year.
      */
     private fun hallOfFameClass(c: Career, classOf: Int): List<String> {
         val st = state(c)
-        val eligible = st.legacies.filter { it.done && !it.hallOfFame && it.allAmericaFirst >= 1 && classOf - it.finalSeason > st.hallWait }
-        val picked = eligible.map { it to (it.heismans * 60 + it.allAmericaFirst * 30 + (it.nationalAwards - it.heismans) * 18 + it.allAmerica * 6 + clubCareerRecords(c, it).size * 8) }
-            .filter { it.second >= 45 }.sortedByDescending { it.second }.take(6).map { it.first }
+        val eligible = st.legacies.filter { it.done && !it.hallOfFame && classOf - it.finalSeason > st.hallWait }
+        val picked = eligible.map { it to hallScore(it) }
+            .filter { it.second >= HALL_BAR }.sortedByDescending { it.second }.take(6).map { it.first }
         val news = mutableListOf<String>()
         for (l in picked) {
             l.hallOfFame = true
             val resume = buildList {
-                if (l.heismans > 0) add("${Award.HEISMAN.label} ${l.honors.filter { Award.HEISMAN.short in it }.joinToString(", ") { it.take(4) }}")
-                add("${l.allAmericaFirst}x first-team All-American")
-                if (l.nationalAwards - l.heismans > 0) add(plural(l.nationalAwards - l.heismans, "national award"))
+                if (l.mvps > 0) add("${Award.MVP.label} ${l.honors.filter { Award.MVP.short in it }.joinToString(", ") { it.take(4) }}")
+                if (l.allProFirst > 0) add("${l.allProFirst}x first-team All-Pro")
+                if (l.proBowls > 0) add(plural(l.proBowls, "Pro Bowl"))
+                if (l.majorAwards - l.mvps > 0) add(plural(l.majorAwards - l.mvps, "major award"))
             }.joinToString(", ")
-            st.hall += HallEntry(classOf, l.name, l.teamId, l.pos.label, l.years, resume)
+            st.hall += HallEntry(classOf, l.name, l.homeClub, l.pos.label, l.years, resume)
             // Only players the user actually coached (a club's stars from before he arrived are not "yours").
-            if (c.history.any { it.teamId == l.teamId && it.season in l.firstSeason..l.lastSeason }) news += "Hall of Fame: ${l.name} (${c.info(l.teamId).club}), who played for you, is in the class of $classOf."
+            if (c.history.any { it.teamId == l.teamId && it.season in l.firstSeason..l.lastSeason }) news += "Hall of Fame: ${l.name} (${c.info(l.homeClub).club}), who played for you, is in the class of $classOf."
         }
-        if (picked.isNotEmpty() && news.isEmpty()) news += endSentence("College Football Hall of Fame class of $classOf: ${picked.joinToString(", ") { it.name }}")
+        if (picked.isNotEmpty() && news.isEmpty()) news += endSentence("Pro Football Hall of Fame class of $classOf: ${picked.joinToString(", ") { it.name }}")
         return news
     }
 
-    /** The real coaching rule (10 seasons as head coach, 100 games, .600 winning percentage), for the Hall of Fame screen. */
+    /** What coaches in the Hall of Fame usually have (100 wins as head coach and a title, or 150 wins), for the Hall of Fame screen. */
     class CoachResume(val seasons: Int, val games: Int, val pct: Double, val titles: Int) {
-        val meets get() = seasons >= 10 && games >= 100 && pct >= 0.6
+        val wins get() = (games * pct).roundToInt()
+        val meets get() = (wins >= 100 && titles >= 1) || wins >= 150
     }
 
     fun coachResume(c: Career): CoachResume {
         val hc = c.history.filter { it.role == Role.HC }
         val w = hc.sumOf { it.wins }; val l = hc.sumOf { it.losses }
-        return CoachResume(hc.size, w + l, if (w + l == 0) 0.0 else w.toDouble() / (w + l), hc.count { it.finish == "National champion" })
+        return CoachResume(hc.size, w + l, if (w + l == 0) 0.0 else w.toDouble() / (w + l), hc.count { it.finish == "Super Bowl champion" })
     }
 
     // ---------- record books for the screens ----------
@@ -874,10 +924,10 @@ object Honors {
         val out = mutableListOf<BookLine>()
         for (s in Stat.RECORDS) {
             val mine = current(c, book, scope, s, null)
-            val real = if (book == RecordMark.FBS) realNational(scope, s) else realHeldBy(c, book, scope, s)
+            val real = if (book == RecordMark.NFL) realRecord(scope, s) else realHeldBy(c, book, scope, s)
             when {
                 mine != null && (real == null || mine.value > real.value) -> out += BookLine(s.label, mine.value, mine.holder, c.info(mine.holderTeam).club, mine.years, mine.detail, false, true)
-                real != null -> out += BookLine(s.label, real.value, real.holder, real.club, real.years, if (book != RecordMark.FBS) "National record" else "", true, false)
+                real != null -> out += BookLine(s.label, real.value, real.holder, real.club, real.years, if (book != RecordMark.NFL) "NFL record" else "", true, false)
             }
         }
         for (t in TeamStat.entries.filter { it.scope == scope }) {
@@ -887,10 +937,10 @@ object Honors {
         return out
     }
 
-    /** A club's Ring of Honor: its real Heisman winners, then everyone honored in this career. */
+    /** A club's Ring of Honor: its real MVP winners, then everyone honored in this career. */
     fun ringFor(c: Career, teamId: String): List<RingEntry> =
-        history.heisman.filter { it.teamId == teamId }.groupBy { it.name }.map { (name, wins) ->
-            RingEntry(teamId, name, wins.first().pos, wins.joinToString(", ") { "${it.year}" }, Award.HEISMAN.label + if (wins.size > 1) " (twice)" else "", 0)
+        history.mvp.filter { it.teamId == teamId }.groupBy { it.name }.map { (name, wins) ->
+            RingEntry(teamId, name, wins.first().pos, wins.joinToString(", ") { "${it.year}" }, Award.MVP.label + if (wins.size > 1) " (twice)" else "", 0)
         } + state(c).ring.filter { it.teamId == teamId }
 
     /** Season awards for a past season or this one. */
@@ -962,8 +1012,10 @@ object LegacyPacked : KSerializer<Legacy> by object : PackedSerializer<Legacy>("
         v.key.replace('|', '^'), v.pos.name, v.firstSeason, v.lastSeason, v.year.name,
         v.totals.toList().dropLastWhile { it == 0 }.joinToString(","),
         v.honors.joinToString(";") { clean(it) },
-        listOf(v.heismans, v.allAmericaFirst, v.allAmerica, v.nationalAwards, v.allDivision).joinToString(","),
+        listOf(v.mvps, v.allProFirst, v.allPro, v.majorAwards, v.proBowls).joinToString(","),
         listOf(if (v.done) 1 else 0, v.finalSeason, if (v.ringOfHonor) 1 else 0, if (v.hallOfFame) 1 else 0, v.totalsSeason).joinToString(","),
+        v.clubTotals.toList().dropLastWhile { it == 0 }.joinToString(","),
+        v.clubs.entries.joinToString(",") { "${it.key}=${it.value}" },
     ).joinToString("|")
     override fun unpack(s: String): Legacy {
         val f = s.split('|')
@@ -975,6 +1027,8 @@ object LegacyPacked : KSerializer<Legacy> by object : PackedSerializer<Legacy>("
             f[0].replace('^', '|'), Position.valueOf(f[1]), f[2].toInt(), f[3].toInt(), Stage.valueOf(f[4]), totals,
             f[6].split(';').filter { it.isNotEmpty() }.toMutableList(),
             counts[0], counts[1], counts[2], counts[3], counts[4], flags[0] == 1, flags[1], flags[2] == 1, flags[3] == 1, flags[4],
+            IntArray(Stat.entries.size).also { a -> f[9].split(',').forEachIndexed { i, n -> if (i < a.size) a[i] = n.toIntOrNull() ?: 0 } },
+            f[10].split(',').filter { '=' in it }.associate { it.substringBefore('=') to it.substringAfter('=').toInt() }.toMutableMap(),
         )
     }
 }

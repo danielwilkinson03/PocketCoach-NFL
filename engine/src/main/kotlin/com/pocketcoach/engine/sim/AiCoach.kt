@@ -405,7 +405,7 @@ object AiCoach {
     /** What a sensible head coach kicks: onside when he has to, squib at the end of a half, otherwise deep. */
     fun plannedKickoff(g: GameSim): KickoffChoice = when {
         g.onsideExpected() -> KickoffChoice.ONSIDE
-        (g.quarter == 2 || g.quarter == 4) && g.clock in 1..25 -> KickoffChoice.SQUIB
+        (g.quarter == 2 || g.quarter == 4) && g.clock in 1..10 -> KickoffChoice.SQUIB
         else -> KickoffChoice.DEEP
     }
 

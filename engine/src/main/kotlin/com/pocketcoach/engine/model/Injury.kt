@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Kinds of football injuries, with how long each usually keeps a player out (in weeks, which are games in season).
- * Ranges follow typical return-to-play times in college football. [SEASON] weeks means out for the rest of the
+ * Ranges follow typical return-to-play times in pro football. [SEASON] weeks means out for the rest of the
  * season. [canPlayHurt]: in the last week or two of recovery the player can be listed questionable or doubtful and
  * play at less than full speed (a sprain or strain), unlike a fracture, a tear or a concussion.
  *
@@ -52,8 +52,8 @@ enum class InjuryType(
 }
 
 /**
- * The weekly availability report's labels. Since 2025 every FBS division and the College Football Playoff
- * publish one before each game with these same tags.
+ * The weekly injury report's labels, published before every game. The league dropped "probable" in 2016; here it
+ * marks players who practiced in full with a minor knock.
  */
 enum class InjuryStatus(val label: String, val short: String) {
     AVAILABLE("Available", ""),

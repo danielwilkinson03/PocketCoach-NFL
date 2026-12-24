@@ -33,7 +33,7 @@ class NewsTest {
     @Test
     fun aFullSeasonFillsTheNewsSectionAndEveryWeekHasAShow() {
         val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "alabama", Role.HC, Difficulty.NORMAL, 7)
-        assertTrue(c.desk.stories.any { it.category == NewsCategory.RANKINGS }, "preseason poll story")
+        assertTrue(c.desk.stories.any { it.category == NewsCategory.RANKINGS }, "preseason power rankings story")
         var shows = 0
         var guard = 0
         while (c.phase != SeasonPhase.REVIEW && guard++ < 40) {
@@ -53,12 +53,12 @@ class NewsTest {
         assertTrue(d.stories.size > 60, "stories: ${d.stories.size}")
         assertTrue(d.stories.any { it.category == NewsCategory.YOUR_TEAM }, "your team recaps")
         assertTrue(d.stories.any { it.category == NewsCategory.UPSET || it.category == NewsCategory.RECAP })
-        assertTrue(d.stories.any { it.headline.contains("national championship") }, "title game story")
+        assertTrue(d.stories.any { it.headline.contains("Super Bowl") }, "title game story")
         // The panel's picks were graded all season.
         Analyst.panel.forEach { a -> val r = d.records[a.name]!!; assertTrue(r.wins + r.losses >= c.regularWeeks * 4, "${a.display}: $r") }
         assertTrue(d.stories.size <= News.MAX_STORIES)
         d.stories.take(12).forEach { println("[${it.weekLabel}] ${it.category.label}: ${it.headline}\n    ${it.body}") }
-        com.pocketcoach.engine.season.Honors.heismanWatch(c).forEach { println("Heisman: ${it.name} (${it.teamId}) ${it.line}") }
+        com.pocketcoach.engine.season.Honors.mvpWatch(c).forEach { println("MVP: ${it.name} (${it.teamId}) ${it.line}") }
         // No show in the off-season review.
         assertNull(News.previewShow(c))
         // Picks are deterministic: the show and the grading agree.

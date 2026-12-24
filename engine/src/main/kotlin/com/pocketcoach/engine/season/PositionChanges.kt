@@ -50,7 +50,7 @@ data class MovePreview(
  * Offseason position changes and two-way players.
  *
  * Real staffs move players every winter: a safety bulks up into a linebacker, a corner slides to safety, a big
- * receiver becomes a tight end. A move is only allowed in the offseason (from "keep your players" through spring
+ * receiver becomes a tight end. A move is only allowed in the offseason (from your own free agents through training camp
  * practice), between positions that use similar skills. The player keeps his body (speed, strength, size); the new
  * position's techniques start from his football talent minus a fit gap, and he has a learning curve: training camp
  * teaches most of it, and the rest comes in the first weeks of the season.
@@ -74,7 +74,7 @@ object PositionChanges {
         Position.P to mapOf(Position.K to MoveFit.NATURAL),
     )
 
-    /** Technique points learned in training camp (more when the spring focus covers the new spot). */
+    /** Technique points learned in training camp (more when the camp focus covers the new spot). */
     const val SPRING_LEARN = 6
     const val SPRING_FOCUS_LEARN = 3
     /** Technique points learned per game week of practice (half when rested). */
@@ -145,7 +145,7 @@ object PositionChanges {
     // ---------- when moves are allowed ----------
 
     fun windowOpen(c: Career): Boolean =
-        c.phase == SeasonPhase.OFFSEASON && c.offseasonStep in setOf(OffseasonStep.PORTAL_KEEP, OffseasonStep.PORTAL, OffseasonStep.SIGNING, OffseasonStep.CAMP)
+        c.phase == SeasonPhase.OFFSEASON && c.offseasonStep in setOf(OffseasonStep.RESIGN, OffseasonStep.FREE_AGENCY, OffseasonStep.DRAFT, OffseasonStep.SUMMER, OffseasonStep.CAMP)
 
     /** You can only move players you coach (the head coach can move anyone, even across the ball). */
     fun controls(role: Role, from: Position, to: Position): Boolean = when (role) {
@@ -156,16 +156,16 @@ object PositionChanges {
 
     /** Why [p] can't change positions right now, or null if he can. */
     fun blocker(c: Career, p: Player): String? {
-        val st = Recruiting.state(c)
         return when {
             !windowOpen(c) -> "Position changes happen in the offseason, before training camp ends."
-            !FifthYears.hasYearLeft(p, FifthYears.movingOn(c)) -> "He's out of eligibility and moving on."
-            p.id in st.departing -> "He's in the transfer portal."
-            p.id in Pros.declaredJuniorIds(c) -> "He's leaving for the NFL Draft."
+            leaving(c, p) -> "His contract is up: re-sign him first."
             moveThisOffseason(c, p.id) != null -> "He already changed positions this offseason (undo it first)."
             else -> null
         }
     }
+
+    /** His deal has run out and he has not been re-signed. */
+    private fun leaving(c: Career, p: Player) = p.contractEnd in 1..c.season
 
     fun moveThisOffseason(c: Career, playerId: Int): PositionMove? = c.positionMoves.lastOrNull { it.playerId == playerId && it.season == c.season }
 
@@ -201,8 +201,7 @@ object PositionChanges {
         val fit = moves[p.position]?.get(to) ?: return null
         val m = moved(p, to, fit)
         val learned = learnedOverall(m)
-        val gone = c.roster.filter { !FifthYears.hasYearLeft(it, FifthYears.movingOn(c)) }.map { it.id }.toSet()
-        val rivals = c.roster.filter { it.id != p.id && (it.position == to || it.twoWay == to) && it.id !in gone && it.id !in Recruiting.state(c).departing }
+        val rivals = c.roster.filter { it.id != p.id && (it.position == to || it.twoWay == to) && !leaving(c, it) }
             .map { if (it.position == to) learnedOverall(it) else it.overallAt(to) }
         val spot = rivals.count { it > learned } + 1
         return MovePreview(to, fit, m.overall, learned, m.potential, spot, rivals.size + 1, spot <= startersFor(to), isStarter(c, p))
@@ -211,7 +210,7 @@ object PositionChanges {
     /**
      * Move [playerId] to [to]. Returns a line for the news, or the reason it can't happen.
      * He lands on the new depth chart where his learned rating puts him. A starter moved to a backup spot is unhappy;
-     * a backup who gets a starting job is happy (and much less likely to transfer).
+     * a backup who gets a starting job is happy (and easier to re-sign).
      */
     fun move(c: Career, playerId: Int, to: Position): Result<String> {
         val p = c.roster.firstOrNull { it.id == playerId } ?: return Result.failure(IllegalArgumentException("He's not on the roster."))
@@ -276,7 +275,7 @@ object PositionChanges {
         return when {
             c.role != Role.HC -> "Only the head coach can make a player go both ways."
             !windowOpen(c) -> "Two-way roles are set in the offseason."
-            !FifthYears.hasYearLeft(p, FifthYears.movingOn(c)) || p.id in Recruiting.state(c).departing || p.id in Pros.declaredJuniorIds(c) -> "He won't be on next year's roster."
+            leaving(c, p) -> "He won't be on next year's roster."
             second !in twoWayOptions(p) -> "${p.position.label} to ${second.label} isn't a two-way pairing."
             other != null -> "${other.name} is already your two-way player. One per roster: it's that rare."
             p.learning > 0 -> "He's still learning ${p.position.label}."

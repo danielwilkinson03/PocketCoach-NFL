@@ -81,7 +81,7 @@ object CallSheets {
         l[i] = l[j].also { l[j] = l[i] }
     }
 
-    /** A sensible starter sheet from your staff, built from standard college calls for each situation. */
+    /** A sensible starter sheet from your staff, built from standard calls for each situation. */
     fun staffSheet(): CallSheet {
         val off = mapOf(
             SheetSituation.BASE to listOf("inside_zone", "pa_boot", "stick", "outside_zone", "bubble"),

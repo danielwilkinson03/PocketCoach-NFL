@@ -84,7 +84,7 @@ class PositionChangesTest {
         PositionChanges.move(c, te.id, Position.OL).getOrThrow()
         val teLearned = PositionChanges.learnedOverall(c.roster.first { it.id == te.id })
         while (c.offseasonStep != OffseasonStep.CAMP) SeasonEngine.advanceOffseason(c)
-        // Keep them out of the transfer portal for this test.
+        // Keep them out of free agency for this test.
         Recruiting.state(c).departing.removeAll(setOf(cb.id, te.id))
         SeasonEngine.advanceOffseason(c, Focus.RUNNING)
         assertEquals(OffseasonStep.DRAFT, c.offseasonStep)
