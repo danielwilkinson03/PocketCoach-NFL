@@ -17,7 +17,12 @@ object Schedule {
     const val GAMES = 17
     const val WEEKS = 18
     private val BYE_WEEKS = 5..14
-    private const val THANKSGIVING = 12
+
+    /** The week whose Thursday is Thanksgiving (the fourth Thursday of November): Week 12, or 13 when Labor Day comes early. */
+    fun thanksgivingWeek(season: Int): Int {
+        val day = LocalDate.of(season, 11, 1).with(TemporalAdjusters.dayOfWeekInMonth(4, DayOfWeek.THURSDAY))
+        return (java.time.temporal.ChronoUnit.DAYS.between(openingSunday(season), day.plusDays(3)) / 7).toInt() + 1
+    }
 
     /** The Sunday of Week 1: the weekend after Labor Day. */
     fun openingSunday(season: Int): LocalDate =
@@ -31,7 +36,7 @@ object Schedule {
                 venue = g.venue, city = g.city.ifEmpty { if (g.neutral) "" else c.info(g.home).city }, date = g.date, time = g.time, rivalry = Rivalries.nameFor(g.home, g.away))
         }
         val games = matchups(c)
-        return dress(c, assignWeeks(games, rng), rng)
+        return dress(c, assignWeeks(games, thanksgivingWeek(c.season), rng), rng)
     }
 
     private class Match(val home: String, val away: String, val division: Boolean)
@@ -104,12 +109,12 @@ object Schedule {
      * division games. It works like coloring the edges of a graph: when two clubs share no open week, a chain of games
      * between two weeks trades places to make one.
      */
-    private fun assignWeeks(games: List<Match>, rng: Random): Map<Match, Int> {
-        for (attempt in 0 until 60) tryAssign(games, Random(rng.nextLong()))?.let { return it }
+    private fun assignWeeks(games: List<Match>, turkey: Int, rng: Random): Map<Match, Int> {
+        for (attempt in 0 until 60) tryAssign(games, turkey, Random(rng.nextLong()))?.let { return it }
         error("No schedule found")
     }
 
-    private fun tryAssign(games: List<Match>, rng: Random): Map<Match, Int>? {
+    private fun tryAssign(games: List<Match>, turkey: Int, rng: Random): Map<Match, Int>? {
         val teams = games.flatMap { listOf(it.home, it.away) }.distinct()
         val index = teams.withIndex().associate { it.value to it.index }
         // at[team][week] = the game he plays that week.
@@ -196,7 +201,7 @@ object Schedule {
                 score -= when { gap <= 1 -> 12; gap == 2 -> 6; gap == 3 -> 2; else -> 0 }
             }
             // Detroit and Dallas host on Thanksgiving.
-            for ((m, w) in week) if (order.getValue(w) == THANKSGIVING && m.home in THANKSGIVING_HOSTS) score += 15
+            for ((m, w) in week) if (order.getValue(w) == turkey && m.home in THANKSGIVING_HOSTS) score += 15
             if (score > bestScore) { bestScore = score; best = order }
         }
         return week.mapValues { best.getValue(it.value) }
@@ -209,6 +214,7 @@ object Schedule {
     /** Dates and TV windows: the best game each week goes to Sunday night, the next to Monday and Thursday. */
     private fun dress(c: Career, weeks: Map<Match, Int>, rng: Random): List<ScheduledGame> {
         val sunday1 = openingSunday(c.season)
+        val turkey = thanksgivingWeek(c.season)
         val out = mutableListOf<ScheduledGame>()
         val nights = mutableMapOf<String, Int>()
         for ((week, list) in weeks.entries.groupBy({ it.value }, { it.key }).toSortedMap()) {
@@ -230,11 +236,11 @@ object Schedule {
                 // The champion raises its banner on opening night.
                 left.firstOrNull { it.home == c.lastChampion }?.let { add(it, sunday.minusDays(3), "20:20", true) }
             }
-            if (week == THANKSGIVING) THANKSGIVING_HOSTS.forEach { host -> left.firstOrNull { it.home == host }?.let { add(it, sunday.minusDays(3), if (host == "det") "13:00" else "16:30", true) } }
+            if (week == turkey) THANKSGIVING_HOSTS.forEach { host -> left.firstOrNull { it.home == host }?.let { add(it, sunday.minusDays(3), if (host == "det") "13:00" else "16:30", true) } }
             left.firstOrNull()?.let { add(it, sunday, "20:20", true) }
             if (week < WEEKS) {
                 left.firstOrNull()?.let { add(it, sunday.plusDays(1), "20:15", true) }
-                if (out.none { it.week == week && it.date == sunday.minusDays(3).toString() } || week == THANKSGIVING) left.firstOrNull()?.let { add(it, sunday.minusDays(3), if (week == THANKSGIVING) "20:20" else "20:15", true) }
+                if (out.none { it.week == week && it.date == sunday.minusDays(3).toString() } || week == turkey) left.firstOrNull()?.let { add(it, sunday.minusDays(3), if (week == turkey) "20:20" else "20:15", true) }
             }
             // The late window: the West's home games first, then the biggest left.
             left.filter { c.info(it.home).division.endsWith("West") }.take(3).forEach { add(it, sunday, "16:25") }

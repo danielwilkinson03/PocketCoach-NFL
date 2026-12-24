@@ -14,9 +14,9 @@ import kotlinx.serialization.encoding.Encoder
 /**
  * Saves a list of players as one short line each (then gzipped) instead of a full JSON object each, so the save can carry every
  * computer team's roster (about 11,000 players) without growing past a megabyte or so. Game-day state (energy,
- * injuries, morale, start streaks) is not kept: computer players start every season fresh.
+ * morale, start streaks) is not kept: computer players start every season fresh.
  *
- * Line format: id|first|last|position|age|experience|college|potential|devTrait initial and "+" once revealed|height|weight|jersey|draft pick|spot|salary|contract end|guaranteed|29 ratings, one character each.
+ * Line format: id|first|last|position|age|experience|college|potential|devTrait initial and "+" once revealed|height|weight|jersey|draft pick|spot|salary|contract end|guaranteed|29 ratings, one character each|former club, then "|weeks hurt|games suspended" only when he has either.
  */
 object CompactPlayers : KSerializer<List<Player>> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CompactPlayers", PrimitiveKind.STRING)
@@ -90,11 +90,11 @@ object CompactPlayers : KSerializer<List<Player>> {
             p.id, clean(p.firstName), clean(p.lastName), p.position.name, p.age, p.exp, clean(p.college), p.potential,
             p.devTrait.name.first() + (if (p.devTraitRevealed) "+" else ""), p.height, p.weight, p.jersey, p.draftPick, p.spot,
             p.salaryK, p.contractEnd, p.guaranteedK, ratings, p.formerClub,
-        ).joinToString("|")
+        ).joinToString("|") + (if (p.injuryWeeks > 0 || p.suspendedGames > 0) "|${p.injuryWeeks}|${p.suspendedGames}" else "")
     }
 
     fun decode(line: String): Player? = runCatching {
-        val f = line.split('|', limit = 19)
+        val f = line.split('|', limit = 21)
         val v = f[17].map(::num)
         val r = Ratings(
             speed = v[0], acceleration = v[1], strength = v[2], agility = v[3], stamina = v[4], injury = v[5], awareness = v[6],
@@ -109,6 +109,7 @@ object CompactPlayers : KSerializer<List<Player>> {
             devTrait = DevTrait.entries.firstOrNull { it.name.first() == f[8].firstOrNull() } ?: DevTrait.NORMAL, devTraitRevealed = f[8].endsWith("+"),
             height = f[9].toInt(), weight = f[10].toInt(), jersey = f[11].toInt(), draftPick = f[12].toInt(), spot = f[13],
             salaryK = f[14].toInt(), contractEnd = f[15].toInt(), guaranteedK = f[16].toInt(), formerClub = f.getOrElse(18) { "" },
+            injuryWeeks = f.getOrNull(19)?.toIntOrNull() ?: 0, suspendedGames = f.getOrNull(20)?.toIntOrNull() ?: 0,
         )
     }.getOrNull()
 

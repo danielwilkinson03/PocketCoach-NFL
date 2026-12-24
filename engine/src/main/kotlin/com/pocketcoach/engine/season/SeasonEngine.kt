@@ -402,6 +402,7 @@ object SeasonEngine {
         WeekPlanner.settleChemistry(c)
         Captains.weekly(c)
         // Scouting trips you didn't use go to the staff, and a new week's worth comes in.
+        FrontOffice.healFreeAgents(c)
         Draft.staffScout(c)
         Draft.weekly(c)
         Fans.weekEnd(c)
@@ -688,6 +689,7 @@ object SeasonEngine {
 
     /** Move to the next offseason step, letting staff make any decision you skipped. */
     fun advanceOffseason(c: Career, campFocus: Focus? = null) {
+        c.office.hungUp.clear()
         when (c.offseasonStep) {
             OffseasonStep.NONE -> {}
             OffseasonStep.RESIGN -> {

@@ -176,9 +176,9 @@ private fun RosterCapView(c: Career, act: HubActions, version: Int, back: Screen
                         Text("${p.spotLabel} ${p.name}", style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${p.overall} overall · ${p.classLabel}", style = FoType.small)
                     }
-                    SmallButton("Drop") { act.update { FrontOffice.dropFromSquad(it, p.id); msg = "${p.name} was released from the practice squad." } }
+                    SmallButton("Drop", enabled = FrontOffice.ownsPosition(c.role, p.position)) { act.update { msg = FrontOffice.dropFromSquad(it, p.id) ?: "${p.name} was released from the practice squad." } }
                     HGap(6.dp)
-                    SmallButton("Call up") { act.update { msg = FrontOffice.promote(it, p.id) ?: "${p.name} is on the 53." } }
+                    SmallButton("Call up", enabled = FrontOffice.ownsPosition(c.role, p.position)) { act.update { msg = FrontOffice.promote(it, p.id) ?: "${p.name} is on the 53." } }
                 }
                 Hairline(Fo.LineSoft)
             }
@@ -307,9 +307,9 @@ internal fun MarketView(c: Career, act: HubActions, version: Int, modifier: Modi
             } else Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("${p.spotLabel} ${p.name}", style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${p.overall} overall · age ${p.age} · ${FrontOffice.money(FrontOffice.streetPriceK(c, p))}", style = FoType.small)
+                    Text("${p.overall} overall · age ${p.age} · ${FrontOffice.money(FrontOffice.streetPriceK(c, p))}" + (p.outReason?.let { " · ${it.lowercase()}" } ?: ""), style = FoType.small)
                 }
-                if (c.phase != SeasonPhase.OFFSEASON && p.overall < 72) { SmallButton("Practice sq.") { act.update { msg = FrontOffice.toSquad(it, p.id) ?: "${p.name} joins the practice squad." } }; HGap(6.dp) }
+                if (c.phase != SeasonPhase.OFFSEASON && p.overall < 72) { SmallButton("Practice sq.", enabled = mine) { act.update { msg = FrontOffice.toSquad(it, p.id) ?: "${p.name} joins the practice squad." } }; HGap(6.dp) }
                 if (c.offseasonStep != com.pocketcoach.engine.season.OffseasonStep.RESIGN) SmallButton("Sign", enabled = mine) { act.update { msg = FrontOffice.signStreet(it, p.id) ?: "${p.name} signs for one year." } }
             }
             if (!wave) Hairline(Fo.LineSoft)

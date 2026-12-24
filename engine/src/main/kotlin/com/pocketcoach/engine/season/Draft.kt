@@ -38,6 +38,8 @@ class DraftState(
     var combine: Boolean = false,
     /** One line about each of your picks from past drafts, newest first. */
     val past: MutableList<String> = mutableListOf(),
+    /** The order of a round, set once the season is over (empty until then). */
+    var order: List<String> = emptyList(),
 )
 
 /** What your scouts say about a prospect: a range for how good he is now and could become. */
@@ -221,12 +223,15 @@ object Draft {
 
     /** Every club in draft order, first pick first: clubs that missed the playoffs by record (easier schedule first), then by how far the rest went. */
     fun order(c: Career): List<String> {
+        // Working it out means comparing every club's schedule, so it's done once when the games are over.
+        val set = c.phase == SeasonPhase.OFFSEASON && c.draft.season == c.season + 1
+        if (set && c.draft.order.isNotEmpty()) return c.draft.order
         val over = c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON
         val sos = c.teams.associate { it.id to TieBreakers.scheduleStrength(c, it.id) }
         return c.teams.sortedWith(
             compareBy<TeamSeason> { if (over || c.phase == SeasonPhase.POSTSEASON) Postseason.roundReached(c, it.id) else 0 }
                 .thenBy { if (it.games == 0) it.strength / 200.0 else it.pct }.thenBy { sos[it.id] ?: 0.5 }.thenBy { it.id },
-        ).map { it.id }
+        ).map { it.id }.also { if (set) c.draft.order = it }
     }
 
     /** Where a pick falls (1..224), or about where it looks like falling. Picks in later drafts count as the middle of the round. */

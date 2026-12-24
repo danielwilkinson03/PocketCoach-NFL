@@ -30,6 +30,8 @@ class ClubFile(
     var hotSeat: Int = 0,
     /** League finish (1 = best, 32 = worst) of the last few seasons, oldest first. */
     val finishes: MutableList<Int> = mutableListOf(),
+    /** [players] already includes this season's in-season growth (a club you just left). */
+    var grownIn: Boolean = false,
 )
 
 /** Every club's roster and head coach, and the players without a club. */
@@ -319,17 +321,19 @@ object League {
             val rng = Random(RosterGen.mix(c.worldSeed xor id.hashCode().toLong(), c.season * 2_003L + 17))
             val dev = (file.coach - typical) / 11.0 - 0.35 + smarts(c, id) * 0.9
             // This season's growth counts first, then the offseason's.
-            val now = roster(c, id, Development.weeksFor(c, id)).zip(file.players) { a, b -> b.copy(ratings = a.ratings) }
-            val grown = (if (now.size == file.players.size) now else file.players).map { grow(it, dev, rng) }
+            val now = (if (file.grownIn) file.players else roster(c, id, Development.weeksFor(c, id))).zip(file.players) { a, b -> b.copy(ratings = a.ratings) }
+            val grown = (if (now.size == file.players.size) now else file.players).map { if (it.id in c.office.aged) it else grow(it, dev, rng) }
+            file.grownIn = false
             val kept = bestRoster(grown)
             val ids = kept.map { it.id }.toSet()
             file.players = kept
             pool += grown.filter { it.id !in ids }
         }
         val rng = Random(c.worldSeed * 61 + c.season * 3L)
-        lg.freeAgents = (lg.freeAgents.map { grow(it, -0.3, rng) } + pool.map { FrontOffice.unsigned(it) })
+        lg.freeAgents = (lg.freeAgents.map { (if (it.id in c.office.aged) it else grow(it, -0.3, rng)).copy(injuryWeeks = 0) } + pool.map { FrontOffice.unsigned(it) })
             .filter { it.exp < 2 || it.overall >= 58 }.sortedByDescending { keepValue(it) }.take(MAX_FREE_AGENTS)
         for ((id, file) in lg.clubs) if (id != c.userTeamId) FrontOffice.fillHoles(c, id, file)
+        c.office.aged.clear()
         lg.season = c.season + 1
     }
 
@@ -351,6 +355,7 @@ object League {
         val lg = ensure(c)
         val file = lg.clubs.getOrPut(teamId) { newClub(c, teamId) }
         file.players = roster.map { it.copy(id = lg.nextId++, energy = 100, injuryWeeks = 0, startStreak = 0, morale = Morale.NEUTRAL, reserve = false) }
+        file.grownIn = true
         // A coordinator leaving does not take the head coach's job with him.
         if (newHeadCoach) hireCoach(c, teamId)
     }
