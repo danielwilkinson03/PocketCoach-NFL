@@ -20,8 +20,10 @@ class CareerFuzzTest {
         assertEquals(c.roster.size, c.roster.map { it.id }.toSet().size, "roster ids: $at")
         val ids = c.roster.map { it.id }.toSet()
         assertTrue(c.depth.values.flatten().all { it in ids }, "depth chart lists only your players: $at")
-        // Seven rounds, plus up to one round's worth of compensatory picks.
-        assertTrue(c.office.picks.count { it.season == FrontOffice.nextDraft(c) } + (if (c.draft.season == FrontOffice.nextDraft(c)) c.draft.selections.size else 0) in 7 * c.teams.size..8 * c.teams.size, "seven rounds of picks: $at")
+        // Seven rounds, plus up to one round's worth of compensatory picks, plus three extra for each of two new clubs.
+        val picks = c.office.picks.count { it.season == FrontOffice.nextDraft(c) } + (if (c.draft.season == FrontOffice.nextDraft(c)) c.draft.selections.size else 0)
+        assertTrue(picks in 7 * c.teams.size..8 * c.teams.size + 3 * c.growth.clubs.size, "seven rounds of picks, not $picks: $at")
+        assertEquals(c.office.picks.size, c.office.picks.map { it.key }.toSet().size, "every pick has its own key: $at")
         for (t in c.teams) if (t.id != c.userTeamId) {
             if (c.phase != SeasonPhase.OFFSEASON) assertEquals(53, FrontOffice.rosterOf(c, t.id).size, "${t.id} has 53 players: $at")
             assertTrue(FrontOffice.rosterOf(c, t.id).size <= FrontOffice.CAMP_LIMIT, "${t.id} camp roster: $at")

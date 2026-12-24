@@ -245,4 +245,10 @@ class ExpansionTest {
             assertEquals(6, m.stadium.climate.size)
         }
     }
+
+    /** The clubs' extra picks once shared number 9 with a compensatory pick, which mixed up their labels. */
+    @Test
+    fun extraPicksDontShareANumberWithCompensatoryPicks() {
+        assertTrue(Expansion.EXTRA_PICK > DataPackLoader.load().teams.size + 2)
+    }
 }

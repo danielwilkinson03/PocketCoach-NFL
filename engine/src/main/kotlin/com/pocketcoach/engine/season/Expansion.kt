@@ -75,8 +75,8 @@ object Expansion {
     const val ROUNDS = 25
     /** Money your owner puts in the facilities fund when you agree to move (thousands). */
     const val MOVE_FUND_K = 15_000
-    /** Marks a new club's extra draft picks, apart from the numbers compensatory picks use. */
-    const val EXTRA_PICK = 9
+    /** Marks a new club's extra draft picks, above the numbers compensatory picks use (one per club at most). */
+    const val EXTRA_PICK = 99
 
     fun market(id: String): Market? = DataPackLoader.markets().firstOrNull { it.id == id }
 
