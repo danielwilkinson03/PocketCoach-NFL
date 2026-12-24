@@ -1,0 +1,70 @@
+name: Refresh real-world data snapshot
+
+# Push any commit to a branch named data-refresh/<anything> to fetch a fresh snapshot.
+# The results are committed back to that same branch for review.
+# A branch name containing "historic" (data-refresh/historic-...) fetches the Historic Moments games instead.
+on:
+  push:
+    branches: ["data-refresh/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    if: "!contains(github.event.head_commit.message, '[snapshot]')"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Put "[nfl-only]" in the commit message to refresh only the 32 NFL teams (fast).
+      - name: Fetch NFL teams
+        if: "!contains(github.ref_name, 'historic') && !contains(github.event.head_commit.message, '[venues-only]') && !contains(github.event.head_commit.message, '[history-only]') && !contains(github.event.head_commit.message, '[future-only]') && !contains(github.event.head_commit.message, '[stadiums-only]')"
+        run: |
+          mkdir -p tools/datapack/raw/nfl
+          python tools/datapack/fetch_nfl.py 2>&1 | tee tools/datapack/raw/nfl/log.txt || true
+      # Put "[venues-only]" in the commit message to refresh only stadiums and climate (reuses the snapshot on the branch).
+      - name: Fetch snapshot
+        # Put [history-only] or [venues-only] in the commit message to skip the slow ESPN fetch.
+        if: "!contains(github.event.head_commit.message, '[venues-only]') && !contains(github.event.head_commit.message, '[history-only]') && !contains(github.event.head_commit.message, '[nfl-only]') && !contains(github.event.head_commit.message, '[future-only]') && !contains(github.event.head_commit.message, '[stadiums-only]')"
+        run: |
+          mkdir -p tools/datapack/raw
+          if [[ "${GITHUB_REF_NAME}" == *historic* ]]; then
+            python tools/datapack/fetch_historic.py 2>&1 | tee tools/datapack/raw/historic_log.txt || true
+          else
+            python tools/datapack/fetch_espn.py 2>&1 | tee tools/datapack/raw/log.txt || true
+          fi
+      - name: Fetch stadiums and climate
+        if: "!contains(github.ref_name, 'historic') && !contains(github.event.head_commit.message, '[history-only]') && !contains(github.event.head_commit.message, '[nfl-only]') && !contains(github.event.head_commit.message, '[future-only]') && !contains(github.event.head_commit.message, '[stadiums-only]')"
+        timeout-minutes: 50
+        run: |
+          python tools/datapack/fetch_venues.py 2>&1 | tee tools/datapack/raw/venues_log.txt || true
+      - name: Fetch program history and rivalry records (Wikipedia)
+        if: "!contains(github.event.head_commit.message, '[venues-only]') && !contains(github.ref_name, 'historic') && !contains(github.event.head_commit.message, '[nfl-only]') && !contains(github.event.head_commit.message, '[future-only]') && !contains(github.event.head_commit.message, '[stadiums-only]')"
+        run: |
+          mkdir -p tools/datapack/raw/history
+          python tools/datapack/fetch_history.py 2>&1 | tee tools/datapack/raw/history/log.txt || true
+          python tools/datapack/fetch_rivalry_games.py 2>&1 | tee tools/datapack/raw/history/rivalry_games_log.txt || true
+      # Real future non-conference schedules (Wikipedia). Put "[future-only]" in the commit message to fetch just these.
+      - name: Fetch future non-conference schedules (Wikipedia)
+        if: "!contains(github.ref_name, 'historic') && !contains(github.event.head_commit.message, '[venues-only]') && !contains(github.event.head_commit.message, '[nfl-only]') && !contains(github.event.head_commit.message, '[history-only]') && !contains(github.event.head_commit.message, '[stadiums-only]')"
+        run: |
+          mkdir -p tools/datapack/raw/future
+          python tools/datapack/fetch_future.py 2>&1 | tee tools/datapack/raw/future/log.txt || true
+      # Real seating capacities and exact stadium locations (Wikipedia + Open-Meteo), from the data pack's venues.json.
+      # Put "[stadiums-only]" in the commit message to fetch just these.
+      - name: Fetch stadium capacities and locations (Wikipedia)
+        if: "!contains(github.ref_name, 'historic') && !contains(github.event.head_commit.message, '[nfl-only]') && !contains(github.event.head_commit.message, '[history-only]') && !contains(github.event.head_commit.message, '[future-only]')"
+        run: |
+          mkdir -p tools/datapack/raw/stadiums
+          python tools/datapack/fetch_stadiums.py 2>&1 | tee tools/datapack/raw/stadiums/log.txt || true
+      - name: Commit snapshot back to this branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f tools/datapack/raw
+          git commit -m "[snapshot] ESPN data snapshot" || echo "nothing new"
+          git push

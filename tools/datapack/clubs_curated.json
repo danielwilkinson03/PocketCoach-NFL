@@ -1,0 +1,618 @@
+{
+ "_note": "Hand-kept club facts no free feed provides: display name, brand (long-term national following, 1-99) and facilities grade (1-99, a rough guess from public player surveys), Super Bowl wins by season, color fixes, and named rivalries.",
+ "clubs": {
+  "ARI": {
+   "id": "ari",
+   "club": "Arizona",
+   "city": "Glendale",
+   "state": "AZ",
+   "brand": 38,
+   "facilities": 35,
+   "titles": [],
+   "division": "NFC West",
+   "secondary": "#FFB612"
+  },
+  "ATL": {
+   "id": "atl",
+   "club": "Atlanta",
+   "city": "Atlanta",
+   "state": "GA",
+   "brand": 50,
+   "facilities": 82,
+   "titles": [],
+   "division": "NFC South",
+   "secondary": "#A5ACAF"
+  },
+  "BAL": {
+   "id": "bal",
+   "club": "Baltimore",
+   "city": "Baltimore",
+   "state": "MD",
+   "brand": 68,
+   "facilities": 80,
+   "titles": [
+    2000,
+    2012
+   ],
+   "division": "AFC North",
+   "secondary": "#9E7C0C"
+  },
+  "BUF": {
+   "id": "buf",
+   "club": "Buffalo",
+   "city": "Orchard Park",
+   "state": "NY",
+   "brand": 66,
+   "facilities": 84,
+   "titles": [],
+   "division": "AFC East"
+  },
+  "CAR": {
+   "id": "car",
+   "club": "Carolina",
+   "city": "Charlotte",
+   "state": "NC",
+   "brand": 42,
+   "facilities": 60,
+   "titles": [],
+   "division": "NFC South"
+  },
+  "CHI": {
+   "id": "chi",
+   "club": "Chicago",
+   "city": "Chicago",
+   "state": "IL",
+   "brand": 82,
+   "facilities": 62,
+   "titles": [
+    1985
+   ],
+   "division": "NFC North"
+  },
+  "CIN": {
+   "id": "cin",
+   "club": "Cincinnati",
+   "city": "Cincinnati",
+   "state": "OH",
+   "brand": 52,
+   "facilities": 50,
+   "titles": [],
+   "division": "AFC North",
+   "secondary": "#000000"
+  },
+  "CLE": {
+   "id": "cle",
+   "club": "Cleveland",
+   "city": "Cleveland",
+   "state": "OH",
+   "brand": 58,
+   "facilities": 55,
+   "titles": [],
+   "division": "AFC North",
+   "primary": "#311D00",
+   "secondary": "#FF3C00"
+  },
+  "DAL": {
+   "id": "dal",
+   "club": "Dallas",
+   "city": "Arlington",
+   "state": "TX",
+   "brand": 99,
+   "facilities": 95,
+   "titles": [
+    1971,
+    1977,
+    1992,
+    1993,
+    1995
+   ],
+   "division": "NFC East",
+   "primary": "#041E42",
+   "secondary": "#869397"
+  },
+  "DEN": {
+   "id": "den",
+   "club": "Denver",
+   "city": "Denver",
+   "state": "CO",
+   "brand": 74,
+   "facilities": 72,
+   "titles": [
+    1997,
+    1998,
+    2015
+   ],
+   "division": "AFC West"
+  },
+  "DET": {
+   "id": "det",
+   "club": "Detroit",
+   "city": "Detroit",
+   "state": "MI",
+   "brand": 64,
+   "facilities": 68,
+   "titles": [],
+   "division": "NFC North"
+  },
+  "GB": {
+   "id": "gb",
+   "club": "Green Bay",
+   "city": "Green Bay",
+   "state": "WI",
+   "brand": 90,
+   "facilities": 85,
+   "titles": [
+    1966,
+    1967,
+    1996,
+    2010
+   ],
+   "division": "NFC North"
+  },
+  "HOU": {
+   "id": "hou",
+   "club": "Houston",
+   "city": "Houston",
+   "state": "TX",
+   "brand": 56,
+   "facilities": 70,
+   "titles": [],
+   "division": "AFC South",
+   "secondary": "#C41230"
+  },
+  "IND": {
+   "id": "ind",
+   "club": "Indianapolis",
+   "city": "Indianapolis",
+   "state": "IN",
+   "brand": 55,
+   "facilities": 72,
+   "titles": [
+    1970,
+    2006
+   ],
+   "division": "AFC South",
+   "secondary": "#A5ACAF"
+  },
+  "JAX": {
+   "id": "jax",
+   "club": "Jacksonville",
+   "city": "Jacksonville",
+   "state": "FL",
+   "brand": 34,
+   "facilities": 74,
+   "titles": [],
+   "division": "AFC South",
+   "secondary": "#D7A22A"
+  },
+  "KC": {
+   "id": "kc",
+   "club": "Kansas City",
+   "city": "Kansas City",
+   "state": "MO",
+   "brand": 88,
+   "facilities": 55,
+   "titles": [
+    1969,
+    2019,
+    2022,
+    2023
+   ],
+   "division": "AFC West",
+   "secondary": "#FFB81C"
+  },
+  "LA": {
+   "id": "lar",
+   "club": "LA Rams",
+   "city": "Inglewood",
+   "state": "CA",
+   "brand": 72,
+   "facilities": 76,
+   "titles": [
+    1999,
+    2021
+   ],
+   "division": "NFC West"
+  },
+  "LAC": {
+   "id": "lac",
+   "club": "LA Chargers",
+   "city": "Inglewood",
+   "state": "CA",
+   "brand": 48,
+   "facilities": 86,
+   "titles": [],
+   "division": "AFC West"
+  },
+  "LV": {
+   "id": "lv",
+   "club": "Las Vegas",
+   "city": "Las Vegas",
+   "state": "NV",
+   "brand": 78,
+   "facilities": 90,
+   "titles": [
+    1976,
+    1980,
+    1983
+   ],
+   "division": "AFC West"
+  },
+  "MIA": {
+   "id": "mia",
+   "club": "Miami",
+   "city": "Miami Gardens",
+   "state": "FL",
+   "brand": 66,
+   "facilities": 88,
+   "titles": [
+    1972,
+    1973
+   ],
+   "division": "AFC East"
+  },
+  "MIN": {
+   "id": "min",
+   "club": "Minnesota",
+   "city": "Minneapolis",
+   "state": "MN",
+   "brand": 68,
+   "facilities": 96,
+   "titles": [],
+   "division": "NFC North"
+  },
+  "NE": {
+   "id": "ne",
+   "club": "New England",
+   "city": "Foxborough",
+   "state": "MA",
+   "brand": 88,
+   "facilities": 58,
+   "titles": [
+    2001,
+    2003,
+    2004,
+    2014,
+    2016,
+    2018
+   ],
+   "division": "AFC East"
+  },
+  "NO": {
+   "id": "no",
+   "club": "New Orleans",
+   "city": "New Orleans",
+   "state": "LA",
+   "brand": 60,
+   "facilities": 58,
+   "titles": [
+    2009
+   ],
+   "division": "NFC South",
+   "primary": "#000000",
+   "secondary": "#D3BC8D"
+  },
+  "NYG": {
+   "id": "nyg",
+   "club": "NY Giants",
+   "city": "East Rutherford",
+   "state": "NJ",
+   "brand": 84,
+   "facilities": 66,
+   "titles": [
+    1986,
+    1990,
+    2007,
+    2011
+   ],
+   "division": "NFC East"
+  },
+  "NYJ": {
+   "id": "nyj",
+   "club": "NY Jets",
+   "city": "East Rutherford",
+   "state": "NJ",
+   "brand": 62,
+   "facilities": 62,
+   "titles": [
+    1968
+   ],
+   "division": "AFC East",
+   "primary": "#125740",
+   "secondary": "#FFFFFF"
+  },
+  "PHI": {
+   "id": "phi",
+   "club": "Philadelphia",
+   "city": "Philadelphia",
+   "state": "PA",
+   "brand": 86,
+   "facilities": 66,
+   "titles": [
+    2017,
+    2024
+   ],
+   "division": "NFC East"
+  },
+  "PIT": {
+   "id": "pit",
+   "club": "Pittsburgh",
+   "city": "Pittsburgh",
+   "state": "PA",
+   "brand": 92,
+   "facilities": 56,
+   "titles": [
+    1974,
+    1975,
+    1978,
+    1979,
+    2005,
+    2008
+   ],
+   "division": "AFC North"
+  },
+  "SEA": {
+   "id": "sea",
+   "club": "Seattle",
+   "city": "Seattle",
+   "state": "WA",
+   "brand": 70,
+   "facilities": 74,
+   "titles": [
+    2013,
+    2025
+   ],
+   "division": "NFC West"
+  },
+  "SF": {
+   "id": "sf",
+   "club": "San Francisco",
+   "city": "Santa Clara",
+   "state": "CA",
+   "brand": 91,
+   "facilities": 70,
+   "titles": [
+    1981,
+    1984,
+    1988,
+    1989,
+    1994
+   ],
+   "division": "NFC West"
+  },
+  "TB": {
+   "id": "tb",
+   "club": "Tampa Bay",
+   "city": "Tampa",
+   "state": "FL",
+   "brand": 52,
+   "facilities": 72,
+   "titles": [
+    2002,
+    2020
+   ],
+   "division": "NFC South",
+   "primary": "#A71930",
+   "secondary": "#FF7900"
+  },
+  "TEN": {
+   "id": "ten",
+   "club": "Tennessee",
+   "city": "Nashville",
+   "state": "TN",
+   "brand": 42,
+   "facilities": 60,
+   "titles": [],
+   "division": "AFC South"
+  },
+  "WAS": {
+   "id": "was",
+   "club": "Washington",
+   "city": "Landover",
+   "state": "MD",
+   "brand": 70,
+   "facilities": 45,
+   "titles": [
+    1982,
+    1987,
+    1991
+   ],
+   "division": "NFC East"
+  }
+ },
+ "rivalries": [
+  {
+   "teams": [
+    "CHI",
+    "GB"
+   ],
+   "name": "The oldest rivalry"
+  },
+  {
+   "teams": [
+    "DAL",
+    "WAS"
+   ],
+   "name": "Cowboys-Commanders"
+  },
+  {
+   "teams": [
+    "DAL",
+    "PHI"
+   ],
+   "name": "Cowboys-Eagles"
+  },
+  {
+   "teams": [
+    "BAL",
+    "PIT"
+   ],
+   "name": "Ravens-Steelers"
+  },
+  {
+   "teams": [
+    "KC",
+    "LV"
+   ],
+   "name": "Chiefs-Raiders"
+  },
+  {
+   "teams": [
+    "SEA",
+    "SF"
+   ],
+   "name": "Seahawks-49ers"
+  },
+  {
+   "teams": [
+    "LA",
+    "SF"
+   ],
+   "name": "Rams-49ers"
+  },
+  {
+   "teams": [
+    "ATL",
+    "NO"
+   ],
+   "name": "Falcons-Saints"
+  },
+  {
+   "teams": [
+    "CLE",
+    "PIT"
+   ],
+   "name": "Browns-Steelers"
+  },
+  {
+   "teams": [
+    "CIN",
+    "CLE"
+   ],
+   "name": "Battle of Ohio"
+  },
+  {
+   "teams": [
+    "NE",
+    "NYJ"
+   ],
+   "name": "Patriots-Jets"
+  },
+  {
+   "teams": [
+    "GB",
+    "MIN"
+   ],
+   "name": "Packers-Vikings"
+  },
+  {
+   "teams": [
+    "NYG",
+    "PHI"
+   ],
+   "name": "Giants-Eagles"
+  },
+  {
+   "teams": [
+    "DAL",
+    "NYG"
+   ],
+   "name": "Cowboys-Giants"
+  },
+  {
+   "teams": [
+    "BUF",
+    "MIA"
+   ],
+   "name": "Bills-Dolphins"
+  },
+  {
+   "teams": [
+    "DEN",
+    "LV"
+   ],
+   "name": "Broncos-Raiders"
+  },
+  {
+   "teams": [
+    "BUF",
+    "KC"
+   ],
+   "name": "Bills-Chiefs"
+  },
+  {
+   "teams": [
+    "NYG",
+    "NYJ"
+   ],
+   "name": "Battle of New York"
+  },
+  {
+   "teams": [
+    "LA",
+    "LAC"
+   ],
+   "name": "Battle of Los Angeles"
+  },
+  {
+   "teams": [
+    "DAL",
+    "SF"
+   ],
+   "name": "Cowboys-49ers"
+  },
+  {
+   "teams": [
+    "PHI",
+    "PIT"
+   ],
+   "name": "Battle of Pennsylvania"
+  },
+  {
+   "teams": [
+    "DAL",
+    "HOU"
+   ],
+   "name": "Battle of Texas"
+  },
+  {
+   "teams": [
+    "IND",
+    "NE"
+   ],
+   "name": "Colts-Patriots"
+  },
+  {
+   "teams": [
+    "BAL",
+    "WAS"
+   ],
+   "name": "Beltway battle"
+  },
+  {
+   "teams": [
+    "MIA",
+    "TB"
+   ],
+   "name": "Battle of Florida"
+  }
+ ],
+ "venueCities": {
+  "Melbourne Cricket Ground": "Melbourne",
+  "Maracana Stadium": "Rio de Janeiro",
+  "Tottenham Hotspur Stadium": "London",
+  "Wembley Stadium": "London",
+  "Stade de France": "Paris",
+  "Bernabeu": "Madrid",
+  "FC Bayern Munich Stadium": "Munich",
+  "Estadio Banorte": "Mexico City"
+ },
+ "collegeNames": {
+  "Ohio St.": "Ohio State",
+  "Penn St.": "Penn State",
+  "Michigan St.": "Michigan State",
+  "Florida St.": "Florida State",
+  "Mississippi": "Ole Miss",
+  "Miami (FL)": "Miami"
+ }
+}
