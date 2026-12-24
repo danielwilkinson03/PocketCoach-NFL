@@ -208,6 +208,8 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
                 ForecastLine(wx, crowd, userHome = home, neutral = game.neutral, gate = gate)
                 BigGameBanner(c, game, act.vm?.version ?: 0, act.vm?.let { vm -> { block: (Career) -> Unit -> vm.update(block) } })
             }
+            RestStartersPanel(c, act)
+            RestTravelPanel(c, act)
             RivalryCountdownCard(c, version, act)
             PrepPanel(c, act)
             act.vm?.let { SimAheadButtons(it, c) }
@@ -370,6 +372,7 @@ private fun todoTarget(t: com.pocketcoach.engine.season.TodoTarget): Screen = wh
     com.pocketcoach.engine.season.TodoTarget.DEPTH_CHART -> Screen.DepthChart
     com.pocketcoach.engine.season.TodoTarget.LOCKER_ROOM -> Screen.LockerRoom
     com.pocketcoach.engine.season.TodoTarget.INJURY_REPORT -> Screen.InjuryReport()
+    com.pocketcoach.engine.season.TodoTarget.REST_STARTERS -> Screen.RestStarters
     com.pocketcoach.engine.season.TodoTarget.OPPONENT_FILM -> Screen.OpponentFilm
 }
 
@@ -448,7 +451,7 @@ fun ScheduleTab(c: Career, act: HubActions) {
                         Column {
                             val r = c.ts(oppId)?.rank ?: 0
                             Text((if (g.neutral) "vs " else if (home) "vs " else "at ") + (if (r in 1..5) "No. $r " else "") + opp.club, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val tag = listOf(g.rivalry, g.label, bigGameTag(c, g), g.date.takeIf { it.isNotBlank() }?.let { prettyDate(it) } ?: "").filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                            val tag = listOf(g.rivalry, g.label, bigGameTag(c, g), flexTag(c, g), g.date.takeIf { it.isNotBlank() }?.let { prettyDate(it) } ?: "").filter { it.isNotBlank() }.distinct().joinToString(" · ")
                             if (tag.isNotBlank()) Text(tag, style = FoType.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }

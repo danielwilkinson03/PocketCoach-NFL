@@ -289,6 +289,10 @@ object News {
     fun yourTeam(c: Career, headline: String, body: String, big: Boolean = false) =
         post(c, c.week, NewsCategory.YOUR_TEAM, headline, body, listOf(c.userTeamId), big)
 
+    /** Games moved to new times. */
+    fun schedule(c: Career, headline: String, body: String, teams: List<String>, big: Boolean) =
+        post(c, c.week, NewsCategory.TOP, headline, body, teams, big)
+
     private fun once(c: Career, key: String): Boolean = c.desk.written.add(key)
 
     /** A rivalry story: trophy changing hands, a long series streak, a club streak snapped. */

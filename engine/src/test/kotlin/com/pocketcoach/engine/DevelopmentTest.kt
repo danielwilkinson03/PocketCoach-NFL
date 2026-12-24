@@ -49,13 +49,17 @@ class DevelopmentTest {
 
     @Test
     fun maxPracticeIsAnEdgeNotARunaway() {
-        val a = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "kc", Role.HC, Difficulty.NORMAL, 7)
-        val b = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "kc", Role.HC, Difficulty.NORMAL, 7)
-        val before = a.roster.toList()
-        playSeason(a, null)
-        playSeason(b, ::hardFocusWeek)
-        val staff = avgGain(before, a.roster)
-        val hard = avgGain(before, b.roster)
+        // Three careers: one roster has only about 14 players with room to grow, too few to judge a ratio by.
+        val gains = (7L..9L).map { seed ->
+            val a = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "kc", Role.HC, Difficulty.NORMAL, seed)
+            val b = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "kc", Role.HC, Difficulty.NORMAL, seed)
+            val before = a.roster.toList()
+            playSeason(a, null)
+            playSeason(b, ::hardFocusWeek)
+            avgGain(before, a.roster) to avgGain(before, b.roster)
+        }
+        val staff = gains.map { it.first }.average()
+        val hard = gains.map { it.second }.average()
         println("In-season gain: staff %.2f, hard + focus every week %.2f".format(staff, hard))
         assertTrue(hard > staff, "practice choices matter: $hard vs $staff")
         assertTrue(hard < staff * 1.6 && hard < 3.5, "no runaway: $hard vs $staff")
