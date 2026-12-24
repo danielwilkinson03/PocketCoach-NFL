@@ -154,6 +154,9 @@ object WeekPlanner {
 
     const val MAX_PLAN_POINTS = 3
 
+    /** Game plan points you may pick this week (the Super Bowl's extra week can add one). */
+    fun maxPlanPoints(c: Career) = MAX_PLAN_POINTS + SuperBowlWeek.extraPlanPoints(c)
+
     /** Where team chemistry settles when nothing is pushing it: the middle of the "OK" band. */
     const val CHEMISTRY_MIDDLE = 55
     /** Share of the distance from the middle that team chemistry gives back each week. */
@@ -174,7 +177,7 @@ object WeekPlanner {
     }
 
     fun staffGamePlan(c: Career) {
-        val picks = scoutingReport(c).map { it.point }.distinct().take(MAX_PLAN_POINTS)
+        val picks = scoutingReport(c).map { it.point }.distinct().take(maxPlanPoints(c))
         c.prep.gamePlan = picks.ifEmpty { planOptions(c.role).take(2) }.toMutableSet()
         c.prep.planSet = true
     }

@@ -321,8 +321,8 @@ object CoachProfile {
     fun coachAwards(c: Career): List<String> {
         val out = mutableListOf<Pair<Int, String>>()
         for (s in Honors.state(c).seasons) {
-            s.awards.filter { it.award.coach && it.winner.you }.forEach { out += s.season to "${s.season} ${it.award.label}" }
-            s.conferences.filter { it.coach?.you == true }.forEach { out += s.season to "${s.season} ${it.conference} Coach of the Year" }
+            HonorsNight.public(c, s).filter { it.award.coach && it.winner.you }.forEach { out += s.season to "${s.season} ${it.award.label}" }
+            if (!HonorsNight.sealed(c, s.season)) s.conferences.filter { it.coach?.you == true }.forEach { out += s.season to "${s.season} ${it.conference} Coach of the Year" }
         }
         Honors.state(c).ring.filter { it.pos == "HC" && it.name.startsWith("You") }.forEach { out += it.inducted to "${it.inducted} ${c.info(it.teamId).club} Ring of Honor" }
         return out.sortedByDescending { it.first }.map { it.second }
@@ -337,7 +337,7 @@ object CoachProfile {
         var bowls = 0
         for (s in Honors.state(c).seasons) {
             val team = bySeason[s.season] ?: continue
-            for (a in s.awards) {
+            for (a in HonorsNight.public(c, s)) {
                 if (a.award.coach || a.winner.teamId != team) continue
                 val line = "${s.season} ${a.award.label}: ${a.winner.name} (${a.winner.pos})"
                 if (a.award == Award.MVP) mvps += line else awards += line

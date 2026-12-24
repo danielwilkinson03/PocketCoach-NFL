@@ -23,7 +23,7 @@ import com.pocketcoach.engine.clinic.ClinicVisual.Table
  */
 object ClinicLessons {
     /** Every lesson in order. Player personalities sit right after the week's shortcuts. */
-    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities) } }
+    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities) } + BigStageLessons.all }
 
     private val lessons: List<ClinicLesson> by lazy {
         listOf(
@@ -3182,9 +3182,9 @@ object ClinicLessons {
         summary = "The ${Award.MVP.short}, league stats, record books, Rings of Honor and the Hall of Fame.",
         pages = listOf(
             ClinicPage(
-                "Awards night",
+                "The awards",
                 listOf(
-                    "After the regular season the real awards are handed out: the ${Award.MVP.short} (with full voting), ${Award.OPOY.label}, ${Award.DPOY.label}, the rookie awards, ${Award.COMEBACK.label}, coaching awards, All-Pro teams and the Pro Bowl rosters. The Super Bowl MVP comes last.",
+                    "The real awards are voted on when the regular season ends and read out at NFL Honors, the night before the Super Bowl: the ${Award.MVP.short} (with full voting), ${Award.OPOY.label}, ${Award.DPOY.label}, the rookie awards, ${Award.COMEBACK.label}, and the coaching awards. The All-Pro teams and Pro Bowl rosters are out right away, and the Super Bowl MVP comes last.",
                     "Winners come from stats, talent and team success, so a great player on a winning team has the best shot. As a coordinator you can win ${Award.ASSISTANT.label}.",
                     "Follow the race all season on the Stats tab of Awards & history (Career tab, or League stats on the Rankings tab).",
                 ),

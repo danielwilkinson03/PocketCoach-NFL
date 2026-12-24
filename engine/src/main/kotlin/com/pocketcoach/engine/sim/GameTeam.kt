@@ -220,8 +220,9 @@ class GameTeam(
     }
 
     /** Halftime: most of the missing energy comes back. */
-    fun halftime() {
-        for (id in energyNow.keys.toList()) energyNow[id] = energy(id) + (100.0 - energy(id)) * Rotation.HALFTIME_SHARE
+    fun halftime(long: Boolean = false) {
+        val share = if (long) Rotation.LONG_HALFTIME_SHARE else Rotation.HALFTIME_SHARE
+        for (id in energyNow.keys.toList()) energyNow[id] = energy(id) + (100.0 - energy(id)) * share
     }
 
     fun setSubs(side: Side, mode: SubMode) {

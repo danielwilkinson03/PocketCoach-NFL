@@ -154,6 +154,13 @@ private fun StoryTab(vm: AppViewModel, yb: Yearbook, id: String, fresh: Boolean)
         Gap(8.dp)
         yb.story.forEach { Text(it, style = FoType.body, modifier = Modifier.padding(vertical = 3.dp)) }
     }
+    yb.hall?.let { h ->
+        SectionLabel("Hall of Fame")
+        Panel("Class of ${h.classOf}", highlight = !h.given) {
+            PanelRow(if (h.given) "Your induction" else "Canton is calling", if (h.given) "The bust, the gold jacket and your speech" else "You're in. Pick who introduces you and who you thank.", first = true,
+                status = if (h.given) "Read it" else "Go", statusColor = if (h.given) Fo.Text2 else Fo.Gold) { vm.go(com.pocketcoach.app.Screen.Induction(id, fresh)) }
+        }
+    }
     SectionLabel("By the numbers")
     PcCard(Modifier.fillMaxWidth()) {
         val t = yb.totals

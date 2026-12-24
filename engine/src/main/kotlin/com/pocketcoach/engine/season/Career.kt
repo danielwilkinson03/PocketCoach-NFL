@@ -348,6 +348,8 @@ class Career(
     var yearbook: YearbookState = YearbookState(),
     /** Offseason position changes, kept so this offseason's moves can be undone. */
     var positionMoves: MutableList<PositionMove> = mutableListOf(),
+    /** Super Bowl week, the Pro Bowl Games, NFL Honors night and Hall of Fame day. */
+    var bigStage: BigStageState = BigStageState(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 
