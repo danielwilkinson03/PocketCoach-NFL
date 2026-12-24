@@ -176,12 +176,15 @@ data class Player(
     /** Does he play [pos] (his position, or his second position as a two-way player)? */
     fun plays(pos: Position): Boolean = position == pos || twoWay == pos
     val injured: Boolean get() = injuryWeeks > 0
+    /** Staying home until he gets a new contract ([com.pocketcoach.engine.season.Holdouts]). */
+    val holdingOut: Boolean get() = reserve && reserveGames < 0
     val suspended: Boolean get() = suspendedGames > 0
     /** Can play this week: healthy, active and not suspended. */
     val available: Boolean get() = !injured && !suspended && !reserve
     /** Why he can't play, or null when he can ("Injured, 2 wk", "Suspended, 1 game"). */
     val outReason: String?
         get() = when {
+            holdingOut -> "Holding out"
             reserve -> if (injured) "Injured reserve, $injuryWeeks wk" else "Injured reserve"
             injured -> "Injured, $injuryWeeks wk"
             suspendedGames >= 99 -> "Suspended indefinitely"

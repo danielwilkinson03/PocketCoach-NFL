@@ -175,7 +175,7 @@ class FrontOfficeScreenshotTest {
         val c = career()
         com.pocketcoach.engine.season.Conditioning.setChoice(c, com.pocketcoach.engine.model.PositionGroup.OL,
             com.pocketcoach.engine.season.SummerChoice(com.pocketcoach.engine.season.SummerFocus.STRENGTH, com.pocketcoach.engine.season.SummerLoad.PUSH))
-        paparazzi.snapshot { Studio(c) { Column(Modifier.fillMaxSize()) { SummerContent(c, 0, {}, {}) } } }
+        paparazzi.snapshot { Studio(c) { Column(Modifier.fillMaxSize()) { SummerContent(c, 0, {}, act) {} } } }
     }
 
     /** The fan pulse screen after a few weeks of games. */

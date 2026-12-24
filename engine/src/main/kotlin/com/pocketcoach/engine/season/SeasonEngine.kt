@@ -273,6 +273,8 @@ object SeasonEngine {
      * week (a restarted game): the week's practice, its growth and its injury rolls happen only once.
      */
     fun prepareForGame(c: Career) {
+        Waivers.settle(c)
+        Holdouts.beforeGame(c)
         FrontOffice.housekeeping(c).forEach { c.news.add(0, it) }
         if (!c.prep.planSet) WeekPlanner.staffGamePlan(c)
         if (!c.prep.depthSet) WeekPlanner.bestLineup(c)
@@ -397,12 +399,14 @@ object SeasonEngine {
         if (c.schedule.any { it.week == c.week && it.involves(c.userTeamId) && it.played }) {
             Discipline.gamePlayed(c)
             FrontOffice.countReserve(c)
+            Holdouts.gameMissed(c)
         }
         if (c.phase == SeasonPhase.REGULAR) Discipline.weekly(c)
         WeekPlanner.settleChemistry(c)
         Captains.weekly(c)
         // Scouting trips you didn't use go to the staff, and a new week's worth comes in.
         FrontOffice.healFreeAgents(c)
+        Waivers.settle(c)
         Draft.staffScout(c)
         Draft.weekly(c)
         Fans.weekEnd(c)
@@ -428,6 +432,7 @@ object SeasonEngine {
         if (c.phase == SeasonPhase.REGULAR) {
             if (c.week == FrontOffice.TRADE_DEADLINE) c.news.add(0, "Trade deadline: this is the last week to make a deal.")
             FrontOffice.maybeCall(c)
+            Waivers.weekStart(c)
         }
         Atmosphere.announce(c)
         return true
@@ -565,6 +570,7 @@ object SeasonEngine {
         c.history += SeasonRecord(c.season, c.userTeamId, c.role, us.wins, us.losses, finish, met, total, grade, before, rank = us.rank, divChampion = us.divChampion, ties = us.ties)
         Reputation.closeSeason(c)
         c.history[c.history.lastIndex] = SeasonRecord(c.season, c.userTeamId, c.role, us.wins, us.losses, finish, met, total, grade, before, c.reputation, us.rank, us.divChampion, us.ties)
+        c.news.addAll(0, GmSay.closeSeason(c, grade))
         Honors.coachRing(c)
         // Paid for the season; a deal that ran out is renewed or not (which can put you on the market).
         Contracts.closeSeason(c, grade)
@@ -711,10 +717,12 @@ object SeasonEngine {
                 Draft.finishAll(c)
                 Fans.draftPosts(c)
                 c.offseasonStep = OffseasonStep.SUMMER
+                Holdouts.summer(c)
             }
             OffseasonStep.SUMMER -> {
                 Conditioning.runSummer(c)
                 c.offseasonStep = OffseasonStep.CAMP
+                Holdouts.campOpens(c)
                 CampGame.state(c)
             }
             OffseasonStep.CAMP -> {
@@ -722,8 +730,10 @@ object SeasonEngine {
                 c.offseasonStep = OffseasonStep.CUTS
             }
             OffseasonStep.CUTS -> {
+                Holdouts.cutdown(c)
                 val cut = FrontOffice.staffCuts(c)
                 if (cut.isNotEmpty()) c.news.add(0, "Final cuts: ${plural(cut.size, "player")} released to get to ${FrontOffice.ROSTER_LIMIT}.")
+                Waivers.clearYourCuts(c).forEach { c.news.add(0, it) }
                 FrontOffice.fillSquad(c)
                 startNextSeason(c)
             }
@@ -749,7 +759,9 @@ object SeasonEngine {
         // played must never block the offseason: it is called off instead.
         try { CampGame.simByStaff(c) } catch (e: Exception) { CampGame.callOff(c) }
         CampGame.applyBoosts(c)
+        val before = c.roster.toList()
         growRoster(c, rng, campFocus)
+        Holdouts.afterCamp(c, before)
         c.depth = TeamFactory.bestDepth(c.roster).mapValues { it.value.toMutableList() }.toMutableMap()
         CampGame.honorBattles(c, c.depth)
         c.roster.filter { it.exp == 0 }.maxByOrNull { it.overall }?.let { c.news.add(0, "Training camp: rookie ${it.position.label} ${it.name} (${it.overall}) is turning heads.") }

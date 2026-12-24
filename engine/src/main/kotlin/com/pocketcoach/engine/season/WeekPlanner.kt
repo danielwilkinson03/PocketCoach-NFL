@@ -67,7 +67,7 @@ object WeekPlanner {
         val injuryFactor = Facilities.practiceInjuryFactor(c)
         val mentoring = Mentoring.weeklyFactors(c)
         c.roster = c.roster.map { p ->
-            if (p.injured) return@map p
+            if (p.injured || p.holdingOut) return@map p
             val days = (c.prep.practice[p.position.group] ?: emptyList())
             val rested = p.id in c.prep.rested
             var hurtNow: Player? = null

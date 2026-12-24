@@ -5,7 +5,7 @@ import com.pocketcoach.engine.model.Position
 import com.pocketcoach.engine.model.PositionGroup
 
 /** Where a to-do item sends you. */
-enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, SCOUTING, ROSTER, TRADES, CALL_SHEET, PRESS, STORYLINES, RIVALRY, INJURY_REPORT, OPPONENT_FILM, GENERAL_MANAGER }
+enum class TodoTarget { PRACTICE, GAME_PLAN, DEPTH_CHART, LOCKER_ROOM, SCOUTING, ROSTER, TRADES, CALL_SHEET, PRESS, STORYLINES, RIVALRY, INJURY_REPORT, OPPONENT_FILM, GENERAL_MANAGER, WAIVERS }
 
 /**
  * One line of the week hub's to-do list. [needsYou] items are real problems (an injured starter, a trade
@@ -76,6 +76,8 @@ object WeekTodo {
         if (hurtLong > 0) out += TodoItem("${plural(hurtLong, "player")} out more than a month: use injured reserve to open a roster spot.", TodoTarget.ROSTER, needsYou = false)
         val ready = c.roster.count { it.reserve && !it.injured && it.reserveGames >= FrontOffice.RESERVE_GAMES && FrontOffice.ownsPosition(c.role, it.position) }
         if (ready > 0) out += TodoItem("${plural(ready, "player")} ready to come off injured reserve.", TodoTarget.ROSTER, needsYou = false)
+        Holdouts.open(c).firstOrNull()?.let { h -> out += TodoItem("${h.name} is holding out (${plural(h.games, "game")} missed). Pay him, trade him or wait.", TodoTarget.ROSTER, needsYou = false) }
+        Waivers.wire(c).size.let { if (it > 0 && !Waivers.settled(c)) out += TodoItem("${plural(it, "player")} on the waiver wire" + (c.moves.waivers.claims.size.let { n -> if (n > 0) ", ${plural(n, "claim")} in" else "" }), TodoTarget.WAIVERS, needsYou = false, done = c.moves.waivers.claims.isNotEmpty()) }
         if (c.draft.points > 0) out += TodoItem("${plural(c.draft.points, "scouting trip")} left this week for the draft", TodoTarget.SCOUTING, needsYou = false)
 
         RivalryWeek.thisWeek(c)?.let { cd ->

@@ -67,6 +67,7 @@ fun GeneralManagerContent(c: Career, onBack: () -> Unit, update: ((Career) -> Un
                 Meter(ad.generosity, color = Fo.Gold)
             }
             msg?.let { Gap(8.dp); Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
+            GmSayCard(c)
             if (!hc) {
                 Gap(8.dp)
                 PcCard(Modifier.fillMaxWidth()) {

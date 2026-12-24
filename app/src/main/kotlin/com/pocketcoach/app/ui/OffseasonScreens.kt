@@ -441,7 +441,8 @@ internal fun androidx.compose.foundation.layout.ColumnScope.CutsStep(c: Career, 
                     Triple("Still to cut", "${over.coerceAtLeast(0)}", if (over > 0) Fo.Bad else Fo.Good),
                     Triple("Cap room", FrontOffice.money(FrontOffice.spaceK(c, c.userTeamId)), LocalAccent.current),
                 )
-                Text("Every club must be down to 53 players for week 1. Cut who you like; the staff finish the job, bring back young players for the practice squad, and keep you under the cap.", style = FoType.small)
+                HoldoutCards(c, act, Screen.Offseason)
+                Text("Every club must be down to 53 players for week 1. Cut who you like; the staff finish the job, bring back young players for the practice squad, and keep you under the cap. Other clubs can claim players with under four seasons before you bring them back.", style = FoType.small)
                 msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
             }
         }
@@ -469,6 +470,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.CampStep(vm: AppViewM
     var squad by rememberSaveable { mutableIntStateOf(camp.userSquad) }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
         c.news.take(2).forEach { Text("• $it", style = FoType.small.copy(color = Fo.Gold)) }
+        HoldoutCards(c, vm.hubActions(), Screen.Offseason)
         SectionLabel("Training camp focus")
         Text("Players in the focus groups grow extra (Fundamentals: a little for everyone).", style = FoType.small)
         Gap(6.dp)
@@ -677,7 +679,7 @@ private fun CoachCard(co: Coach, actions: @Composable () -> Unit) {
 /** Summer strength and conditioning: a focus and a load per position group, then the new season. */
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.SummerStep(vm: AppViewModel, c: com.pocketcoach.engine.season.Career) {
-    SummerContent(c, vm.version, { block -> vm.update(block) }) { vm.offseasonNext() }
+    SummerContent(c, vm.version, { block -> vm.update(block) }, vm.hubActions()) { vm.offseasonNext() }
 }
 
 /** The summer screen's content, split from the view model so screenshot tests can draw it. */
@@ -686,10 +688,12 @@ internal fun androidx.compose.foundation.layout.ColumnScope.SummerContent(
     c: com.pocketcoach.engine.season.Career,
     version: Int,
     update: ((com.pocketcoach.engine.season.Career) -> Unit) -> Unit,
+    act: HubActions? = null,
     next: () -> Unit,
 ) {
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
         c.news.take(2).forEach { Text("• $it", style = FoType.small.copy(color = Fo.Gold)) }
+        if (act != null) HoldoutCards(c, act, Screen.Offseason)
         SectionLabel("Summer strength and conditioning")
         Text("Pick what each position group works on in June and July. Most choices trade one thing for another. Rookies change the most.", style = FoType.small)
         Text("Weight room: ${com.pocketcoach.engine.season.Facilities.level(c, com.pocketcoach.engine.season.FacilityArea.WEIGHT_ROOM).level} of 5 stars (better rooms mean bigger changes).", style = FoType.small.copy(color = Fo.Muted))

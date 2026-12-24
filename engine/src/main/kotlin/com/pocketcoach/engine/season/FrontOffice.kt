@@ -67,7 +67,8 @@ class TradeOffer(
     val pitch: String = "",
 )
 
-class TradeAnswer(val accepted: Boolean, val message: String)
+/** [vetoed] = the other club said yes, but your GM said no. */
+class TradeAnswer(val accepted: Boolean, val message: String, val vetoed: Boolean = false)
 
 /**
  * Building a roster under the salary cap: contracts, cuts and dead money, the franchise tag, free agency, trades,
@@ -190,6 +191,9 @@ object FrontOffice {
         Role.DC -> pos.side == Side.DEFENSE
     }
 
+    /** A line for the league's transaction wire. */
+    fun note(c: Career, line: String) = wire(c, line)
+
     private fun wire(c: Career, line: String) {
         c.office.wire.add(0, line)
         while (c.office.wire.size > 80) c.office.wire.removeAt(c.office.wire.lastIndex)
@@ -253,6 +257,7 @@ object FrontOffice {
         val free = unsigned(p, c.userTeamId).copy(id = c.league.nextId++)
         c.league.freeAgents = c.league.freeAgents + free
         if (campOver(c)) c.office.aged += free.id
+        Waivers.put(c, p, free.id, c.userTeamId, p.guaranteedK)
         wire(c, "${c.userTeam.club} released ${p.position.label} ${p.name}.")
     }
 
@@ -264,6 +269,7 @@ object FrontOffice {
     fun signStreet(c: Career, id: Int): String? {
         val p = c.league.freeAgents.firstOrNull { it.id == id } ?: return "He just signed elsewhere"
         if (!ownsPosition(c.role, p.position)) return "Not your side of the ball"
+        if (Waivers.onWaivers(c, id)) return "He's on waivers: put in a claim"
         if (active(c).size >= rosterLimit(c)) return "Your roster is full (${rosterLimit(c)}): release someone or use injured reserve"
         val price = streetPriceK(c, p)
         if (price > spaceK(c, c.userTeamId)) return "Not enough cap room (${money(price)})"
@@ -275,6 +281,9 @@ object FrontOffice {
 
     /** What an unsigned player costs right now: close to the minimum for most, a slice of his value for a real starter. */
     fun streetPriceK(c: Career, p: Player): Int = maxOf(minimumK(p, leagueYear(c)), (marketK(p, leagueYear(c)) * 0.55).roundToInt() / 50 * 50)
+
+    /** A player you won on waivers. */
+    fun addClaimed(c: Career, p: Player) { c.league.freeAgents = c.league.freeAgents.filter { it.id != p.id }; addPlayer(c, p) }
 
     /** Put a player on your roster (he goes to the bottom of the depth chart until you move him). */
     private fun addPlayer(c: Career, p: Player): Player {
@@ -297,6 +306,7 @@ object FrontOffice {
     /** Bring a player back from injured reserve. */
     fun fromReserve(c: Career, id: Int): String? {
         val p = c.roster.firstOrNull { it.id == id && it.reserve } ?: return "Not on injured reserve"
+        if (p.holdingOut) return "He's holding out for a new contract"
         if (p.injured) return "Not healthy yet (${p.injuryWeeks} wk)"
         if (c.phase != SeasonPhase.OFFSEASON && p.reserveGames < RESERVE_GAMES) return "He must miss ${RESERVE_GAMES - p.reserveGames} more game${if (RESERVE_GAMES - p.reserveGames == 1) "" else "s"}"
         if (active(c).size >= rosterLimit(c)) return "Your roster is full: release someone first"
@@ -330,6 +340,7 @@ object FrontOffice {
     fun toSquad(c: Career, freeAgentId: Int): String? {
         val p = c.league.freeAgents.firstOrNull { it.id == freeAgentId } ?: return "He just signed elsewhere"
         if (!ownsPosition(c.role, p.position)) return "Not your side of the ball"
+        if (Waivers.onWaivers(c, freeAgentId)) return "He's on waivers: put in a claim"
         if (c.phase == SeasonPhase.OFFSEASON) return "Practice squads are filled after the final cuts"
         if (c.office.practiceSquad.size >= PRACTICE_SQUAD) return "The practice squad is full ($PRACTICE_SQUAD)"
         if (!squadEligible(p)) return "Too good for the practice squad: he wants a roster spot"
@@ -373,7 +384,7 @@ object FrontOffice {
                 if (back != null) { fromReserve(c, back.id); news += "${pos.label} ${back.name} is back from injured reserve."; continue }
                 val young = squad(c).filter { it.position == pos }.maxByOrNull { it.overall }
                 if (young != null && callUp(c, young.id) == null) { news += "${pos.label} ${young.name} is up from the practice squad."; continue }
-                val street = c.league.freeAgents.filter { it.position == pos && it.available }.maxByOrNull { it.overall }
+                val street = c.league.freeAgents.filter { it.position == pos && it.available && !Waivers.onWaivers(c, it.id) }.maxByOrNull { it.overall }
                     ?: RosterGen.player(c.league.nextId++, pos, 60, Random(c.worldSeed + c.week * 31L + pos.ordinal), 25, 2, "")
                 addPlayer(c, signed(c, street, ContractOffer(1, minimumK(street, leagueYear(c)), 0)))
                 c.league.freeAgents = c.league.freeAgents.filter { it.id != street.id }
@@ -409,6 +420,7 @@ object FrontOffice {
         c.league.clubs.values.forEach { f -> f.players = f.players.map(::paid) }
         o.talks.clear(); o.tries.clear(); o.offers.clear(); o.hungUp.clear(); o.aged.clear()
         o.tagUsed = false; o.wave = 0; o.incoming = null
+        c.moves.newLeagueYear()
         expiring(c).forEach { o.talks[it.id] = ReSign.OPEN }
         // Practice squad deals are over: the young ones sign to come to camp, the rest are free.
         val (young, old) = o.practiceSquad.partition { it.exp <= 1 }
@@ -716,11 +728,13 @@ object FrontOffice {
         // A bargain contract adds value; an overpaid one takes it away.
         val surplus = (marketK(p, year) - p.salaryK) / 1000.0 * years * 3.0 / inflation(year)
         val rental = if (years <= 1) 0.6 else 1.0
+        // Nobody gets a bargain from a man who's holding out: the buyer has to pay him.
+        if (Holdouts.of(c, p.id) != null) return talent * rental * 0.85
         return (talent * rental + surplus.coerceIn(-200.0, 250.0)).coerceAtLeast(0.0)
     }
 
     /** Offer a trade. The other club says yes when it comes out ahead (and it fits its cap and its needs). */
-    fun trade(c: Career, t: TradeOffer): TradeAnswer {
+    fun trade(c: Career, t: TradeOffer, insist: Boolean = false): TradeAnswer {
         if (!tradesOpen(c)) return TradeAnswer(false, "The trade deadline has passed.")
         if (t.teamId in c.office.hungUp) return TradeAnswer(false, "They're not picking up. Try again next week.")
         val problem = tradeProblem(c, t)
@@ -729,7 +743,7 @@ object FrontOffice {
         val get = valueOf(c, theirs(c, t), t.getPicks, null)
         // They want to win the deal by a little.
         return when {
-            give >= get * 1.05 + 4 -> { carryOut(c, t); TradeAnswer(true, "It's a deal.") }
+            give >= get * 1.05 + 4 -> { GmSay.stops(c, GmSay.trade(c, t), "a trade with ${c.info(t.teamId).club}", insist)?.let { return TradeAnswer(false, it, vetoed = true) }; carryOut(c, t); TradeAnswer(true, "It's a deal.") }
             give >= get * 0.85 -> TradeAnswer(false, "\"We're close. Sweeten it a little.\"")
             give >= get * 0.55 -> TradeAnswer(false, "\"That's not enough for us.\"")
             else -> { c.office.hungUp += t.teamId; TradeAnswer(false, "They laughed and hung up. Try them again next week.") }
@@ -754,7 +768,7 @@ object FrontOffice {
         if (t.sendPlayers.size + t.getPlayers.size + t.sendPicks.size + t.getPicks.size == 0) return "Pick what to trade first."
         fun owns(team: String, keys: List<String>) = keys.all { k -> c.office.picks.any { it.key == k && it.owner == team } }
         if (mine.size != t.sendPlayers.size || theirs.size != t.getPlayers.size || !owns(c.userTeamId, t.sendPicks) || !owns(t.teamId, t.getPicks)) return "Part of that deal is gone: a player has moved or a pick has been used."
-        (mine + theirs).firstOrNull { it.injured || it.reserve }?.let { return "${it.name} wouldn't pass the physical. Hurt players can't be traded." }
+        (mine + theirs).firstOrNull { it.injured || it.reserve && !it.holdingOut }?.let { return "${it.name} wouldn't pass the physical. Hurt players can't be traded." }
         mine.firstOrNull { it.suspendedGames > 0 }?.let { return "${it.name} is suspended. Nobody will trade for him now." }
         if ((mine + theirs).any { !ownsPosition(c.role, it.position) }) return "You can only trade players on your side of the ball."
         if (c.role != Role.HC && (t.sendPicks + t.getPicks).isNotEmpty()) return "Only the head coach trades draft picks."
@@ -777,7 +791,7 @@ object FrontOffice {
         c.office.deadK[c.userTeamId] = (c.office.deadK[c.userTeamId] ?: 0) + mine.sumOf { it.guaranteedK }
         c.office.deadK[t.teamId] = (c.office.deadK[t.teamId] ?: 0) + theirs.sumOf { it.guaranteedK }
         file.players = file.players.filter { p -> theirs.none { it.id == p.id } } +
-            mine.map { it.copy(id = c.league.nextId++.also { id -> if (campOver(c)) c.office.aged += id }, formerClub = c.userTeamId, guaranteedK = 0, morale = Morale.NEUTRAL, reserve = false, startStreak = 0) }
+            mine.map { Holdouts.traded(c, t.teamId, it) }.map { it.copy(id = c.league.nextId++.also { id -> if (campOver(c)) c.office.aged += id }, formerClub = c.userTeamId, guaranteedK = 0, morale = Morale.NEUTRAL, reserve = false, startStreak = 0) }
         theirs.forEach { addPlayer(c, it.copy(guaranteedK = 0, formerClub = t.teamId)) }
         c.office.picks.filter { it.key in t.sendPicks }.forEach { it.owner = t.teamId }
         c.office.picks.filter { it.key in t.getPicks }.forEach { it.owner = c.userTeamId }
@@ -794,7 +808,7 @@ object FrontOffice {
     private fun backTo53(c: Career, id: String, file: ClubFile) {
         val list = file.players.toMutableList()
         fun sign(pos: Position): Boolean {
-            val p = c.league.freeAgents.filter { it.position == pos && it.available }.maxByOrNull { it.overall } ?: return false
+            val p = c.league.freeAgents.filter { it.position == pos && it.available && !Waivers.onWaivers(c, it.id) }.maxByOrNull { it.overall } ?: return false
             c.league.freeAgents = c.league.freeAgents.filter { it.id != p.id }
             list += p.copy(salaryK = minimumK(p, c.season), contractEnd = c.season, guaranteedK = 0)
             return true
@@ -837,12 +851,13 @@ object FrontOffice {
     }
 
     /** Take or turn down the trade another club offered. */
-    fun answerCall(c: Career, accept: Boolean): String {
+    fun answerCall(c: Career, accept: Boolean, insist: Boolean = false): String {
         val t = c.office.incoming ?: return ""
         if (!accept) { c.office.incoming = null; return "You passed." }
         // The offer stays on the table while you fix what's in the way.
         if (!tradesOpen(c)) return "The trade deadline has passed."
         tradeProblem(c, t)?.let { return it }
+        GmSay.stops(c, GmSay.trade(c, t), "a trade with ${c.info(t.teamId).club}", insist)?.let { return it }
         c.office.incoming = null
         carryOut(c, t)
         return "It's a deal."

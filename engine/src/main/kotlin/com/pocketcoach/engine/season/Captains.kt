@@ -82,9 +82,9 @@ object Captains {
         val score = c.roster.associate { it.id to leadership(it) + rng.nextInt(-4, 5) }
         val picks = mutableListOf<Int>()
         for (side in listOf(Side.OFFENSE, Side.DEFENSE)) {
-            picks += c.roster.filter { it.position.side == side }.sortedByDescending { score[it.id] }.take(PER_SIDE).map { it.id }
+            picks += c.roster.filter { it.position.side == side && !it.holdingOut }.sortedByDescending { score[it.id] }.take(PER_SIDE).map { it.id }
         }
-        val top = c.roster.sortedByDescending { score[it.id] }.take(8)
+        val top = c.roster.filter { !it.holdingOut }.sortedByDescending { score[it.id] }.take(8)
             .let { t -> (picks.mapNotNull { id -> c.roster.firstOrNull { it.id == id } } + t).distinctBy { it.id } }
         val weights = top.associate { it.id to Math.pow(maxOf(1, score[it.id]!! - 20).toDouble(), 2.0) }
         val total = weights.values.sum().coerceAtLeast(1.0)

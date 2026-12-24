@@ -80,6 +80,8 @@ class NflLeagueTest {
         val cheap = FrontOffice.rosterOf(c, "ari").filter { it.salaryK < 3_000 && FrontOffice.playerValue(c, it) in 1.0..60.0 }.maxBy { it.overall }
         val first = Draft.yourPicks(c).first { it.round == 1 }
         val cut = c.roster.minBy { it.overall }
+        // This is about the other club's answer, so the GM stays out of it.
+        GmSay.state(c).points = 100
         val t = FrontOffice.trade(c, TradeOffer("ari", listOf(cut.id), listOf(cheap.id), listOf(first.key)))
         assertTrue(t.accepted, "a first-round pick for a backup: ${t.message}")
         assertTrue(c.roster.any { it.name == cheap.name })

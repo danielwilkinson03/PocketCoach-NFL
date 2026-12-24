@@ -354,11 +354,13 @@ private fun NewsPanel(c: Career, act: HubActions) {
 private val extraTodos = setOf(
     com.pocketcoach.engine.season.TodoTarget.SCOUTING, com.pocketcoach.engine.season.TodoTarget.ROSTER, com.pocketcoach.engine.season.TodoTarget.TRADES, com.pocketcoach.engine.season.TodoTarget.PRESS,
     com.pocketcoach.engine.season.TodoTarget.STORYLINES, com.pocketcoach.engine.season.TodoTarget.RIVALRY, com.pocketcoach.engine.season.TodoTarget.GENERAL_MANAGER,
+    com.pocketcoach.engine.season.TodoTarget.WAIVERS,
 )
 
 private fun todoTarget(t: com.pocketcoach.engine.season.TodoTarget): Screen = when (t) {
     com.pocketcoach.engine.season.TodoTarget.SCOUTING -> Screen.Office(OfficeView.SCOUTING, Screen.Hub())
     com.pocketcoach.engine.season.TodoTarget.ROSTER -> Screen.Office(OfficeView.ROSTER, Screen.Hub())
+    com.pocketcoach.engine.season.TodoTarget.WAIVERS -> Screen.Office(OfficeView.WAIVERS, Screen.Hub())
     com.pocketcoach.engine.season.TodoTarget.TRADES -> Screen.Office(OfficeView.TRADES, Screen.Hub())
     com.pocketcoach.engine.season.TodoTarget.PRESS -> Screen.Press
     com.pocketcoach.engine.season.TodoTarget.STORYLINES -> Screen.Storylines

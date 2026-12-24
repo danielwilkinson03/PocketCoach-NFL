@@ -238,6 +238,7 @@ private fun todoScreen(t: TodoTarget): Screen = when (t) {
     TodoTarget.LOCKER_ROOM -> Screen.LockerRoom
     TodoTarget.SCOUTING -> Screen.Office(OfficeView.SCOUTING, Screen.Hub())
     TodoTarget.ROSTER -> Screen.Office(OfficeView.ROSTER, Screen.Hub())
+    TodoTarget.WAIVERS -> Screen.Office(OfficeView.WAIVERS, Screen.Hub())
     TodoTarget.TRADES -> Screen.Office(OfficeView.TRADES, Screen.Hub())
     TodoTarget.CALL_SHEET -> Screen.CallSheet(Screen.Hub())
     TodoTarget.PRESS -> Screen.Press

@@ -327,12 +327,13 @@ object League {
             val kept = bestRoster(grown)
             val ids = kept.map { it.id }.toSet()
             file.players = kept
-            pool += grown.filter { it.id !in ids }
+            pool += grown.filter { it.id !in ids }.map { it.copy(formerClub = id) }
         }
         val rng = Random(c.worldSeed * 61 + c.season * 3L)
         lg.freeAgents = (lg.freeAgents.map { (if (it.id in c.office.aged) it else grow(it, -0.3, rng)).copy(injuryWeeks = 0) } + pool.map { FrontOffice.unsigned(it) })
             .filter { it.exp < 2 || it.overall >= 58 }.sortedByDescending { keepValue(it) }.take(MAX_FREE_AGENTS)
         for ((id, file) in lg.clubs) if (id != c.userTeamId) FrontOffice.fillHoles(c, id, file)
+        Waivers.cutdownWire(c, pool)
         c.office.aged.clear()
         lg.season = c.season + 1
     }

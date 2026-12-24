@@ -285,9 +285,10 @@ object Draft {
     }
 
     /** You're on the clock: draft him. */
-    fun pick(c: Career, id: Int): String? {
+    fun pick(c: Career, id: Int, insist: Boolean = false): String? {
         if (!yourTurn(c)) return "You're not on the clock"
         if (state(c).selections.any { it.prospect == id }) return "He's gone"
+        GmSay.stops(c, GmSay.pick(c, id), "drafting ${prospect(c, id)?.name}", insist)?.let { return it }
         take(c, onClock(c)!!, id)
         if (onClock(c) == null) finish(c)
         return null

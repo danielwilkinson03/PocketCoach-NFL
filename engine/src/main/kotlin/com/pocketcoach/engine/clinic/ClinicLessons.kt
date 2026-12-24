@@ -23,7 +23,7 @@ import com.pocketcoach.engine.clinic.ClinicVisual.Table
  */
 object ClinicLessons {
     /** Every lesson in order. Player personalities sit right after the week's shortcuts. */
-    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities) } }
+    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities); addAll(indexOf(trades) + 1, RosterLessons.all) } }
 
     private val lessons: List<ClinicLesson> by lazy {
         listOf(

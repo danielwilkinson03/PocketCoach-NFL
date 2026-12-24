@@ -348,6 +348,8 @@ class Career(
     var yearbook: YearbookState = YearbookState(),
     /** Offseason position changes, kept so this offseason's moves can be undone. */
     var positionMoves: MutableList<PositionMove> = mutableListOf(),
+    /** The waiver wire, holdouts and your say with the GM. */
+    var moves: RosterMoves = RosterMoves(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 

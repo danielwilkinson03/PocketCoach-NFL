@@ -43,12 +43,14 @@ import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.ContractOffer
 import com.pocketcoach.engine.season.Draft
 import com.pocketcoach.engine.season.FrontOffice
+import com.pocketcoach.engine.season.GmSay
+import com.pocketcoach.engine.season.Waivers
 import com.pocketcoach.engine.season.SeasonPhase
 import com.pocketcoach.engine.season.TradeOffer
 import kotlin.math.roundToInt
 
 /** The four desks of the front office. */
-enum class OfficeView(val label: String) { ROSTER("Roster & cap"), MARKET("Free agents"), TRADES("Trades"), SCOUTING("Scouting") }
+enum class OfficeView(val label: String) { ROSTER("Roster & cap"), MARKET("Free agents"), WAIVERS("Waiver wire"), TRADES("Trades"), SCOUTING("Scouting") }
 
 /** The front office opened on its own (from the offseason, a to-do or the inbox). */
 @Composable
@@ -72,6 +74,7 @@ fun OfficeBody(c: Career, act: HubActions, version: Int, view: OfficeView, onVie
         when (view) {
             OfficeView.ROSTER -> RosterCapView(c, act, version, back)
             OfficeView.MARKET -> MarketView(c, act, version)
+            OfficeView.WAIVERS -> WaiverView(c, act, version)
             OfficeView.TRADES -> TradeView(c, act, version, back)
             OfficeView.SCOUTING -> ScoutingView(c, act, version, back)
         }
@@ -140,6 +143,7 @@ private fun RosterCapView(c: Career, act: HubActions, version: Int, back: Screen
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HoldoutCards(c, act, here)
                 FigureStrip(
                     Triple("Cap room", FrontOffice.money(space), if (space < 0) Fo.Bad else LocalAccent.current),
                     Triple("Dead money", FrontOffice.money(c.office.deadK[c.userTeamId] ?: 0), Fo.Text),
@@ -161,10 +165,10 @@ private fun RosterCapView(c: Career, act: HubActions, version: Int, back: Screen
                 sub = if (p.guaranteedK > 0) "${FrontOffice.money(p.guaranteedK)} gtd" else null) { act.go(Screen.PlayerDetail(p.id, here)) }
         }
         if (hurt.isNotEmpty() && pos == null) {
-            item { SectionLabel("Injured reserve", Modifier.padding(horizontal = 16.dp)) }
+            item { SectionLabel("Reserve list", Modifier.padding(horizontal = 16.dp)) }
             items(hurt, key = { "ir${it.id}" }) { p ->
-                MoneyRow(p, p.outReason ?: "", if (p.injured) "${p.injuryWeeks} wk" else "Activate", if (p.injured) Fo.Text2 else LocalAccent.current) {
-                    if (p.injured) act.go(Screen.PlayerDetail(p.id, here)) else act.update { msg = FrontOffice.fromReserve(it, p.id) ?: "${p.name} is back on the 53." }
+                MoneyRow(p, p.outReason ?: "", if (p.holdingOut) "Away" else if (p.injured) "${p.injuryWeeks} wk" else "Activate", if (p.injured || p.holdingOut) Fo.Text2 else LocalAccent.current) {
+                    if (p.injured || p.holdingOut) act.go(Screen.PlayerDetail(p.id, here)) else act.update { msg = FrontOffice.fromReserve(it, p.id) ?: "${p.name} is back on the 53." }
                 }
             }
         }
@@ -201,6 +205,7 @@ fun ContractPanel(c: Career, p: Player, act: HubActions) {
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("CANCEL", style = FoType.label) } },
         containerColor = Fo.Card,
     )
+    HoldoutCards(c, act, Screen.Hub(HubTab.OFFICE), only = p.id)
     Panel("Contract") {
         val left = p.contractEnd - FrontOffice.leagueYear(c) + 1
         KeyValueRow("Cap hit", if (left > 0) "${FrontOffice.money(p.salaryK)} a year" else "None")
@@ -212,7 +217,7 @@ fun ContractPanel(c: Career, p: Player, act: HubActions) {
         KeyValueRow("Worth on the open market", "${FrontOffice.money(FrontOffice.marketK(p, FrontOffice.leagueYear(c)))} a year")
         if (FrontOffice.ownsPosition(c.role, p.position)) Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("Release", Modifier.weight(1f)) { confirm = true }
-            if (p.reserve) SmallButton("Activate", Modifier.weight(1f), enabled = !p.injured) { act.update { msg = FrontOffice.fromReserve(it, p.id) } }
+            if (p.reserve && !p.holdingOut) SmallButton("Activate", Modifier.weight(1f), enabled = !p.injured) { act.update { msg = FrontOffice.fromReserve(it, p.id) } }
             else if (p.injured && c.phase != SeasonPhase.OFFSEASON) SmallButton("Injured reserve", Modifier.weight(1f)) { act.update { msg = FrontOffice.toReserve(it, p.id) } }
         }
         msg?.let { Text(it, style = FoType.small.copy(color = Fo.Gold), modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) }
@@ -269,7 +274,7 @@ internal fun MarketView(c: Career, act: HubActions, version: Int, modifier: Modi
     var msg by remember { mutableStateOf<String?>(null) }
     var bid by remember { mutableStateOf<Int?>(null) }
     val wave = c.phase == SeasonPhase.OFFSEASON && c.office.wave > 0
-    val list = remember(version, pos) { FrontOffice.freeAgents(c, pos, 80) }
+    val list = remember(version, pos) { FrontOffice.freeAgents(c, pos, 80).filter { !Waivers.onWaivers(c, it.id) } }
     bid?.let { id ->
         val p = c.league.freeAgents.firstOrNull { it.id == id }
         if (p == null) bid = null
@@ -331,6 +336,7 @@ fun IncomingTradeCard(c: Career, act: HubActions) {
             val p = c.roster.firstOrNull { it.id in t.sendPlayers }
             if (p != null) Text("${p.position.label} ${p.name}: ${p.overall} overall, age ${p.age}, ${dealText(c, p)}.", style = FoType.small, modifier = Modifier.padding(top = 4.dp))
             msg?.let { Text(it, style = FoType.small.copy(color = Fo.Bad)) }
+            GmViewLine(c, GmSay.trade(c, t)) { act.update { val m = FrontOffice.answerCall(it, true, insist = true); if (m != "It's a deal.") msg = m } }
             Gap(8.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton("Take the deal", Modifier.weight(1f)) { act.update { val m = FrontOffice.answerCall(it, true); if (m != "It's a deal.") msg = m } }
@@ -409,10 +415,12 @@ private fun TradeView(c: Career, act: HubActions, version: Int, back: Screen) {
                         }
                     }
                     answer?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)) }
+                    val deal = TradeOffer(team, send, get, sendPicks, getPicks)
+                    GmViewLine(c, GmSay.trade(c, deal)) { act.update { cc -> val a = FrontOffice.trade(cc, deal, insist = true); answer = a.message; if (a.accepted) clear() } }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SmallButton("Clear", Modifier.weight(1f)) { clear(); answer = null }
                         BigButton("Offer the trade", Modifier.weight(2f), gold = true, enabled = (send.size + get.size + sendPicks.size + getPicks.size) > 0) {
-                            act.update { cc -> val a = FrontOffice.trade(cc, TradeOffer(team, send, get, sendPicks, getPicks)); answer = a.message; if (a.accepted) clear() }
+                            act.update { cc -> val a = FrontOffice.trade(cc, deal); answer = a.message; if (a.accepted) clear() }
                         }
                     }
                 }
@@ -576,7 +584,9 @@ internal fun ProspectPage(c: Career, p: Player, act: HubActions, back: Screen) {
                 SmallButton(if (on) "★ On your board" else "Add to your board", Modifier.weight(1f), selected = on) { act.update { Draft.toggleBoard(it, p.id) } }
                 if (on && s.board.indexOf(p.id) > 0) SmallButton("Move up (No. ${s.board.indexOf(p.id) + 1})", Modifier.weight(1f)) { act.update { Draft.moveUp(it, p.id) } }
             }
-            if (Draft.yourTurn(c) && s.started) BigButton("Draft him with No. ${Draft.currentPick(c)}", Modifier.fillMaxWidth(), gold = true) {
+            val gmView = if (Draft.yourTurn(c) && s.started) GmSay.pick(c, p.id) else null
+            if (gmView != null) GmViewLine(c, gmView) { act.update { msg = Draft.pick(it, p.id, insist = true) }; if (msg == null) act.go(Screen.Offseason) }
+            if (gmView != null) BigButton("Draft him with No. ${Draft.currentPick(c)}", Modifier.fillMaxWidth(), gold = true, enabled = !gmView.blocked) {
                 act.update { msg = Draft.pick(it, p.id) }
                 act.go(Screen.Offseason)
             } else BigButton(if (r.level >= Draft.MAX_LEVEL) "Fully scouted" else "Send a scout (${plural(s.points, "trip")} left)", Modifier.fillMaxWidth(), gold = true, enabled = r.level < Draft.MAX_LEVEL && s.points > 0) {
