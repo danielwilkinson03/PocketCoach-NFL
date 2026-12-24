@@ -96,11 +96,14 @@ private fun ProDaysView(c: Career, act: HubActions, version: Int, here: Screen) 
             Hairline()
         }
         items(days, key = { it.college }) { d ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = if (d.attended) Alignment.Top else Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("${d.college} · ${plural(d.prospects.size, "prospect")}", style = FoType.bodyStrong)
                     if (d.attended) d.prospects.take(4).forEach { p ->
-                        Text("${short(p)}: ${showingText(PreDraft.showing(c, p.id) ?: 0).lowercase()}", style = FoType.small, modifier = Modifier.fillMaxWidth().clickable { act.go(Screen.Prospect(p.id, here)) }.heightIn(min = 48.dp).padding(vertical = 8.dp))
+                        Row(Modifier.fillMaxWidth().clickable { act.go(Screen.Prospect(p.id, here)) }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${short(p)}: ${showingText(PreDraft.showing(c, p.id) ?: 0).lowercase()}", style = FoType.small, modifier = Modifier.weight(1f))
+                            Text("›", style = FoType.body.copy(color = Fo.Muted))
+                        }
                     }
                     else Text(d.prospects.take(3).joinToString { short(it) }, style = FoType.small, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }

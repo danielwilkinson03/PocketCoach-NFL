@@ -20,6 +20,7 @@ import com.pocketcoach.app.ui.RankingsTab
 import com.pocketcoach.engine.data.DataPackLoader
 import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.model.TeamTheme
+import com.pocketcoach.engine.season.OffseasonStep
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.CareerMode
 import com.pocketcoach.engine.season.Difficulty
@@ -61,7 +62,7 @@ class ExpansionScreenshotTest {
 
     @Test
     fun ownerWantsToMove() {
-        val c = career("jax")
+        val c = career("jax").also { it.phase = SeasonPhase.OFFSEASON; it.offseasonStep = OffseasonStep.RESIGN }
         c.growth.talk = MoveTalk(2027, listOf("x_stl", "x_san", "x_tor"))
         paparazzi.snapshot { Studio(c) { LeagueMapContent(c, {}, {}, {}) } }
     }
