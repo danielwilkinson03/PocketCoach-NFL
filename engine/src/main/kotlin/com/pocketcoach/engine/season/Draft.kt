@@ -229,7 +229,8 @@ object Draft {
         val over = c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON
         val sos = c.teams.associate { it.id to TieBreakers.scheduleStrength(c, it.id) }
         return c.teams.sortedWith(
-            compareBy<TeamSeason> { if (over || c.phase == SeasonPhase.POSTSEASON) Postseason.roundReached(c, it.id) else 0 }
+            // New clubs pick first.
+            compareBy<TeamSeason> { if (Expansion.isNew(c, it.id)) 0 else 1 }.thenBy { if (over || c.phase == SeasonPhase.POSTSEASON) Postseason.roundReached(c, it.id) else 0 }
                 .thenBy { if (it.games == 0) it.strength / 200.0 else it.pct }.thenBy { sos[it.id] ?: 0.5 }.thenBy { it.id },
         ).map { it.id }.also { if (set) c.draft.order = it }
     }

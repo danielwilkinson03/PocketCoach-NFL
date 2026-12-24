@@ -71,7 +71,7 @@ object Uniforms {
         o?.mapValues { (_, v) -> TeamTheme.parse(v.jsonPrimitive.content) ?: 0 } ?: emptyMap()
 
     /** Every set a club wears; clubs missing from the pack get a plain home and road set from their colors. */
-    fun forTeam(info: TeamInfo): List<Uniform> = pack[info.id] ?: generated(info)
+    fun forTeam(info: TeamInfo): List<Uniform> = pack[info.id].takeIf { !info.rebranded } ?: generated(info)
 
     fun hasRealSets(teamId: String): Boolean = teamId in pack
 

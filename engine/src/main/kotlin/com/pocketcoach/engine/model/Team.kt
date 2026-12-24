@@ -33,6 +33,8 @@ data class TeamInfo(
     val titles: List<Int> = emptyList(),
     /** Logo file inside the data pack folder (datapack/logos/...). */
     val logo: String = "",
+    /** Took a new name and colors during the career (or joined the league in it): the real uniforms no longer apply. */
+    val rebranded: Boolean = false,
 ) {
     /** "AFC" or "NFC". */
     val conference: String get() = division.substringBefore(' ')
@@ -134,6 +136,27 @@ data class VenueInfo(
     /** Painted field color ("#1F4FB8") for the few famous non-green fields; null = green. Hand-kept in tools/datapack/venue_overrides.json. */
     val turfColor: String? = null,
 )
+
+/** A name and two colors a club can take in a new city. */
+@Serializable
+data class MarketLook(val nickname: String, val primaryColor: String, val secondaryColor: String)
+
+/** A city without a club (datapack/expansion.json): clubs can move there, or it can win an expansion club. [region] is the division that suits it. */
+@Serializable
+data class Market(
+    val id: String,
+    val club: String,
+    val abbr: String,
+    val city: String,
+    val state: String,
+    val region: String,
+    val brand: Int,
+    val looks: List<MarketLook>,
+    val stadium: VenueInfo,
+)
+
+@Serializable
+data class PackMarkets(val markets: List<Market> = emptyList())
 
 @Serializable
 data class PackVenues(val venues: List<VenueInfo>)

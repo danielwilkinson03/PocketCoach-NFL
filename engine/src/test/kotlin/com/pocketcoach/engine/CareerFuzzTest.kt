@@ -20,7 +20,7 @@ class CareerFuzzTest {
         assertEquals(c.roster.size, c.roster.map { it.id }.toSet().size, "roster ids: $at")
         val ids = c.roster.map { it.id }.toSet()
         assertTrue(c.depth.values.flatten().all { it in ids }, "depth chart lists only your players: $at")
-        assertEquals(224, c.office.picks.count { it.season == FrontOffice.nextDraft(c) } + (if (c.draft.season == FrontOffice.nextDraft(c)) c.draft.selections.size else 0), "seven rounds of picks: $at")
+        assertEquals(7 * c.teams.size, c.office.picks.count { it.season == FrontOffice.nextDraft(c) } + (if (c.draft.season == FrontOffice.nextDraft(c)) c.draft.selections.size else 0), "seven rounds of picks: $at")
         for (t in c.teams) if (t.id != c.userTeamId) {
             if (c.phase != SeasonPhase.OFFSEASON) assertEquals(53, FrontOffice.rosterOf(c, t.id).size, "${t.id} has 53 players: $at")
             assertTrue(FrontOffice.rosterOf(c, t.id).size <= FrontOffice.CAMP_LIMIT, "${t.id} camp roster: $at")
@@ -51,16 +51,17 @@ class CareerFuzzTest {
     }
     private var trades = 0
 
-    fun career(seed: Long, seasons: Int, role: Role, team: String) {
+    fun career(seed: Long, seasons: Int, role: Role, team: String, pace: GrowthPace = GrowthPace.NORMAL) {
         val rng = Random(seed)
         var c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, team, role, Difficulty.entries[rng.nextInt(Difficulty.entries.size)], seed)
+        c.growth.pace = pace
         check(c, "new")
         repeat(seasons) {
             var guard = 0
             while (c.phase != SeasonPhase.REVIEW && guard++ < 60) { meddle(c, rng); check(c, "week"); LeagueMeasure.playWeek(c); if (guard == 8) c = SaveCodec.decode(SaveCodec.encode(c)) }
             SeasonEngine.reviewSeason(c)
-            assertEquals(272, c.schedule.count { it.week <= 18 && it.played })
-            assertTrue(c.teams.all { it.games == 17 })
+            assertEquals(c.teams.count { !Expansion.isNew(c, it.id) } * 17 / 2, c.schedule.count { it.week <= 18 && it.played })
+            assertTrue(c.teams.all { it.games == 17 || Expansion.isNew(c, it.id) })
             c.offers.filter { it.status != OfferStatus.OFFERED }.forEach { it.status = OfferStatus.OFFERED }
             SeasonEngine.beginOffseason(c, if (c.fired || rng.nextInt(3) == 0) c.offers.randomOrNull(rng) else null)
             check(c, "offseason")
@@ -83,6 +84,8 @@ class CareerFuzzTest {
     }
 
     @Test fun headCoach() = career(3L, 2, Role.HC, "nyj")
+    /** The league grows to 34 clubs along the way. */
+    @Test fun growingLeague() = career(6L, 4, Role.HC, "ten", GrowthPace.SOON)
     @Test fun offensiveCoordinator() = career(4L, 2, Role.OC, "dal")
     @Test fun defensiveCoordinator() = career(5L, 2, Role.DC, "lv")
     @Test fun more() { val n = System.getenv("FUZZ")?.toInt() ?: return; repeat(n) { career(100L + it, 2, Role.entries.filter { r -> r != Role.HC || true }.let { l -> l[it % l.size] }, DataPackLoader.load().teams[(it * 7) % 32].id) } }

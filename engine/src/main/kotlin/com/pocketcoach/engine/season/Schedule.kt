@@ -33,7 +33,7 @@ object Schedule {
         val pack = DataPackLoader.schedule()
         if (pack != null && pack.season == c.season) return pack.games.map { g ->
             ScheduledGame(g.week, g.home, g.away, division = c.info(g.home).division == c.info(g.away).division, neutral = g.neutral,
-                venue = g.venue, city = g.city.ifEmpty { if (g.neutral) "" else c.info(g.home).city }, date = g.date, time = g.time, rivalry = Rivalries.nameFor(g.home, g.away))
+                venue = g.venue, city = g.city.ifEmpty { if (g.neutral) "" else c.info(g.home).city }, date = g.date, time = g.time, rivalry = Expansion.rivalryName(c, g.home, g.away))
         }
         val games = matchups(c)
         return dress(c, assignWeeks(games, thanksgivingWeek(c.season), rng), rng)
@@ -70,6 +70,8 @@ object Schedule {
         val season = c.season
         val out = mutableListOf<Match>()
         val byDiv = c.divisions.associateWith { places(c, it) }
+        // With new clubs in the league some divisions have five, and the formula below no longer adds up.
+        if (byDiv.values.any { it.size != 4 }) return ExpandedSchedule.pairings(byDiv, season, Random(c.worldSeed * 67 + season)).map { Match(it.home, it.away, it.division) }
         // Fixed order in each division for the home-and-away pattern, so it flips from one meeting to the next.
         val fixed = byDiv.mapValues { it.value.sorted() }
         for (ids in fixed.values) for (i in ids.indices) for (j in ids.indices) if (i != j) out += Match(ids[i], ids[j], true)
@@ -126,9 +128,12 @@ object Schedule {
         // Week 18: one of the three ways to pair off each division.
         val divisions = games.filter { it.division }.groupBy { setOf(it.home, it.away) }
         val seen = mutableSetOf<String>()
+        // Five-club divisions have one club left over each: the two of them play each other.
+        val big = teams.filter { t -> divisions.keys.count { t in it } == 4 }
+        if (big.isNotEmpty()) games.filter { !it.division && it.home in big && it.away in big }.random(rng).let { put(it, WEEKS); seen += it.home; seen += it.away }
         for (t in teams.shuffled(rng)) {
             if (t in seen) continue
-            val foes = divisions.keys.filter { t in it }.map { (it - t).first() }
+            val foes = divisions.keys.filter { t in it }.map { (it - t).first() }.filter { it !in seen }
             val foe = foes.shuffled(rng).first()
             val rest = foes - foe
             put(divisions.getValue(setOf(t, foe)).random(rng), WEEKS)
@@ -222,7 +227,7 @@ object Schedule {
             fun draw(m: Match): Double {
                 val h = c.ts(m.home); val a = c.ts(m.away)
                 val star = listOf(h, a).sumOf { (it?.strength ?: 70) + (c.info(it?.id ?: "").brand) * 0.35 }
-                return star + (if (m.division) 6 else 0) + (if (Rivalries.nameFor(m.home, m.away).isNotEmpty()) 8 else 0) + rng.nextDouble() * 10 -
+                return star + (if (m.division) 6 else 0) + (if (Expansion.rivalryName(c, m.home, m.away).isNotEmpty()) 8 else 0) + rng.nextDouble() * 10 -
                     listOf(m.home, m.away).sumOf { (nights[it] ?: 0) * 9 }
             }
             val left = list.sortedByDescending(::draw).toMutableList()
@@ -230,7 +235,7 @@ object Schedule {
                 left.remove(m)
                 if (night) listOf(m.home, m.away).forEach { nights[it] = (nights[it] ?: 0) + 1 }
                 out += ScheduledGame(week, m.home, m.away, m.division, venue = c.info(m.home).stadium, city = c.info(m.home).city,
-                    date = date.toString(), time = time, rivalry = Rivalries.nameFor(m.home, m.away))
+                    date = date.toString(), time = time, rivalry = Expansion.rivalryName(c, m.home, m.away))
             }
             if (week == 1) {
                 // The champion raises its banner on opening night.

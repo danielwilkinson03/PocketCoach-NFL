@@ -112,7 +112,7 @@ object Postseason {
                 val info = c.info(home)
                 c.schedule += ScheduledGame(week, home, away, division = false, label = if (label == CONFERENCE) "$conf $CONFERENCE" else label,
                     venue = info.stadium, city = info.city, date = dateFor(c, week, label), time = if (label == CONFERENCE && conf == "AFC") "15:00" else if (label == CONFERENCE) "18:30" else listOf("16:30", "20:15", "13:00")[left.size % 3],
-                    rivalry = Rivalries.nameFor(home, away))
+                    rivalry = Expansion.rivalryName(c, home, away))
             }
         }
     }

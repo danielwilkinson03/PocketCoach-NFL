@@ -3,6 +3,8 @@ package com.pocketcoach.engine.data
 import com.pocketcoach.engine.model.DataPack
 import com.pocketcoach.engine.model.PackCoach
 import com.pocketcoach.engine.model.PackCoaches
+import com.pocketcoach.engine.model.Market
+import com.pocketcoach.engine.model.PackMarkets
 import com.pocketcoach.engine.model.PackPlayer
 import com.pocketcoach.engine.model.PackRivalries
 import com.pocketcoach.engine.model.PackSchedule
@@ -42,6 +44,7 @@ object DataPackLoader {
         text("venues.json")?.let { json.decodeFromString(PackVenues.serializer(), it).venues } ?: emptyList()
     }
     private val venueByName by lazy { venueCache.associateBy { it.name.lowercase() } }
+    private val marketCache by lazy { text("expansion.json")?.let { json.decodeFromString(PackMarkets.serializer(), it).markets }.orEmpty() }
     private val rivalryCache by lazy { text("rivalries.json")?.let { json.decodeFromString(PackRivalries.serializer(), it) } }
     private val coachCache by lazy { text("coaches.json")?.let { json.decodeFromString(PackCoaches.serializer(), it).coaches }.orEmpty().associateBy { it.team } }
     private val collegeCache by lazy {
@@ -53,7 +56,10 @@ object DataPackLoader {
     /** A stadium by name, or the main stadium in a city as a fallback. */
     fun venue(name: String, city: String = ""): VenueInfo? =
         venueByName[name.lowercase()].takeIf { name.isNotBlank() }
+            ?: marketCache.firstOrNull { name.isNotBlank() && it.stadium.name.equals(name, ignoreCase = true) }?.stadium
             ?: venueCache.filter { city.isNotBlank() && it.city.equals(city, ignoreCase = true) }.maxByOrNull { it.capacity }
+    /** Cities that can get a club during a career. */
+    fun markets(): List<Market> = marketCache
     fun rivalries(): PackRivalries? = rivalryCache
     fun schedule(): PackSchedule? = scheduleCache
     fun rosters(): Map<String, List<PackPlayer>> = rosterCache
