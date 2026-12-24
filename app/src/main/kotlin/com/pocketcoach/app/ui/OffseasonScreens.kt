@@ -192,6 +192,10 @@ fun OffseasonScreen(vm: AppViewModel) {
         OffseasonStrip(c.offseasonStep)
         if (c.offseasonStep != OffseasonStep.NONE) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (com.pocketcoach.engine.season.HallDay.isDay(c)) {
+                    val asked = com.pocketcoach.engine.season.HallDay.askedBy(c) != null && com.pocketcoach.engine.season.HallDay.toneGiven(c) == null
+                    SmallButton("Hall of Fame day" + if (asked) " (you're asked to speak)" else "", selected = asked) { vm.go(Screen.HallDay) }
+                }
                 SmallButton("Front office" + if (c.office.incoming != null) " (trade offer)" else "", selected = c.office.incoming != null) {
                     vm.go(Screen.Office(if (c.office.incoming != null) OfficeView.TRADES else OfficeView.ROSTER, Screen.Offseason))
                 }

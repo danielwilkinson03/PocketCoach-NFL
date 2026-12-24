@@ -685,7 +685,7 @@ object News {
         }
 
         // 8. MVP watch: the same stats-based race as the awards screen; once the trophy is handed out, the winner.
-        val mvp = Honors.season(c, c.season)?.awards?.firstOrNull { it.award == Award.MVP }
+        val mvp = Honors.season(c, c.season)?.let { HonorsNight.public(c, it) }?.firstOrNull { it.award == Award.MVP }
         if (mvp != null) {
             val w = mvp.winner
             segs += ShowSegment("The ${Award.MVP.short} winner", "PLAYERS", listOf(

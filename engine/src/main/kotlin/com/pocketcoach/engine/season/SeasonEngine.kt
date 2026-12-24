@@ -193,10 +193,10 @@ object SeasonEngine {
     fun gameSetup(c: Career, mode: PlayMode, hcOffense: Boolean, hcDefense: Boolean, scouting: Boolean = true, playbook: com.pocketcoach.engine.sim.CustomPlaybook = c.customPlays, separateAnimRng: Boolean = true, rules: com.pocketcoach.engine.sim.GameRules = c.rulebook.rules, uniform: Int = -1, gate: Boolean = true): GameSetup {
         val game = c.userGameThisWeek() ?: error("No game this week")
         val userHome = game.homeId == c.userTeamId
-        val me = userGameTeam(c, c.prep.gamePlan, OpponentFilm.reads(c))
+        val me = userGameTeam(c, c.prep.gamePlan, SuperBowlWeek.film(c, OpponentFilm.reads(c)))
         val opp = opponentGameTeam(c, game.opponentOf(c.userTeamId))
         // Bulletin-board material from your press conference fires them up.
-        if (Media.opponentFiredUp(c)) opp.chemistry = (opp.chemistry + 1).coerceAtMost(1)
+        if (Media.opponentFiredUp(c) || SuperBowlWeek.opponentFiredUp(c)) opp.chemistry = (opp.chemistry + 1).coerceAtMost(1)
         // Sending out the backups is an insult to a division rival.
         if (RestStarters.insulted(c)) opp.chemistry = (opp.chemistry + 1).coerceAtMost(1)
         me.matchups = WeekPlanner.gameMatchups(c, me, opp)
@@ -232,6 +232,7 @@ object SeasonEngine {
             uniforms = UniformDay.matchup(c, game, uniform),
             injuries = true,
             rules = rules,
+            longHalftime = Postseason.isSuperBowl(game),
         )
     }
 
@@ -283,6 +284,7 @@ object SeasonEngine {
         if (c.discipline.case != null) Discipline.staffDecides(c)
         if (!c.prep.practiceApplied) {
             WeekPlanner.applyPractice(c)
+            SuperBowlWeek.afterPractice(c)
             c.prep.practiceApplied = true
         }
     }
@@ -367,6 +369,8 @@ object SeasonEngine {
     fun endWeek(c: Career, userClips: List<Clip> = emptyList(), hurtInGame: Set<Int> = emptySet()): Boolean {
         if (c.userGameThisWeek() != null) return false
         if (c.phase == SeasonPhase.REVIEW || c.phase == SeasonPhase.OFFSEASON) return false
+        // Super Bowl week without you: the game is played and the season is over.
+        if (BigStage.isWeek(c)) { Postseason.simWithoutYou(c, through = true); return true }
         val rng = Random(c.worldSeed + c.season * 977L + c.week * 13L)
         // A bye week: the practice plan still runs (development and injury risk), and players get extra rest.
         val bye = c.phase == SeasonPhase.REGULAR && c.schedule.none { it.week == c.week && it.involves(c.userTeamId) }

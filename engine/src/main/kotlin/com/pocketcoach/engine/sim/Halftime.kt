@@ -101,6 +101,15 @@ object Halftime {
         else -> HalftimeSpeech.CALM to null
     }
 
+    /** What a computer staff works on when a long halftime leaves time for it: whatever hurt most in the first half. */
+    fun aiFix(stats: TeamStats, oppStats: TeamStats): FixTarget = when {
+        stats.turnovers >= 2 -> FixTarget.BALL_SECURITY
+        oppStats.rushYds >= 80 && oppStats.rushYds > oppStats.passYds -> FixTarget.RUN_DEFENSE
+        oppStats.passYds >= 130 -> FixTarget.PASS_DEFENSE
+        stats.rushYds < 40 -> FixTarget.RUN_GAME
+        else -> FixTarget.PROTECTION
+    }
+
     /** The computer staff's second-half offense: chase points when behind, shorten the game when ahead. */
     fun aiOffStyle(diff: Int): OffStyle = when {
         diff <= -14 -> OffStyle.PASS_FIRST

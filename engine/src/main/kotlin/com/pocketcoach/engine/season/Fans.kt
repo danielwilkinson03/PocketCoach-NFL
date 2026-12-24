@@ -348,6 +348,9 @@ object Fans {
     /** A summer in front of the Hard Knocks cameras. */
     fun cameras(c: Career, delta: Int, why: String) = move(c, delta, why)
 
+    /** Something you said or won on the league's biggest stage ([BigStage]). */
+    fun bigStage(c: Career, delta: Int, why: String) = move(c, delta, why)
+
     /** Club greats back in the building for rivalry week. */
     fun legendsBack(c: Career) = move(c, 2, "The legends came back for rivalry week")
 
