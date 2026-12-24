@@ -31,6 +31,11 @@ data class FilmReads(val theirConcepts: Set<OffConcept> = emptySet(), val theirC
     }
 }
 
+/** How long the starters play in a preseason game. */
+enum class StarterPlan(val label: String) {
+    SIT("Sit them out"), SERIES("One series"), QUARTER("One quarter"), HALF("One half");
+}
+
 /** Who plays in a blowout when the user takes over from the automatic rule (see [GameTeam.subs]). */
 enum class SubMode(val label: String) {
     /** The staff decides: starters rest in a blowout and come back if it tightens up. */
@@ -123,6 +128,30 @@ class GameTeam(
 
     /** Starters are resting (a blowout, the automatic rule): the next men up on the depth chart play instead. Kickers stay. */
     var resting: Boolean = false
+
+    /** Preseason only: how long the starters play. Then the second string plays, and the third string gets the 4th quarter. */
+    var starterPlan: StarterPlan = StarterPlan.QUARTER
+    /** Which string plays while the starters rest: 1 = the second, 2 = the third. */
+    private var restString: Int = 1
+
+    /** Preseason: who should be out there in [quarter]. Returns the change to announce, or null. */
+    fun preseasonSubs(quarter: Int, firstSeriesDone: Boolean): String? {
+        val sit = when (starterPlan) {
+            StarterPlan.SIT -> true
+            StarterPlan.SERIES -> firstSeriesDone || quarter > 1
+            StarterPlan.QUARTER -> quarter > 1
+            StarterPlan.HALF -> quarter > 2
+        }
+        val string = if (quarter >= 4) 2 else 1
+        val was = resting to restString
+        resting = sit
+        restString = string
+        return when {
+            sit && !was.first -> "${info.abbr}'s starters are done for the day."
+            sit && string != was.second -> "${info.abbr} sends in the third string."
+            else -> null
+        }
+    }
 
     /**
      * Players hurt during this game and not (yet) back in: they sit until the trainers clear them. See
@@ -251,6 +280,7 @@ class GameTeam(
     /** Start the game over from the weekly depth chart with no subs (a replay builds the game again from the same teams). */
     fun resetForNewGame() {
         resting = false
+        restString = 1
         gamePlan = start.plan; offStyle = start.off; defStyle = start.def
         liftOff = start.liftOff; liftDef = start.liftDef; fix = start.fix; fixLift = start.fixLift
         gameDepth.clear(); gameDepth.putAll(depth)
@@ -269,6 +299,8 @@ class GameTeam(
         // The matchups in force now (halftime changes included): a new game starts from [matchups], so hand it those.
         GameTeam(info, players, gameDepth.toMap(), offenseCoach, defenseCoach, defTendencies, offTendencies, gamePlan, chemistry, style, film, rotationNow.toMap(), liveMatchups).also {
             it.resting = resting
+            it.starterPlan = starterPlan
+            it.restString = restString
             it.liveMatchups = liveMatchups
             it.subModes.putAll(subModes)
             it.energyNow.putAll(energyNow)
@@ -298,7 +330,7 @@ class GameTeam(
         val ordered = depthOrder(pos)
         val healthy = ordered.filter { !it.injured && it.id !in sidelined && !it.suspended && !it.reserve }
         val pick = if (rest && pos != Position.K && pos != Position.P && healthy.size > n) {
-            (healthy.drop(n) + healthy.take(n).reversed()).take(n)
+            (healthy.drop(n * restString) + healthy.take(n * restString).reversed()).take(n)
         } else if (breather.isNotEmpty() && healthy.any { it.id in breather }) {
             // Rotation: the next fresh man on the depth chart spells a tired starter and takes his spot
             // (the left tackle's sub plays left tackle). With nobody fresh left, the starter stays in.

@@ -711,21 +711,32 @@ object SeasonEngine {
                 Draft.finishAll(c)
                 Fans.draftPosts(c)
                 c.offseasonStep = OffseasonStep.SUMMER
+                HardKnocks.choose(c)
             }
             OffseasonStep.SUMMER -> {
                 Conditioning.runSummer(c)
                 c.offseasonStep = OffseasonStep.CAMP
                 CampGame.state(c)
+                HardKnocks.campOpens(c)
             }
             OffseasonStep.CAMP -> {
                 finishCamp(c, campFocus ?: Focus.FUNDAMENTALS)
+                c.offseasonStep = OffseasonStep.PRESEASON
+                Preseason.open(c)
+            }
+            OffseasonStep.PRESEASON -> {
+                Preseason.finish(c)
                 c.offseasonStep = OffseasonStep.CUTS
+                HardKnocks.cutdownDay(c)
             }
             OffseasonStep.CUTS -> {
+                Preseason.staffReserve(c)
                 val cut = FrontOffice.staffCuts(c)
                 if (cut.isNotEmpty()) c.news.add(0, "Final cuts: ${plural(cut.size, "player")} released to get to ${FrontOffice.ROSTER_LIMIT}.")
                 FrontOffice.fillSquad(c)
                 startNextSeason(c)
+                Preseason.openingDay(c)
+                HardKnocks.finale(c)
             }
         }
     }

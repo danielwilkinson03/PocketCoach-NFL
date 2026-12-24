@@ -81,6 +81,8 @@ data class GameSetup(
     val postseason: Boolean = false,
     /** The rulebook this game is played under (a career's competition committee can change it; default: the real 2026 rules). */
     val rules: GameRules = GameRules(),
+    /** A preseason game: starters come out on each team's [GameTeam.starterPlan], and a tie stays a tie (no overtime). */
+    val preseason: Boolean = false,
 )
 
 /**
@@ -2180,6 +2182,12 @@ class GameSim(val setup: GameSetup) {
      * so a blowout ends with backups on the field, like a real Sunday.
      */
     private fun updateResting() {
+        if (setup.preseason) {
+            // "One series" is over once both offenses have had the ball.
+            val series = drives.size > 2 || (drives.size == 2 && drive == null)
+            for (side in TeamSide.entries) team(side).preseasonSubs(quarter, series)?.let { log += it }
+            return
+        }
         for (side in TeamSide.entries) {
             val t = team(side)
             val lead = score(side) - score(side.other())
@@ -3298,7 +3306,7 @@ class GameSim(val setup: GameSetup) {
                 text = "Halftime."
             }
             else -> {
-                if (homeScore != awayScore) {
+                if (homeScore != awayScore || setup.preseason) {
                     closeDrive("End of game")
                     phase = Phase.OVER
                     overAnnounced = true

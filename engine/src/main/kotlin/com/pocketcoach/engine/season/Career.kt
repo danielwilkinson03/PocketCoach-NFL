@@ -26,7 +26,7 @@ enum class SeasonPhase { REGULAR, POSTSEASON, REVIEW, OFFSEASON }
 @Serializable
 enum class OffseasonStep(val label: String) {
     NONE("Season"), RESIGN("Your free agents"), FREE_AGENCY("Free agency"), DRAFT("NFL Draft"), SUMMER("Summer conditioning"),
-    CAMP("Training camp"), CUTS("Cut to 53"),
+    CAMP("Training camp"), PRESEASON("Preseason"), CUTS("Cut to 53"),
 }
 
 @Serializable
@@ -348,6 +348,8 @@ class Career(
     var yearbook: YearbookState = YearbookState(),
     /** Offseason position changes, kept so this offseason's moves can be undone. */
     var positionMoves: MutableList<PositionMove> = mutableListOf(),
+    /** Preseason games and the Hard Knocks show. */
+    var summerCamp: SummerCampState = SummerCampState(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 
