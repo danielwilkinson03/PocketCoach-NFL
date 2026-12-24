@@ -152,6 +152,7 @@ fun App(vm: AppViewModel) {
         Screen.DepthChart -> vm.depthChartBack
         is Screen.PlayerDetail -> s.back
         is Screen.Prospect -> s.back
+        is Screen.DraftRoad -> s.back
         is Screen.Office -> s.back
         Screen.Staff -> if (vm.career?.phase == com.pocketcoach.engine.season.SeasonPhase.OFFSEASON) Screen.Offseason else Screen.Hub(HubTab.CAREER)
         is Screen.CoachingTree -> s.back
@@ -221,6 +222,7 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         Screen.Offseason -> OffseasonScreen(vm)
         is Screen.PlayerDetail -> PlayerDetailScreen(vm, s.id, s.back)
         is Screen.Prospect -> com.pocketcoach.app.ui.ProspectScreen(vm, s.id, s.back)
+        is Screen.DraftRoad -> com.pocketcoach.app.ui.DraftRoadScreen(vm, s.view, s.back)
         is Screen.Office -> com.pocketcoach.app.ui.OfficeScreen(vm, s.view, s.back)
         Screen.Staff -> com.pocketcoach.app.ui.StaffScreen(vm)
         is Screen.CoachingTree -> com.pocketcoach.app.ui.CoachingTreeScreen(vm, s.back)

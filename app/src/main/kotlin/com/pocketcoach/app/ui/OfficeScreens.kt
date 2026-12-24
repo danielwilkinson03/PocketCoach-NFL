@@ -505,6 +505,7 @@ private fun ScoutingView(c: Career, act: HubActions, version: Int, back: Screen)
                     SmallButton("Your board", Modifier.weight(1f), selected = board) { board = true }
                     if (s.points > 0) SmallButton("Staff scout", Modifier.weight(1f)) { act.update { Draft.staffScout(it) } }
                 }
+                DraftRoadButton(c, act, here, Modifier.fillMaxWidth())
             }
             PositionChips(pos) { pos = it }
             TableHeader("Rank" to 0.5f, "Prospect" to 3f, "Scouts say" to 1.4f, end = setOf(2))
@@ -557,11 +558,12 @@ internal fun ProspectPage(c: Career, p: Player, act: HubActions, back: Screen) {
                 KeyValueRow("Best trait", if (r.level >= 1) best.replaceFirstChar { it.uppercase() } else "Not known yet")
                 Hairline(Fo.LineSoft)
                 KeyValueRow("Needs work", if (r.level >= 2) worst.replaceFirstChar { it.uppercase() } else "Not known yet")
-                if (r.level >= 2) {
+                if (r.level >= 2 || com.pocketcoach.engine.season.PreDraft.metHim(c, p.id)) {
                     Hairline(Fo.LineSoft)
                     KeyValueRow("Personality", com.pocketcoach.engine.model.Personality.of(p).label)
                 }
             }
+            if (gone == null) ProspectRoadPanel(c, p)
             val mates = c.roster.filter { it.position == p.position }.sortedByDescending { it.overall }.take(3)
             Panel("Your ${p.position.label} room") {
                 mates.forEachIndexed { i, m -> if (i > 0) Hairline(Fo.LineSoft); KeyValueRow("${m.name}, age ${m.age}", "${m.overall}") }
@@ -576,6 +578,7 @@ internal fun ProspectPage(c: Career, p: Player, act: HubActions, back: Screen) {
                 SmallButton(if (on) "★ On your board" else "Add to your board", Modifier.weight(1f), selected = on) { act.update { Draft.toggleBoard(it, p.id) } }
                 if (on && s.board.indexOf(p.id) > 0) SmallButton("Move up (No. ${s.board.indexOf(p.id) + 1})", Modifier.weight(1f)) { act.update { Draft.moveUp(it, p.id) } }
             }
+            ProspectRoadButtons(c, p, act) { msg = it }
             if (Draft.yourTurn(c) && s.started) BigButton("Draft him with No. ${Draft.currentPick(c)}", Modifier.fillMaxWidth(), gold = true) {
                 act.update { msg = Draft.pick(it, p.id) }
                 act.go(Screen.Offseason)

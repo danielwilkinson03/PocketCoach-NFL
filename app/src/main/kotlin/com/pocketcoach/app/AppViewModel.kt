@@ -48,6 +48,8 @@ sealed interface Screen {
     data class PlayerDetail(val id: Int, val back: Screen) : Screen
     /** One player in this year's draft class. */
     data class Prospect(val id: Int, val back: Screen) : Screen
+    /** Between the combine and the draft: trips, visits, rumors and mock drafts. */
+    data class DraftRoad(val view: com.pocketcoach.app.ui.RoadView, val back: Screen) : Screen
     /** The front office: roster and cap, free agents, trades, scouting. */
     data class Office(val view: com.pocketcoach.app.ui.OfficeView, val back: Screen) : Screen
     data object Staff : Screen

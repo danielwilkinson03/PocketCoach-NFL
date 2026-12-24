@@ -348,6 +348,8 @@ class Career(
     var yearbook: YearbookState = YearbookState(),
     /** Offseason position changes, kept so this offseason's moves can be undone. */
     var positionMoves: MutableList<PositionMove> = mutableListOf(),
+    /** The road to the draft: pro days, visits, rumors, mock drafts and draft-night calls. */
+    var road: DraftRoad = DraftRoad(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 

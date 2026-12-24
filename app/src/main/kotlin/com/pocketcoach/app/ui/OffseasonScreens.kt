@@ -203,6 +203,7 @@ fun OffseasonScreen(vm: AppViewModel) {
                 SmallButton("Front office" + if (c.office.incoming != null) " (trade offer)" else "", selected = c.office.incoming != null) {
                     vm.go(Screen.Office(if (c.office.incoming != null) OfficeView.TRADES else OfficeView.ROSTER, Screen.Offseason))
                 }
+                DraftRoadButton(c, vm.hubActions(), Screen.Offseason)
                 if (com.pocketcoach.engine.season.PositionChanges.windowOpen(c)) {
                     val n = c.positionMoves.count { it.season == c.season }
                     SmallButton("Position changes" + if (n > 0) " ($n)" else "") { vm.go(Screen.Positions()) }
@@ -384,6 +385,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.DraftStep(c: Career,
                         }
                     }
                 }
+                DraftCallsPanel(c, act, version) { msg = it }
                 Text(yourPicksLine(c), style = FoType.small.copy(color = Fo.Gold))
                 if (c.role != Role.HC) Text("The head coach and general manager make the picks. Players you put on your board get a closer look.", style = FoType.small)
                 val recent = s.selections.takeLast(if (yours) 3 else 8).reversed()

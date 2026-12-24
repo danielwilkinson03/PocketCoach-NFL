@@ -683,6 +683,7 @@ object SeasonEngine {
         c.news.addAll(0, League.retirements(c))
         FrontOffice.openOffseason(c)
         Draft.holdCombine(c)
+        PreDraft.open(c)
         // The competition committee meets in March: maybe a rule change for next season, which you can weigh in on.
         RulesCommittee.meet(c)
     }
@@ -698,11 +699,13 @@ object SeasonEngine {
                     gone.take(4).joinToString { "${it.position.label} ${it.name}" } + (if (gone.size > 4) " and more." else "."))
                 Fans.lostPlayers(c, gone)
                 c.offseasonStep = OffseasonStep.FREE_AGENCY
+                PreDraft.step(c)
                 FrontOffice.maybeCall(c)
             }
             OffseasonStep.FREE_AGENCY -> {
                 while (c.office.wave > 0) nextWave(c)
                 c.offseasonStep = OffseasonStep.DRAFT
+                PreDraft.step(c)
                 Draft.staffScout(c)
                 Draft.open(c)
                 FrontOffice.maybeCall(c)

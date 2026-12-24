@@ -768,7 +768,7 @@ object FrontOffice {
         return null
     }
 
-    private fun carryOut(c: Career, t: TradeOffer) {
+    internal fun carryOut(c: Career, t: TradeOffer) {
         val mine = t.sendPlayers.mapNotNull { id -> c.roster.firstOrNull { it.id == id } }
         val theirs = theirs(c, t)
         val file = c.league.clubs[t.teamId]!!
