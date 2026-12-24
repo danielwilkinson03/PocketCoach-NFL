@@ -104,6 +104,14 @@ sealed interface Screen {
     data class Scrapbook(val back: Screen = Hub(HubTab.CAREER)) : Screen
     /** One season's yearbook page. */
     data class YearbookPage(val season: Int, val back: Screen) : Screen
+    /** Your club is in the Super Bowl: the extra week, the trip and media night. */
+    data object SuperBowlWeek : Screen
+    data object HonorsNight : Screen
+    data object ProBowl : Screen
+    /** This summer's Hall of Fame class. */
+    data object HallDay : Screen
+    /** Your own induction, from the yearbook [id]. */
+    data class Induction(val id: String, val fresh: Boolean) : Screen
 }
 
 /**
@@ -1003,6 +1011,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (yb == null) { loadError = "That yearbook couldn't be opened."; screen = Screen.Title; return }
         openYearbook = yb
         go(Screen.Yearbook(id, fresh))
+    }
+
+    /** Your Hall of Fame speech: kept in the yearbook for good. */
+    fun giveHallSpeech(id: String, presenter: String, thanks: List<com.pocketcoach.engine.season.Thanks>) {
+        val yb = openYearbook ?: return
+        if (!com.pocketcoach.engine.season.HallDay.give(yb, presenter, thanks)) return
+        if (!retiredStore.saveYearbook(id, yb)) busyError = "Couldn't save your speech. Free up some space on the phone and try again."
+        haptics.touchdown()
+        version++
     }
 
     /** Save the open yearbook as a web page the player picked. */

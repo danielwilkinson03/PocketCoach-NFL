@@ -58,7 +58,7 @@ fun RestTravelPanel(c: Career, act: HubActions) {
             Hairline(Fo.LineSoft)
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text("When do you fly out?", style = FoType.bodyStrong)
-                Text("Going two days early halves what the flight costs you, but you lose prep time: ${WeekPlanner.MAX_PLAN_POINTS - 1} game plan keys instead of ${WeekPlanner.MAX_PLAN_POINTS}.", style = FoType.small)
+                Text("Going two days early halves what the flight costs you, but you lose prep time: ${WeekPlanner.maxPlanPoints(c) - 1} game plan keys instead of ${WeekPlanner.maxPlanPoints(c)}.", style = FoType.small)
                 Gap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton("Usual flight", Modifier.weight(1f), selected = !early) { act.tick(); act.update { TravelRest.setFlyEarly(it, false) } }

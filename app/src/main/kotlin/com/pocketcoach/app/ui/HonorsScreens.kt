@@ -154,7 +154,8 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
             }
         }
     }
-    val mvp = s.awards.firstOrNull { it.award == com.pocketcoach.engine.season.Award.MVP }
+    val open = com.pocketcoach.engine.season.HonorsNight.public(c, s)
+    val mvp = open.firstOrNull { it.award == com.pocketcoach.engine.season.Award.MVP }
     if (mvp != null) {
         SectionLabel(Award.MVP.label)
         PcCard(Modifier.fillMaxWidth(), highlight = true) {
@@ -174,7 +175,8 @@ private fun SeasonAwards(c: Career, s: SeasonHonors) {
         }
     }
     SectionLabel("NFL Honors")
-    s.awards.filter { it.award != com.pocketcoach.engine.season.Award.MVP }.forEach { a ->
+    if (open.size < s.awards.size) PcCard(Modifier.fillMaxWidth()) { Text("The votes are in. The winners are read out at NFL Honors, in Super Bowl week.", style = FoType.small) }
+    open.filter { it.award != com.pocketcoach.engine.season.Award.MVP }.forEach { a ->
         PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), highlight = a.winner.you || a.winner.teamId == c.userTeamId) {
             Text(a.award.label, style = FoType.bodyStrong)
             Text(a.award.blurb, style = FoType.small.copy(color = Fo.Muted))

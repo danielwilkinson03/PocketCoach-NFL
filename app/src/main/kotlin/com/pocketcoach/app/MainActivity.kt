@@ -190,6 +190,9 @@ fun App(vm: AppViewModel) {
         is Screen.HomeWidget -> s.back
         is Screen.FilmRoom -> s.back
         is Screen.Yearbook -> Screen.Title
+        Screen.SuperBowlWeek, Screen.HonorsNight, Screen.ProBowl -> Screen.Hub()
+        Screen.HallDay -> Screen.Offseason
+        is Screen.Induction -> Screen.Yearbook(s.id, s.fresh)
         else -> null
     }
     if (parent != null) BackHandler { vm.go(parent) }
@@ -249,6 +252,11 @@ private fun Screens(vm: AppViewModel, s: Screen) {
         is Screen.Fans -> com.pocketcoach.app.ui.FanPulseScreen(vm, s.back)
         Screen.Press -> com.pocketcoach.app.ui.PressScreen(vm)
         Screen.Storylines -> com.pocketcoach.app.ui.StorylinesScreen(vm)
+        Screen.SuperBowlWeek -> com.pocketcoach.app.ui.SuperBowlWeekScreen(vm)
+        Screen.HonorsNight -> com.pocketcoach.app.ui.HonorsNightScreen(vm)
+        Screen.ProBowl -> com.pocketcoach.app.ui.ProBowlScreen(vm)
+        Screen.HallDay -> com.pocketcoach.app.ui.HallDayScreen(vm)
+        is Screen.Induction -> com.pocketcoach.app.ui.InductionScreen(vm, s)
         is Screen.RivalryWeek -> com.pocketcoach.app.ui.RivalryWeekScreen(vm, s.back)
         Screen.Legacy -> com.pocketcoach.app.ui.LegacyScreen(vm)
         Screen.RivalCoaches -> com.pocketcoach.app.ui.RivalCoachesScreen(vm)

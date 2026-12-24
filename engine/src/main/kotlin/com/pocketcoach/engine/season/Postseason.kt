@@ -128,6 +128,7 @@ object Postseason {
         val last = c.schedule.filter { it.week == c.week - 1 && isPlayoffGame(it) }
         val title = last.firstOrNull(::isSuperBowl)
         if (title != null || last.isEmpty()) {
+            BigStage.beforeKickoff(c)
             title?.winnerId()?.let {
                 c.champion = it
                 c.news.add(0, "${c.info(it).fullName} win ${title.label}!")
@@ -148,14 +149,18 @@ object Postseason {
                 val h = winners.getValue(home).first()
                 val a = winners.getValue(if (home == "AFC") "NFC" else "AFC").first()
                 c.schedule += ScheduledGame(c.week, h, a, division = false, label = name, neutral = true, venue = site.venue, city = site.city, date = dateFor(c, c.week, name), time = "18:30")
+                SuperBowlWeek.arrive(c)
             }
         }
     }
 
-    /** You're out, never in, or on the bye: play the weeks without you, up to your next game or the end. */
-    fun simWithoutYou(c: Career) {
+    /**
+     * You're out, never in, or on the bye: play the weeks without you, up to your next game or Super Bowl week, which
+     * everybody gets (NFL Honors, maybe the Pro Bowl Games). [through] plays the Super Bowl too.
+     */
+    fun simWithoutYou(c: Career, through: Boolean = false) {
         var guard = 0
-        while (c.phase == SeasonPhase.POSTSEASON && c.userGameThisWeek() == null && guard++ < 10) {
+        while ((through || !BigStage.isWeek(c)) && c.phase == SeasonPhase.POSTSEASON && c.userGameThisWeek() == null && guard++ < 10) {
             val rng = Random(c.worldSeed + c.week * 7L + c.season)
             for (g in c.schedule.filter { it.week == c.week && !it.played }) {
                 SeasonEngine.simOther(c, g, rng)

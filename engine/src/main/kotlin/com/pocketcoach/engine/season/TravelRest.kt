@@ -123,5 +123,5 @@ object TravelRest {
     }
 
     /** Game plan keys you can prepare this week. */
-    fun planKeys(c: Career): Int = WeekPlanner.MAX_PLAN_POINTS - if (flyingEarly(c)) 1 else 0
+    fun planKeys(c: Career): Int = WeekPlanner.maxPlanPoints(c) - if (flyingEarly(c)) 1 else 0
 }

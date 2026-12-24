@@ -69,6 +69,7 @@ object SimAhead {
             // Before simming a week (other than the one you pressed it on): stop for a big game.
             if (weeks > 0 && s.simStopBigGame) {
                 bigGameReason(c)?.let { reason = "$it Play it yourself?"; return SimReport(weeks, results, reason) }
+                if (ProBowl.canCoach(c)) return SimReport(weeks, results, "You were picked to coach in the Pro Bowl Games.")
             }
             if (weeks > 0 && target != SimTarget.NEXT_WEEK && RestStarters.offered(c) > 0 && !c.gameWeek.restDecided) {
                 return SimReport(weeks, results, "You're locked in as the No. ${RestStarters.offered(c)} seed. Rest your starters this week?")

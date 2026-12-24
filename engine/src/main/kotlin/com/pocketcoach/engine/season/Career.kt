@@ -354,6 +354,8 @@ class Career(
     var summerCamp: SummerCampState = SummerCampState(),
     /** Flexed games, early flights and resting starters. */
     var gameWeek: GameWeekState = GameWeekState(),
+    /** Super Bowl week, the Pro Bowl Games, NFL Honors night and Hall of Fame day. */
+    var bigStage: BigStageState = BigStageState(),
 ) {
     val firstPostseasonWeek get() = regularWeeks + 1
 

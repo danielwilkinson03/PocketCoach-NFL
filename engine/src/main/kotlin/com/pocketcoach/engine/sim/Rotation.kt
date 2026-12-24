@@ -70,6 +70,8 @@ object Rotation {
     const val QUARTER_RECOVERY = 5.0
     /** Share of the missing energy that comes back at halftime. */
     const val HALFTIME_SHARE = 0.75
+    /** The same at the Super Bowl's long halftime. */
+    const val LONG_HALFTIME_SHARE = 0.9
 
     /**
      * Energy one snap costs [p]: position, stamina (a 90-stamina player tires about 40% slower than a 50),
