@@ -345,6 +345,9 @@ object Fans {
         fanPost(c, cast[Persona.SUITE]!!, "${p.name}?! That is a serious football player. Money well spent.", 1, r, 2)
     }
 
+    /** A summer in front of the Hard Knocks cameras. */
+    fun cameras(c: Career, delta: Int, why: String) = move(c, delta, why)
+
     /** Club greats back in the building for rivalry week. */
     fun legendsBack(c: Career) = move(c, 2, "The legends came back for rivalry week")
 

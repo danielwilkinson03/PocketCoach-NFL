@@ -689,6 +689,7 @@ object SeasonEngine {
         c.news.addAll(0, League.retirements(c))
         FrontOffice.openOffseason(c)
         Draft.holdCombine(c)
+        PreDraft.open(c)
         // The competition committee meets in March: maybe a rule change for next season, which you can weigh in on.
         RulesCommittee.meet(c)
         Expansion.leagueMeeting(c)
@@ -706,11 +707,13 @@ object SeasonEngine {
                     gone.take(4).joinToString { "${it.position.label} ${it.name}" } + (if (gone.size > 4) " and more." else "."))
                 Fans.lostPlayers(c, gone)
                 c.offseasonStep = OffseasonStep.FREE_AGENCY
+                PreDraft.step(c)
                 FrontOffice.maybeCall(c)
             }
             OffseasonStep.FREE_AGENCY -> {
                 while (c.office.wave > 0) nextWave(c)
                 c.offseasonStep = OffseasonStep.DRAFT
+                PreDraft.step(c)
                 Draft.staffScout(c)
                 Draft.open(c)
                 FrontOffice.maybeCall(c)
@@ -720,21 +723,32 @@ object SeasonEngine {
                 CapMoves.closeOptions(c)
                 Fans.draftPosts(c)
                 c.offseasonStep = OffseasonStep.SUMMER
+                HardKnocks.choose(c)
             }
             OffseasonStep.SUMMER -> {
                 Conditioning.runSummer(c)
                 c.offseasonStep = OffseasonStep.CAMP
                 CampGame.state(c)
+                HardKnocks.campOpens(c)
             }
             OffseasonStep.CAMP -> {
                 finishCamp(c, campFocus ?: Focus.FUNDAMENTALS)
+                c.offseasonStep = OffseasonStep.PRESEASON
+                Preseason.open(c)
+            }
+            OffseasonStep.PRESEASON -> {
+                Preseason.finish(c)
                 c.offseasonStep = OffseasonStep.CUTS
+                HardKnocks.cutdownDay(c)
             }
             OffseasonStep.CUTS -> {
+                Preseason.staffReserve(c)
                 val cut = FrontOffice.staffCuts(c)
                 if (cut.isNotEmpty()) c.news.add(0, "Final cuts: ${plural(cut.size, "player")} released to get to ${FrontOffice.ROSTER_LIMIT}.")
                 FrontOffice.fillSquad(c)
                 startNextSeason(c)
+                Preseason.openingDay(c)
+                HardKnocks.finale(c)
             }
         }
     }

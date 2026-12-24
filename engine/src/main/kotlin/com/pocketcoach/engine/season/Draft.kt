@@ -104,7 +104,7 @@ object Draft {
     }
 
     /** Clubs draft for tomorrow, and pay up for the positions that win: quarterback most of all. */
-    private fun trueGrade(p: Player): Double = p.overall * 0.45 + p.potential * 0.55 + premium(p)
+    internal fun trueGrade(p: Player): Double = p.overall * 0.45 + p.potential * 0.55 + premium(p)
 
     private fun premium(p: Player): Double = when (p.position) {
         Position.QB -> 5.0
@@ -271,6 +271,7 @@ object Draft {
         s.started = true
         val first = remaining(c).firstOrNull() ?: return
         c.news.add(0, "The ${c.season + 1} NFL Draft is here. ${c.info(first.owner).club} is on the clock.")
+        DraftCalls.ring(c)
     }
 
     fun onClock(c: Career): DraftPick? = if (state(c).done) null else remaining(c).firstOrNull()
@@ -289,7 +290,7 @@ object Draft {
             val pick = onClock(c) ?: break
             take(c, pick, choose(c, pick) ?: break)
         }
-        if (onClock(c) == null) finish(c)
+        if (onClock(c) == null) finish(c) else DraftCalls.ring(c)
         return s.selections.drop(before)
     }
 
@@ -304,7 +305,7 @@ object Draft {
         if (!yourTurn(c)) return "You're not on the clock"
         if (state(c).selections.any { it.prospect == id }) return "He's gone"
         take(c, onClock(c)!!, id)
-        if (onClock(c) == null) finish(c)
+        if (onClock(c) == null) finish(c) else DraftCalls.ring(c)
         return null
     }
 
@@ -313,13 +314,15 @@ object Draft {
         val pick = onClock(c) ?: return null
         val id = choose(c, pick) ?: return null
         take(c, pick, id)
-        if (onClock(c) == null) finish(c)
+        if (onClock(c) == null) finish(c) else DraftCalls.ring(c)
         return id
     }
 
-    private fun choose(c: Career, pick: DraftPick): Int? {
+    internal fun choose(c: Career, pick: DraftPick): Int? {
         val s = state(c)
         val team = pick.owner
+        c.road.movedUp[pick.key]?.takeIf { id -> c.road.season == s.season && s.selections.none { it.prospect == id } }?.let { return it }
+        val extra = PreDraft.bonus(c, pick)
         val roster = FrontOffice.rosterOf(c, team)
         val gone = s.selections.map { it.prospect }.toSet()
         val mine = team == c.userTeamId
@@ -332,7 +335,7 @@ object Draft {
         return s.prospects.indices.asSequence().filter { it !in gone }.take(28).maxByOrNull { i ->
             val p = s.prospects[i]
             val drafted = s.selections.count { it.teamId == team && s.prospects[it.prospect].position == p.position }
-            var v = trueGrade(p) + RosterGen.gauss(rng) * eye + (needs[p.position] ?: 0.0).coerceAtMost(16.0) * 0.28 - drafted * 3.0
+            var v = trueGrade(p) + RosterGen.gauss(rng) * eye + (needs[p.position] ?: 0.0).coerceAtMost(16.0) * 0.28 - drafted * 3.0 + extra(i)
             if (p.position == Position.QB && qb != null && qb.overall >= 80 && qb.age <= 33) v -= if (pick.round <= 3) 14 else 5
             if ((p.position == Position.K || p.position == Position.P) && (League.at(roster, p.position).firstOrNull()?.overall ?: 0) >= 75) v -= 20
             if (mine) {
@@ -360,7 +363,7 @@ object Draft {
         val deal = rookieDeal(c, overall)
         val signed = p.copy(salaryK = deal.salaryK, contractEnd = c.season + deal.years, guaranteedK = deal.guaranteedK)
         if (pick.owner == c.userTeamId) {
-            join(c, signed)
+            PreDraft.welcome(c, id, join(c, signed))
             s.past.add(0, "${c.season + 1}: ${GameRules.ordinal(pick.round)} round (No. $overall) ${p.position.label} ${p.name}, ${p.college}")
             c.news.add(0, endSentence("With the No. $overall pick, ${c.userTeam.club} selects ${p.position.label} ${p.name}, ${p.college}"))
         } else {

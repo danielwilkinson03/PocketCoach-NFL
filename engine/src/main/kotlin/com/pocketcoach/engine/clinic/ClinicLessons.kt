@@ -23,10 +23,15 @@ import com.pocketcoach.engine.clinic.ClinicVisual.Table
  */
 object ClinicLessons {
     /** Every lesson in order. Player personalities sit right after the week's shortcuts. */
-    val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities)
-        addAll(indexOf(reSigning) + 1, ContractLessons.all)
-        addAll(indexOf(rulesCommittee) + 1, ExpansionLessons.all)
-    } }
+    val all: List<ClinicLesson> by lazy {
+        lessons.toMutableList().apply {
+            add(indexOf(shortcuts) + 1, personalities)
+            addAll(indexOf(reSigning) + 1, ContractLessons.all)
+            addAll(indexOf(nflDraft) + 1, DraftLessons.all)
+            addAll(indexOf(summerConditioning) + 1, SummerLessons.all)
+            addAll(indexOf(rulesCommittee) + 1, ExpansionLessons.all)
+        }
+    }
 
     private val lessons: List<ClinicLesson> by lazy {
         listOf(
@@ -2690,6 +2695,7 @@ object ClinicLessons {
                     "NFL Draft" to "Seven rounds, then undrafted players.",
                     "Summer conditioning" to "Pick a strength focus for each position group.",
                     "Training camp" to "Pick a growth focus and settle position battles.",
+                    "Preseason" to "Three games that decide the last roster spots.",
                     "Cut to 53" to "The final roster and the practice squad.",
                 )),
             ),
