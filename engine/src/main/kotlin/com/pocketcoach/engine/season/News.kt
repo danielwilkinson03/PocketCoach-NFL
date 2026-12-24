@@ -120,6 +120,9 @@ object News {
 
     private fun currentRanks(c: Career): Map<String, Int> = c.teams.filter { it.rank in 1..10 }.associate { it.id to it.rank }
 
+    /** Every club's place, 1 to 32, for week-to-week moves. */
+    private fun allRanks(c: Career): Map<String, Int> = c.teams.filter { it.rank > 0 }.associate { it.id to it.rank }
+
     fun weekLabel(c: Career, week: Int): String = when {
         week <= c.regularWeeks -> "Week $week"
         else -> c.schedule.firstOrNull { it.week == week && Postseason.isPlayoffGame(it) }?.let {
@@ -320,7 +323,7 @@ object News {
     /** Start of a season: remember the preseason power rankings and reset the panel's records. */
     fun seasonStart(c: Career) {
         val d = c.desk
-        d.ranks = currentRanks(c).toMutableMap()
+        d.ranks = allRanks(c).toMutableMap()
         d.prevRanks = d.ranks.toMutableMap()
         d.picks.clear()
         trimFeed(c)
@@ -499,7 +502,7 @@ object News {
     fun rankingsOut(c: Career) {
         val d = c.desk
         val old = d.ranks
-        val now = currentRanks(c)
+        val now = allRanks(c)
         val w = c.week
         if (old.isNotEmpty() && now.isNotEmpty() && c.phase != SeasonPhase.REVIEW) {
             val oldOne = old.entries.firstOrNull { it.value == 1 }?.key
@@ -510,14 +513,14 @@ object News {
                         ((now[oldOne] ?: 0).let { if (it in 1..10) ", which drops to No. $it." else ", which falls out of the top 10." }),
                     listOf(newOne, oldOne), big = true)
             }
-            val moves = (now.keys + old.keys).distinct().map { id -> id to ((old[id] ?: 13) - (now[id] ?: 13)) }
-            val up = moves.filter { it.second >= 4 }.sortedByDescending { it.second }.take(3)
-            val down = moves.filter { it.second <= -4 }.sortedBy { it.second }.take(3)
-            val newIn = now.keys.filter { it !in old }.take(4)
+            val moves = now.keys.filter { it in old }.map { id -> id to (old.getValue(id) - now.getValue(id)) }
+            val up = moves.filter { it.second >= 5 }.sortedByDescending { it.second }.take(3)
+            val down = moves.filter { it.second <= -5 }.sortedBy { it.second }.take(3)
+            val newIn = now.keys.filter { now.getValue(it) <= 10 && (old[it] ?: 99) > 10 }.take(4)
             if (up.isNotEmpty() || down.isNotEmpty()) {
                 val parts = mutableListOf<String>()
                 if (up.isNotEmpty()) parts += "Climbing: " + up.joinToString(", ") { (id, n) -> "${c.info(id).club} (up to No. ${now[id]})" } + "."
-                if (down.isNotEmpty()) parts += "Sliding: " + down.joinToString(", ") { (id, _) -> "${c.info(id).club} (" + ((now[id] ?: 0).let { if (it > 0) "to No. $it" else "out of the power rankings" }) + ")" } + "."
+                if (down.isNotEmpty()) parts += "Sliding: " + down.joinToString(", ") { (id, _) -> "${c.info(id).club} (" + "to No. ${now[id]}" + ")" } + "."
                 if (newIn.isNotEmpty()) parts += "New to the top 10: " + newIn.joinToString(", ") { c.info(it).club } + "."
                 val top = up.firstOrNull() ?: down.first()
                 post(c, w, NewsCategory.RANKINGS, "Power rankings: ${c.info(top.first).club} ${if (top.second > 0) "climbs" else "tumbles"}",

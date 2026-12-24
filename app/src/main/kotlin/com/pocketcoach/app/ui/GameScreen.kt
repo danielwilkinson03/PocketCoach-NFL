@@ -386,9 +386,9 @@ fun GameScreen(vm: AppViewModel) {
             return@LaunchedEffect
         }
         delay(if (fast) 250 else 550)
-        // Preseason scrimmage "Watch it": the user calls neither side whatever his job, so every snap is watched.
-        val springWatch = vm.springGame && !sim.callsOffense && !sim.callsDefense
-        val watch = !sim.userCallsCurrentSide && sim.mode == PlayMode.FULL && (isHc || springWatch)
+        // Camp scrimmage "Watch it": the user calls neither side whatever his job, so every snap is watched.
+        val campWatch = vm.campGame && !sim.callsOffense && !sim.callsDefense
+        val watch = !sim.userCallsCurrentSide && sim.mode == PlayMode.FULL && (isHc || campWatch)
         doSnap(user = false) { sim.simNext(withAnimation = watch) }
     }
 
@@ -726,8 +726,8 @@ fun GameScreen(vm: AppViewModel) {
                 onResume = { paused = false },
                 onFullGame = { sim.changeMode(PlayMode.FULL); vm.recordGame(); paused = false; refreshPending() },
                 onSimRest = { paused = false; vm.simRestOfGame() },
-                onQuit = if (vm.exhibition != null) ({ paused = false; vm.quitExhibition() }) else if (vm.springGame) ({ paused = false; vm.quitCampGame() }) else null,
-                quitLabel = if (vm.springGame) "Leave the preseason scrimmage" else "Quit to menu",
+                onQuit = if (vm.exhibition != null) ({ paused = false; vm.quitExhibition() }) else if (vm.campGame) ({ paused = false; vm.quitCampGame() }) else null,
+                quitLabel = if (vm.campGame) "Leave the camp scrimmage" else "Quit to menu",
                 onDepth = { depthStart = null; depthOpen = true },
             )
             if (depthOpen) {
@@ -773,7 +773,7 @@ internal fun callPanelMax(screenHeight: androidx.compose.ui.unit.Dp): androidx.c
 
 /**
  * A close call went against you and the booth didn't stop the game: throw the challenge flag before the next snap.
- * Real 2026 college rules: it takes a timeout, which you keep if the call is overturned.
+ * NFL rules: you need a timeout to do it, and you lose it if the call stands. Win one and you get a third challenge.
  */
 @Composable
 private fun ChallengeCard(o: com.pocketcoach.engine.sim.ChallengeOffer, onChallenge: () -> Unit, onReplay: (() -> Unit)?, onLetGo: () -> Unit) {
@@ -919,11 +919,11 @@ internal fun FieldView(
                 drawText(m, topLeft = Offset(size.width - m.size.width - 8f, y - m.size.height / 2f))
             }
         }
-        // Hash marks (college hashes are 40 feet apart: 6.7 yards from the middle).
+        // Hash marks (NFL hashes are 18 feet 6 inches apart: 3.1 yards from the middle).
         for (yd in 1..99) {
             val y = ay(yd.toFloat())
             if (y < 0 || y > size.height) continue
-            listOf(-6.7f, 6.7f).forEach { hx -> drawLine(Color.White.copy(alpha = 0.25f), Offset(sx(hx) - 4, y), Offset(sx(hx) + 4, y), 2f) }
+            listOf(-3.08f, 3.08f).forEach { hx -> drawLine(Color.White.copy(alpha = 0.25f), Offset(sx(hx) - 4, y), Offset(sx(hx) + 4, y), 2f) }
             drawLine(Color.White.copy(alpha = 0.2f), Offset(0f, y), Offset(6f, y), 2f)
             drawLine(Color.White.copy(alpha = 0.2f), Offset(size.width - 6f, y), Offset(size.width, y), 2f)
         }
@@ -1165,7 +1165,7 @@ internal fun HalftimeOverlay(
             Gap(10.dp)
             SelfScoutCard(remember { com.pocketcoach.engine.sim.SelfScout.report(sim) })
         }
-        // Only when the head coach makes the game's calls: in a watched preseason scrimmage nobody's chair can change.
+        // Only when the head coach makes the game's calls: in a watched camp scrimmage nobody's chair can change.
         if (isHc && sim.setup.userBigDecisions) {
             SectionLabel("Who calls the plays in the second half")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

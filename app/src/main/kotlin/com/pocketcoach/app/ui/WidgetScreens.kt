@@ -109,7 +109,7 @@ fun HomeWidgetScreen(vm: AppViewModel, back: Screen) {
             listOf(
                 "Touch and hold an empty spot on your home screen.",
                 "Tap Widgets.",
-                "Scroll to PocketCoach CFB (or search for it) and touch and hold the widget.",
+                "Scroll to PocketCoach NFL (or search for it) and touch and hold the widget.",
                 "Drag it to your home screen and let go. Pick the career save, the lines and the look, then tap Save widget.",
             ).forEachIndexed { i, step -> Text("${i + 1}. $step", style = FoType.small, modifier = Modifier.padding(bottom = 4.dp)) }
             SectionLabel("Change one later")
@@ -220,7 +220,7 @@ fun WidgetPreview(career: WidgetCareer?, standalone: Map<String, com.pocketcoach
     Column(Modifier.fillMaxWidth().clip(shape).background(WGraphite).border(BorderStroke(1.dp, Color(0xFF2A2D33)), shape).padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth().background(bar).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                (career?.let { "${it.club} ${it.nickname}" } ?: "PocketCoach CFB").uppercase(),
+                (career?.let { "${it.club} ${it.nickname}" } ?: "PocketCoach NFL").uppercase(),
                 style = FoType.title.copy(color = Color.White, fontWeight = FontWeight.Bold),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )

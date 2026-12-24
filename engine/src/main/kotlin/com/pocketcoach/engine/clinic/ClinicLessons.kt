@@ -2521,7 +2521,7 @@ object ClinicLessons {
     )
 
     private val springGame = ClinicLesson(
-        id = "spring_game", chapter = ClinicChapter.CLUB, title = "The preseason scrimmage",
+        id = "spring_game", chapter = ClinicChapter.CLUB, title = "The camp scrimmage",
         summary = "Two squads from your own roster, and starting jobs on the line.",
         pages = listOf(
             ClinicPage(
@@ -2546,9 +2546,9 @@ object ClinicLessons {
         ),
         quiz = listOf(
             ClinicQuestion(
-                "Your backup quarterback outplays the starter in the preseason scrimmage. What happens?",
-                listOf("Nothing, preseason scrimmages don't count", "He likely wins the job and starts ahead of him", "Both lose playing time"), 1,
-                "The preseason scrimmage settles close battles. The winner starts ahead of the player he beat.",
+                "Your backup quarterback outplays the starter in the camp scrimmage. What happens?",
+                listOf("Nothing, camp scrimmages don't count", "He likely wins the job and starts ahead of him", "Both lose playing time"), 1,
+                "The camp scrimmage settles close battles. The winner starts ahead of the player he beat.",
             ),
         ),
     )

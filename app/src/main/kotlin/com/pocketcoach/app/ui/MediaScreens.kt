@@ -31,7 +31,7 @@ fun PressScreen(vm: AppViewModel) {
                 return@Column
             }
             Text(press.title.uppercase(), style = FoType.label)
-            Text("Your answers are quoted in the news and change team chemistry, player morale, recruiting and the hot seat.", style = FoType.small)
+            Text("Your answers are quoted in the news and change team chemistry, player morale, what free agents think of you and the hot seat.", style = FoType.small)
             press.questions.forEachIndexed { qi, q ->
                 SectionLabel(q.reporter)
                 PcCard(Modifier.fillMaxWidth(), highlight = q.answered == null) {
@@ -74,7 +74,7 @@ fun StorylinesScreen(vm: AppViewModel) {
             if (stories.isEmpty()) {
                 PcCard(Modifier.fillMaxWidth()) {
                     Text("No storylines yet.", style = FoType.body)
-                    Text("Breakouts, ${Award.MVP.short} runs, comebacks, homecomings, transfer rumors and Veteran Day stories show up as the season unfolds.", style = FoType.small)
+                    Text("Breakouts, ${Award.MVP.short} runs, comebacks, reunions with old clubs, trade rumors and veterans on a last run show up as the season unfolds.", style = FoType.small)
                 }
             }
             stories.forEach { s ->

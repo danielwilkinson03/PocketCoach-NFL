@@ -152,7 +152,7 @@ private fun ProfileOverview(c: Career) {
     }
     val awards = CoachProfile.coachAwards(c)
     Panel("Coaching honors") {
-        if (awards.isEmpty()) Text("Coach of the Year awards, the Broyles Award and Rings of Honor you earn show up here.", style = FoType.small, modifier = Modifier.padding(12.dp))
+        if (awards.isEmpty()) Text("Coach of the Year and Assistant Coach of the Year awards and Rings of Honor you earn show up here.", style = FoType.small, modifier = Modifier.padding(12.dp))
         awards.forEachIndexed { i, a -> Cells(a to 1f, first = i == 0) }
     }
     Gap(12.dp)

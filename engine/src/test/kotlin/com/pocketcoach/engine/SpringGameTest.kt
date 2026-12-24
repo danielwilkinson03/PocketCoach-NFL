@@ -79,7 +79,7 @@ class SpringGameTest {
         CampGame.record(c, sim)
         val loaded = SaveCodec.decode(SaveCodec.encode(c))
         val resumed = CampGame.resume(loaded)
-        assertNotNull(resumed, "the preseason scrimmage resumes")
+        assertNotNull(resumed, "the camp scrimmage resumes")
         assertEquals(sim.homeScore, resumed.homeScore)
         assertEquals(sim.plays.size, resumed.plays.size, "same snap")
         sim.simToEnd()
@@ -87,7 +87,7 @@ class SpringGameTest {
         assertTrue(s.played)
         assertNull(s.live)
         assertTrue(s.battles.all { it.winnerId != null }, "every battle has a winner")
-        assertTrue(c.news.any { it.startsWith("Preseason scrimmage:") })
+        assertTrue(c.news.any { it.startsWith("Camp scrimmage:") })
     }
 
     @Test
@@ -98,7 +98,7 @@ class SpringGameTest {
         while (c.offseasonStep != OffseasonStep.CAMP) SeasonEngine.advanceOffseason(c)
         val s = CampGame.state(c)
         assertTrue(s.battles.isNotEmpty(), "a big roster has a close battle somewhere")
-        SeasonEngine.advanceOffseason(c) // the staff run the preseason scrimmage
+        SeasonEngine.advanceOffseason(c) // the staff run the camp scrimmage
         assertTrue(s.played && s.staffRan)
         while (c.offseasonStep != OffseasonStep.NONE) SeasonEngine.advanceOffseason(c)
         assertEquals(SeasonPhase.REGULAR, c.phase)

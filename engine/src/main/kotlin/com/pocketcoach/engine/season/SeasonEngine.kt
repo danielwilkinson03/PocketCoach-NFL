@@ -743,7 +743,7 @@ object SeasonEngine {
     fun finishCamp(c: Career, campFocus: Focus) {
         val rng = Random(c.worldSeed + c.season * 37L)
         PositionChanges.campLearning(c, campFocus).take(4).forEach { c.news.add(0, it) }
-        // The preseason scrimmage settles the position battles (the staff run it if you didn't). One that cannot be
+        // The camp scrimmage settles the position battles (the staff run it if you didn't). One that cannot be
         // played must never block the offseason: it is called off instead.
         try { CampGame.simByStaff(c) } catch (e: Exception) { CampGame.callOff(c) }
         CampGame.applyBoosts(c)

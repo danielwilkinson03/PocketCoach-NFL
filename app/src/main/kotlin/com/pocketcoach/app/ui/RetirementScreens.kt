@@ -43,7 +43,7 @@ fun RetirementCard(vm: AppViewModel, c: Career) {
             Retirement.finalReview(c) ->
                 Text("That was your farewell season. Retire to close the book and write your yearbook.", style = FoType.bodyStrong)
             c.farewellSeason != 0 ->
-                Text("This is your farewell season. Recruits know you're leaving, and the boss won't fire you. You retire after the season review.", style = FoType.bodyStrong)
+                Text("This is your farewell season. Free agents know you're leaving, and the boss won't fire you. You retire after the season review.", style = FoType.bodyStrong)
             else -> Text("Retiring ends this career for good. Your save moves to the Retired section with a full career yearbook.", style = FoType.small)
         }
         val target = Retirement.announceTarget(c)
@@ -52,7 +52,7 @@ fun RetirementCard(vm: AppViewModel, c: Career) {
             1 -> {
                 Gap(6.dp)
                 Text("Make $target your last season? You can't take it back. Your players rally around you (team chemistry up), " +
-                    "but recruits shy away from a coach on his way out, and no other club will call.", style = FoType.body)
+                    "but free agents shy away from a coach on his way out, and no other club will call.", style = FoType.body)
                 Gap(8.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton("Not yet", Modifier.weight(1f)) { confirm = 0 }

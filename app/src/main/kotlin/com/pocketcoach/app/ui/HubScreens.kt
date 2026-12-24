@@ -154,7 +154,7 @@ fun WeekTab(c: Career, act: HubActions, version: Int) {
             val home = game.homeId == c.userTeamId
             val dateText = game.date.takeIf { it.isNotBlank() }?.let { prettyDate(it) }
             Panel(
-                listOfNotNull("Next match", dateText).joinToString(" · "),
+                listOfNotNull("Next game", dateText).joinToString(" · "),
                 trailing = "Scouting report", onTrailing = { act.go(Screen.GamePlan) },
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {

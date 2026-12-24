@@ -6,7 +6,7 @@ plays are decided and shown, the clock, and what each role controls.
 Visual style and vibration live in `look-and-feel.md`; this file sets the
 gameplay rules behind them.
 
-Design goal (Daniel): **as realistic as possible, like real college football.**
+Design goal (Daniel): **as realistic as possible, like real pro football.**
 Strategy is key: reading the field and picking the right call usually wins the
 snap. But sometimes a player is so good it doesn't matter what was called (an
 elite receiver wins against perfect coverage), and sometimes stuff just happens
@@ -208,7 +208,7 @@ Each snap is simulated player by player, not rolled as one number:
 5. **Real chance:** drops, tipped balls, fumbles, penalties and the odd broken
    play, at realistic rates.
 6. **Game-day form:** each team plays a little above or below its ratings on a
-   given Saturday, rolled at kickoff and fixed for the whole game. It never
+   given Sunday, rolled at kickoff and fixed for the whole game. It never
    looks at the score, so nothing is scripted: there is no comeback or
    catch-up help for either side. Sized so final scores land about 15 points
    around the expected margin and underdogs win as often as real ones (Dec 2026).
@@ -220,7 +220,7 @@ show. Nothing on screen is invented after the fact.
 - Every play animates as **moving dots on the field** reflecting the real result.
 - Play speed setting: Normal / Fast; a **Skip** tap jumps to the result.
 - After the play: a one-line result ("J. Smith 14-yard catch, 1st down"), the
-  ball spot updates, and crowd, band and vibration react.
+  ball spot updates, and vibration reacts.
 - **Replay** button on the last play; big plays (touchdowns, turnovers, long
   gains) offer an automatic slow replay.
 
@@ -235,24 +235,18 @@ show. Nothing on screen is invented after the fact.
 ## Clock and tempo (decided)
 - **Both clocks run in real time**, like a real game: while you choose a play the
   **play clock** counts down (40 seconds, or 25 after certain stoppages), and the
-  **game clock** keeps running whenever real college rules say it would (for
+  **game clock** keeps running whenever real NFL rules say it would (for
   example after a run that stays in bounds). Choosing quickly saves clock;
   dawdling burns it. The hurry-up / milk-the-clock tempo affects this too.
 - The play clock running out is a delay of game. Heartbeat vibration under
   5 seconds (see `look-and-feel.md`).
 - **Pause** stops both clocks but **hides the play menus and the field**, so
   pausing can't be used to study the defense or think for free.
-- Clock rules follow college football (clock stops on incompletions and, in the
-  last two minutes of a half, out of bounds). Since 2023 first downs stop the clock
-  only in the last two minutes of a half, and then only to move the chains: it
-  starts again on the ready signal with a 25-second play clock. The **two-minute
-  timeout** (since 2024) stops the clock at 2:00 of each half. **10-second runoff:**
-  an offensive pre-snap foul (false start, delay of game) with the clock running
-  after the two-minute timeout lets the defense take 10 seconds off; if it doesn't
-  (it trails late), the clock starts on the snap. A computer offense may use a
-  timeout instead. A delay of game runs the whole play clock off; before the
-  two-minute timeout the clock then starts on the ready signal, except a delay in
-  punt formation on 4th down, which starts it on the snap (real NCAA rule 3-2-5).
+- Clock rules follow the NFL: the clock stops on incompletions, scores, changes of possession and the
+  **two-minute warning**; out of bounds stops it for good only in the last two minutes of the first half and the
+  last five of the second (otherwise it restarts on the ready signal). First downs never stop it.
+  **10-second runoff:** an offensive pre-snap foul with the clock running after the two-minute warning costs 10
+  seconds unless the defense, behind, turns it down or a timeout is used.
 - **Clock menu** (Daniel, Dec 2026, expanded Dec 7 2026 with "2 Minute Drill"
   style tools): one sideways-swipe CLOCK row above the play picker showing only the
   tools legal right now: **Spike**, **Run to :03 + TO**, **Timeout** (head coach;
@@ -292,21 +286,10 @@ show. Nothing on screen is invented after the fact.
   one-tap "Sub in backups" / "Starters back in" chip shows above the play picker.
   HC runs the whole lineup, OC only offense, DC only defense (as during the week).
   Changes are recorded inputs (`GameAction.DEPTH`, `SUBS`), so saved games replay them.
-- **Realism targets:** results are tuned to real college numbers and checked by
-  tests over hundreds of simulated games (`SimRealismTest`): about 26-28 points,
-  62% completions and 2-3 sacks per team in an even game; an elite team beats a
-  bottom team or FCS school by about 45 (like 52-3), not by 100+.
-- **Season averages (December 2026, Daniel asked for "as realistic as possible"):**
-  across random FBS matchups a team averages what real FBS teams did in 2024
-  (cfbstats.com national totals): about 28 points, 67 plays (36 runs, 31 passes),
-  5.8 yards a play, 40% on 3rd down, about 2 fourth-down tries, 4 punts, 1.6 field
-  goal tries at about 76-80%, 98% extra points, 6 penalties for about 50 yards,
-  2 sacks and 1.3 turnovers. `SimRealismTest.seasonAveragesMatchRealFbs` checks
-  each one. Computer offenses run first on 1st and 10 and short yardage and throw
-  on 3rd and long. Sacks count as rushes in the box score (NCAA rule). Penalties
-  include false starts, illegal formations, offside, holding, pass interference
-  both ways, defensive holding and personal fouls, with NCAA yardage. Box scores
-  made up for games you don't play use the same averages.
+- **Realism targets:** results are tuned to real NFL team averages and checked over hundreds of simulated games by
+  `SimRealismTest.seasonAveragesMatchTheRealNfl`. Run `SimMeasure` to print the current numbers. Sacks take away
+  passing yards, not rushing yards. Computer offenses run first on 1st and 10 and short yardage and throw on 3rd
+  and long. Box scores made up for games you don't play use the same averages.
 
 ## Weather and stadium pulse (decided, December 2026)
 Daniel approved weather and crowd noise plus extra road-game pressure, as realistic as possible
@@ -437,8 +420,7 @@ All of it lives in `AiCoach`; the same logic powers your staff's advice.
   that makes it a two-score game. Overtime: nobody punts.
 - **Two-point chart** (second half): go when down 2, 5, 8, 10, 13 or 16, or up
   1, 5, 12 or 15 after the touchdown. Otherwise kick. In the first half only bold
-  coaches go, and only down 2 or 5 or up 1. About 0.23 tries per team game in
-  regulation (real FBS 2024: about 0.25, 416 tries).
+  coaches go, and only down 2 or 5 or up 1. 
 - **Timeouts**: an offense driving for points stops the clock in the last 90
   seconds (150 when two scores down) and keeps its last timeout for the field
   goal team; a defense behind late uses its timeouts from about 3:50 (three left)
@@ -450,9 +432,7 @@ All of it lives in `AiCoach`; the same logic powers your staff's advice.
   Hail Mary from just out of range on the last snap; the defense drops everyone
   deep against it, keeps everything in front late in the first half, and loads
   the box when behind late against a team running the clock.
-- Calibrated to real FBS numbers (2024-25 seasons), together with the stats
-  realism tuning: about 1.8-2 fourth-down tries per team per game (real 1.9),
-  about 4.2 punts (real 4.1) and 1.3-1.6 field goal tries (real 1.6).
+- Calibrated together with the NFL stats realism tuning (`SimRealismTest`).
 
 ## Special teams
 Kickoffs, punts and field goals are mostly automatic. The player decides
@@ -477,11 +457,11 @@ fake or onside kick as a special play.
   - Return call against a punt: Return left / middle / right, Fair catch
     (punt safe), or Punt block. Against a kickoff: Return left / middle /
     right, Fair catch (ball at the 25, the real rule since 2023) or Hands team.
-  - Every school's punter and kicker favour a side (fixed per school, about
+  - Every club's punter and kicker favour a side (fixed per club, about
     half their kicks), and the staff advice names it. Matching the side gives
     about +4 yards and nearly twice the chance of a long return; the wrong side
     about -4. The return man is the team's fastest starting WR, CB or RB.
-  - Punt block: about 4.5% blocks (vs about 0.4% normally; real FBS under 1%),
+  - Punt block: about 4.5% blocks (vs about 0.4% normally),
     about 1 in 5 blocks scooped for a touchdown; 3% contact with the punter
     (running into him 5 yards, roughing 15 and a first down); fakes beat it.
     Punt safe (fair catch) makes fake punts fail far more often.
@@ -494,9 +474,7 @@ fake or onside kick as a special play.
     the last 2:00 (or any overtime kick) and you have a timeout, the screen
     asks. Real studies find icing barely matters, so it takes 2.5 points off
     the make rate. Computer coaches ice big kicks about half the time.
-  - Tuned to real FBS: about 4.3 punts a team a game, 37% returned, 0.7%
-    blocked, about 1% of returns for touchdowns, net about 37 yards, kickoff
-    returns to about the 27 (`SpecialTeamsTest`). Rules version 23.
+  - Rates are checked by `SpecialTeamsTest`.
 
 ## Trick plays (built, December 2026)
 Daniel approved "multiple fakes and trick plays, also in create-a-play".
@@ -531,7 +509,7 @@ Advice comes from the other coaches on your staff, like a real headset:
 
 ## Replay review and coach challenges (decided, December 2026)
 
-Daniel picked this from the December 2026 ideas list. It follows the real 2026 college rules (NCAA Rule 12).
+Daniel picked this from the December 2026 ideas list. It follows the NFL's 2026 rules.
 
 - **Close calls.** A few plays a game are bang-bang: a sideline catch, a runner down at the 1 or in the end zone, a spot right at the line to gain on 3rd or 4th down, fumble or down by contact, an interception or a trap. On those, the officials' ruling on the field can be wrong. The engine decides what really happened first; the dots always show the truth, and the text shows the ruling on the field.
 - **The booth.** The replay booth always checks touchdowns and turnovers ruled on the field, and stops the game for other close calls when it sees a likely mistake. A ruling is overturned only with clear video; otherwise it is upheld (2025 wording: "upheld" or "overturned").
@@ -582,7 +560,7 @@ position group. Built in `engine/.../sim/Rotation.kt` and `GameTeam`.
   player on the depth chart takes the tired player's spot. Staff defaults
   follow real staffs: QB and OL ride starters, RB and WR normal, TE, LB and DBs
   light, DL heavy. Computer teams use the defaults.
-- **Tempo:** under NCAA rules the defense only subs when the offense does. On a
+- **Tempo:** as in the NFL, the defense gets time to match when the offense subs. On a
   hurry-up snap mid-drive nobody subs; a change of possession, timeout or
   quarter break opens a substitution window again.
 - **Screens:** live energy bars above the play picker (your unit, plus the

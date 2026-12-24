@@ -118,8 +118,8 @@ private fun PlayerMoveScreen(vm: AppViewModel, c: Career, p: Player) {
                             "Depth chart: No. ${pv.depthSpot} of ${pv.depthOf} " + if (pv.starts) "(starter)" else "(backup)",
                             style = FoType.small.copy(color = if (pv.starts) Fo.Good else Fo.Muted),
                         )
-                        if (pv.wasStarter && !pv.starts) Text("He starts now. As a backup he'd be upset and could transfer.", style = FoType.small.copy(color = Fo.Bad))
-                        if (!pv.wasStarter && pv.starts) Text("He'd win a starting job: happy, and less likely to transfer.", style = FoType.small.copy(color = Fo.Good))
+                        if (pv.wasStarter && !pv.starts) Text("He starts now. As a backup he'd be upset, and cost more to re-sign.", style = FoType.small.copy(color = Fo.Bad))
+                        if (!pv.wasStarter && pv.starts) Text("He'd win a starting job: happy, and cheaper to re-sign.", style = FoType.small.copy(color = Fo.Good))
                         Gap(4.dp)
                         SmallButton("Move to ${to.label}", Modifier.fillMaxWidth()) {
                             vm.update { msg = PositionChanges.move(it, p.id, to).fold({ s -> s }, { e -> e.message }) }
@@ -161,7 +161,7 @@ private fun PlayerMoveScreen(vm: AppViewModel, c: Career, p: Player) {
 }
 
 private fun learnTime(fit: MoveFit) = when (fit) {
-    MoveFit.NATURAL -> "by the end of spring"
+    MoveFit.NATURAL -> "by the end of training camp"
     MoveFit.GOOD -> "a couple of weeks into the season"
     MoveFit.STRETCH -> "about five weeks into the season"
 }

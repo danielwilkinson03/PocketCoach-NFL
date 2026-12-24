@@ -93,7 +93,7 @@ fun FanPulseContent(c: Career) {
             }
         }
         if (posts.isEmpty()) item {
-            Text("Nothing here yet. Fans post after every game, big hire, quote and commitment.", style = FoType.body.copy(color = Fo.Muted), modifier = Modifier.padding(vertical = 12.dp))
+            Text("Nothing here yet. Fans post after every game, big hire, quote, signing and trade.", style = FoType.body.copy(color = Fo.Muted), modifier = Modifier.padding(vertical = 12.dp))
         } else item {
             Panel("Feed") {
                 posts.forEachIndexed { i, p -> if (i > 0) Hairline(Fo.LineSoft); FanPostRow(c, p) }

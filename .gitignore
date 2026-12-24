@@ -11,3 +11,4 @@ captures/
 *.p12
 *.pfx
 __pycache__/
+app/src/test/snapshots/

@@ -13,7 +13,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pocketcoach.cfb"
+        applicationId = "com.pocketcoach.nfl"
         minSdk = 26
         targetSdk = 35
         // Every build from GitHub Actions gets a higher versionCode than the one before it (100 + the run number),

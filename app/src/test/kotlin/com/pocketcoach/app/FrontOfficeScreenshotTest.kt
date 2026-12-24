@@ -20,12 +20,14 @@ import com.pocketcoach.app.ui.HubActions
 import com.pocketcoach.app.ui.HubShell
 import com.pocketcoach.app.ui.LocalAccent
 import com.pocketcoach.app.ui.LocalStudio
-import com.pocketcoach.app.ui.Panel
 import com.pocketcoach.app.ui.PocketCoachTheme
 import com.pocketcoach.app.ui.RankingsTab
 import com.pocketcoach.app.ui.ScheduleTab
 import com.pocketcoach.app.ui.SummerContent
-import com.pocketcoach.app.ui.TrendChart
+import com.pocketcoach.app.ui.CutsStep
+import com.pocketcoach.app.ui.DraftStep
+import com.pocketcoach.app.ui.FreeAgencyStep
+import com.pocketcoach.app.ui.ReSignStep
 import com.pocketcoach.app.ui.WeekTab
 import com.pocketcoach.app.ui.AppTheme
 import com.pocketcoach.app.ui.HeadsetIcon
@@ -39,28 +41,27 @@ import com.pocketcoach.engine.model.Role
 import com.pocketcoach.engine.season.Career
 import com.pocketcoach.engine.season.CareerMode
 import com.pocketcoach.engine.season.Difficulty
-import com.pocketcoach.engine.season.Recruiting
+import com.pocketcoach.engine.season.Draft
+import com.pocketcoach.engine.season.FrontOffice
 import com.pocketcoach.engine.season.SeasonEngine
 import com.pocketcoach.engine.season.WeekPlanner
 import com.pocketcoach.engine.season.CoachingTree
 import com.pocketcoach.engine.season.Staff
-import com.pocketcoach.app.ui.BowlPrepContent
 import org.junit.Rule
 import org.junit.Test
 
-/** Renders the Front Office screens (off the field) from a real Texas career so the look can be checked without a phone. */
+/** Renders the Front Office screens (off the field) from a real Chicago career so the look can be checked without a phone. */
 class FrontOfficeScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6_PRO.copy(softButtons = false))
 
     private val act = HubActions(go = {}, update = {}, advanceWeek = {})
 
-    /** Texas head coach, a few weeks in, with the starting quarterback's backup hurt and a recruiting board going. */
-    private fun career(team: String = "texas"): Career {
+    /** Chicago head coach at the start of a season, with a starting lineman hurt and the staff's scouting under way. */
+    private fun career(team: String = "chi"): Career {
         val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, team, Role.HC, Difficulty.NORMAL, 42)
-        val st = Recruiting.state(c)
-        if (st.board.isEmpty()) Recruiting.staffWork(c, st)
-        repeat(4) { Recruiting.weekly(c) }
+        Draft.weekly(c)
+        Draft.staffScout(c)
         var guard = 0
         while (c.userGameThisWeek() == null && guard++ < 5) SeasonEngine.endWeek(c)
         WeekPlanner.staffPractice(c)
@@ -82,10 +83,10 @@ class FrontOfficeScreenshotTest {
         }
     }
 
-    /** Spring position battles before and after the preseason scrimmage (Alabama, staff-run game). */
+    /** Camp position battles before and after the scrimmage (Detroit, staff-run game). */
     @Test
-    fun springBattles() {
-        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "alabama", Role.HC, Difficulty.NORMAL, 1)
+    fun campBattles() {
+        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "det", Role.HC, Difficulty.NORMAL, 1)
         c.phase = com.pocketcoach.engine.season.SeasonPhase.OFFSEASON
         c.offseasonStep = com.pocketcoach.engine.season.OffseasonStep.CAMP
         val s = com.pocketcoach.engine.season.CampGame.state(c)
@@ -126,20 +127,46 @@ class FrontOfficeScreenshotTest {
         paparazzi.snapshot { Studio(c) { HubShell(c, HubTab.WEEK, act, 0) { WeekTab(c, act, 0) } } }
     }
 
-    /** Bowl week: two draft prospects deciding, one sitting out, practice plan not picked yet. */
+    /** The four front-office pages, a prospect's page and a player's contract. */
     @Test
-    fun bowlPrep() {
+    fun frontOffice() {
         val c = career()
-        val prospects = c.roster.filter { it.year == com.pocketcoach.engine.model.Stage.VETERAN || it.year == com.pocketcoach.engine.model.Stage.PRIME }
-            .sortedByDescending { it.overall }.take(3)
-        val st = com.pocketcoach.engine.season.BowlState(c.season, "Citrus Bowl", false)
-        prospects.forEachIndexed { i, p ->
-            st.cases += com.pocketcoach.engine.season.OptOutCase(p.id, p.name, p.position, p.year, i + 1, listOf(78, 45, 20)[i],
-                status = if (i == 2) com.pocketcoach.engine.season.OptOutStatus.OPTED_OUT else com.pocketcoach.engine.season.OptOutStatus.CONSIDERING)
+        val hub = Screen.Hub(HubTab.OFFICE)
+        com.pocketcoach.app.ui.OfficeView.entries.forEach { view ->
+            paparazzi.snapshot(view.name.lowercase()) { Studio(c) { HubShell(c, HubTab.OFFICE, act, 0) { com.pocketcoach.app.ui.OfficeBody(c, act, 0, view, {}, hub) } } }
         }
-        c.userGameThisWeek()?.let { g -> st.cpuNotes[g.opponentOf(c.userTeamId)] = mutableListOf("WR Sample Player (projected 1st round)") }
-        c.bowl = st
-        paparazzi.snapshot { Studio(c) { BowlPrepContent(c, act) } }
+        Draft.state(c).scouted[4] = 2
+        paparazzi.snapshot("prospect") { Studio(c) { com.pocketcoach.app.ui.ProspectPage(c, Draft.prospect(c, 4)!!, act, hub) } }
+        paparazzi.snapshot("contract") { Studio(c) { Column(Modifier.padding(16.dp)) { com.pocketcoach.app.ui.ContractPanel(c, c.roster.maxBy { it.overall }, act) } } }
+    }
+
+    /** A whole offseason after a simmed season: re-signing, free agency, draft night (waiting, on the clock, done) and final cuts. */
+    @Test
+    fun offseasonSteps() {
+        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "chi", Role.HC, Difficulty.NO_FIRING, 8)
+        com.pocketcoach.engine.season.SimAhead.run(c, com.pocketcoach.engine.season.SimTarget.END_OF_REGULAR_SEASON)
+        paparazzi.snapshot("playoff_race") { Studio(c) { HubShell(c, HubTab.RANKINGS, act, 0) { RankingsTab(c, act) } } }
+        var guard = 0
+        while (c.phase != com.pocketcoach.engine.season.SeasonPhase.REVIEW && guard++ < 10) com.pocketcoach.engine.season.SimAhead.simWeek(c)
+        SeasonEngine.reviewSeason(c)
+        SeasonEngine.beginOffseason(c, null)
+        fun shot(name: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) =
+            paparazzi.snapshot(name) { Studio(c) { Column(Modifier.fillMaxSize()) { content() } } }
+        shot("resign") { ReSignStep(c, act, 0, {}, {}) }
+        SeasonEngine.advanceOffseason(c)
+        FrontOffice.staffOffers(c, everywhere = true)
+        shot("free_agency") { FreeAgencyStep(c, act, 0, {}, {}) }
+        SeasonEngine.advanceOffseason(c)
+        Draft.runToYou(c, 3)
+        shot("draft_waiting") { DraftStep(c, act, 0) {} }
+        Draft.runToYou(c)
+        shot("draft_on_the_clock") { DraftStep(c, act, 0) {} }
+        Draft.finishAll(c)
+        shot("draft_done") { DraftStep(c, act, 0) {} }
+        SeasonEngine.advanceOffseason(c)
+        SeasonEngine.advanceOffseason(c)
+        SeasonEngine.advanceOffseason(c)
+        shot("cuts") { CutsStep(c, act, 0) {} }
     }
 
     /** Summer conditioning, with the offensive line pushed on strength work. */
@@ -172,20 +199,13 @@ class FrontOfficeScreenshotTest {
         paparazzi.snapshot { Studio(c) { DepthChartContent(c, act, Position.OL) } }
     }
 
-    /** Divisions: James Madison's real move to the American waiting, with Accept / Veto. */
-    @Test
-    fun divisions() {
-        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "james-madison", Role.HC, Difficulty.NORMAL, 42)
-        paparazzi.snapshot { Studio(c) { com.pocketcoach.app.ui.DivisionsContent(c, onBack = {}, update = {}) } }
-    }
-
     /** A coaching tree after twelve seasons: former coordinators, the head coaches they became and their own branches. */
     @Test
     fun coachingTree() {
         val c = career()
         repeat(5) { Staff.coach(c, Role.OC)?.let { Staff.fire(c, it) }; Staff.coach(c, Role.DC)?.let { Staff.fire(c, it) }; Staff.ensureStaff(c) }
         repeat(12) { y ->
-            c.teams.forEach { it.wins = (it.id.hashCode() + y * 7).mod(13); it.losses = 12 - it.wins }
+            c.teams.forEach { it.wins = (it.id.hashCode() + y * 7).mod(18); it.losses = 17 - it.wins }
             CoachingTree.endOfSeason(c)
             c.season++
         }
@@ -205,25 +225,9 @@ class FrontOfficeScreenshotTest {
     }
 
     @Test
-    fun recruitTrend() {
-        val c = career()
-        val st = Recruiting.state(c)
-        val p = st.prospects.first { it.id in st.board }
-        paparazzi.snapshot {
-            Studio(c) {
-                Column(Modifier.padding(16.dp)) {
-                    Panel("Interest · ${p.name}") {
-                        Box(Modifier.padding(12.dp)) { TrendChart(listOf(Fo.Them to p.trendTop, LocalAccent.current to p.trendYou)) }
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
     fun coachProfile() {
         // A finished season and part of the next, so every table has rows.
-        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "texas", Role.HC, Difficulty.NO_FIRING, 42)
+        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "chi", Role.HC, Difficulty.NO_FIRING, 42)
         fun play(stopAtWeek: Int) {
             var guard = 0
             while (c.phase != com.pocketcoach.engine.season.SeasonPhase.REVIEW && c.week < stopAtWeek && guard++ < 60) {
@@ -246,19 +250,19 @@ class FrontOfficeScreenshotTest {
         }
     }
 
-    /** The club theme on a navy-and-maize, a crimson-and-white and a pale-gold school. */
+    /** The club theme on a green-and-gold, a red-and-gold and a silver-and-blue club. */
     @Test
     fun themedWeekHubs() {
-        listOf("michigan", "alabama", "purdue").forEach { id ->
+        listOf("gb", "kc", "det").forEach { id ->
             val c = career(id)
             paparazzi.snapshot(id) { Studio(c) { HubShell(c, HubTab.WEEK, act, 0) { WeekTab(c, act, 0) } } }
         }
     }
 
-    /** A finished season's yearbook page (Georgia, quick-simmed). */
+    /** A finished season's yearbook page (Philadelphia, quick-simmed). */
     @Test
     fun yearbookPage() {
-        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "georgia", Role.HC, Difficulty.NO_FIRING, 21)
+        val c = SeasonEngine.newCareer(DataPackLoader.load(), CareerMode.PICK_ANY, "phi", Role.HC, Difficulty.NO_FIRING, 21)
         var guard = 0
         while (c.phase != com.pocketcoach.engine.season.SeasonPhase.REVIEW && guard++ < 40) {
             if (c.userGameThisWeek() == null) { SeasonEngine.endWeek(c); continue }
@@ -281,7 +285,7 @@ class FrontOfficeScreenshotTest {
     /** The home screen widget's picture in both looks, from a real career, plus the real widget layout file. */
     @Test
     fun homeWidget() {
-        val c = career("georgia")
+        val c = career("phi")
         val w = com.pocketcoach.engine.season.HomeWidget.career(c)
         val save = com.pocketcoach.engine.exhibition.ExhibitionSave()
         com.pocketcoach.engine.exhibition.Exhibition.recordDaily(save, 20_000, true)

@@ -226,6 +226,7 @@ fun ShowSegmentView(seg: ShowSegment) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).background(if (r % 2 == 1) Fo.CardHi.copy(alpha = 0.4f) else Fo.Card).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     row.forEachIndexed { i, cell ->
                         val w = when {
+                            seg.table[0][0] == "Game" -> if (i == 0) 1.6f else 1f
                             row.size == 4 && i == 0 -> 0.4f
                             row.size == 4 && i == 1 -> 1.6f
                             row.size == 4 && i == 3 -> 1.6f

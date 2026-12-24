@@ -193,12 +193,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var exhibition by mutableStateOf<ExhibitionConfig?>(null)
         private set
 
-    /** Set while the open game is this offseason's preseason scrimmage (your own team split into two squads). */
-    var springGame by mutableStateOf(false)
+    /** Set while the open game is this offseason's camp scrimmage (your own team split into two squads). */
+    var campGame by mutableStateOf(false)
         private set
 
-    /** Plays from exhibitions and the preseason scrimmage can't be starred into the career's highlights. */
-    val noHighlights: Boolean get() = exhibition != null || springGame
+    /** Plays from exhibitions and the camp scrimmage can't be starred into the career's highlights. */
+    val noHighlights: Boolean get() = exhibition != null || campGame
 
     /** In a standalone game you are always the head coach. */
     val userIsHc: Boolean get() = exhibition != null || career?.role == Role.HC
@@ -265,7 +265,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** A background simulation threw: drop the half-changed game (and career), and reload the last save. */
     private fun recoverFromSlowError(s: Int) {
         game = null
-        springGame = false
+        campGame = false
         if (exhibition != null) {
             // A standalone game: no career was touched. Its last saved inputs can be resumed from the title screen.
             exhibition = null
@@ -334,7 +334,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         exhibition = cfg
-        springGame = false
+        campGame = false
         exSave.lastUserTeamId = cfg.userTeamId
         exSave.lastOpponentId = cfg.opponentId
         cfg.scenarioId?.let { exSave.scenarioTries[it] = (exSave.scenarioTries[it] ?: 0) + 1 }
@@ -490,15 +490,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun continueCareer(s: Int = slot) = guarded {
         var loaded: Career? = if (s == slot) career else null
-        var spring: GameSim? = null
+        var camp: GameSim? = null
         var resumed: GameSim? = null
         runSlow("Opening your save", work = {
             val c = loaded ?: store.load(s)
             loaded = c
             if (c != null && c.retired == null) {
                 com.pocketcoach.engine.season.Atmosphere.announce(c)
-                spring = CampGame.resume(c)
-                if (spring == null) resumed = SeasonEngine.resumeLiveGame(c)
+                camp = CampGame.resume(c)
+                if (camp == null) resumed = SeasonEngine.resumeLiveGame(c)
             }
         }, then = {
             val c = loaded
@@ -516,10 +516,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             store.lastSlot = s
             career = c
             version++
-            springGame = false
-            spring?.let { sg ->
+            campGame = false
+            camp?.let { sg ->
                 exhibition = null
-                springGame = true
+                campGame = true
                 game = sg
                 screen = if (sg.isOver) Screen.PostGame else Screen.Game
                 return@runSlow
@@ -607,7 +607,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun toTitle() {
         game = null
         exhibition = null
-        springGame = false
+        campGame = false
         slots = store.slots()
         screen = Screen.Title
     }
@@ -623,7 +623,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (mode == PlayMode.QUICK_SIM) {
             // The whole game is simulated at once: in the background, behind the "Simulating..." screen.
             exhibition = null
-            springGame = false
+            campGame = false
             var sim: GameSim? = null
             runSlow("Simulating the game", work = {
                 c.settings.defaultMode = mode
@@ -648,16 +648,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             SeasonEngine.prepareForGame(it)
         }
         exhibition = null
-        springGame = false
+        campGame = false
         val sim = SeasonEngine.startLiveGame(c, mode, hcOffense, hcDefense, uniform)
         game = sim
         recordGame(force = true)
         screen = Screen.Game
     }
 
-    // ---------- preseason scrimmage ----------
+    // ---------- camp scrimmage ----------
 
-    /** Play, watch or quick-sim this offseason's preseason scrimmage, coaching squad [squad] (0 or 1). */
+    /** Play, watch or quick-sim this offseason's camp scrimmage, coaching squad [squad] (0 or 1). */
     fun startCampGame(mode: PlayMode, watch: Boolean, squad: Int) = guarded {
         if (screen != Screen.Offseason) return@guarded
         val c = career ?: return@guarded
@@ -668,14 +668,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val (off, def) = CampGame.calls(c, watch)
         if (mode == PlayMode.QUICK_SIM) {
             var sim: GameSim? = null
-            runSlow("Simulating the preseason scrimmage", work = {
+            runSlow("Simulating the camp scrimmage", work = {
                 val g = CampGame.start(c, mode, off, def)
                 g.simToEnd()
                 CampGame.record(c, g)
                 sim = g
             }, then = {
                 game = sim
-                springGame = true
+                campGame = true
                 savedAfterSlow()
                 screen = Screen.PostGame
             })
@@ -683,15 +683,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val sim = CampGame.start(c, if (watch) PlayMode.FULL else mode, off, def)
         game = sim
-        springGame = true
+        campGame = true
         recordGame(force = true)
         screen = Screen.Game
     }
 
-    /** Leave the preseason scrimmage unfinished: it can be started again, or the staff run it when spring ends. */
+    /** Leave the camp scrimmage unfinished: it can be started again, or the staff run it when camp ends. */
     fun quitCampGame() {
         update { CampGame.abandon(it) }
-        springGame = false
+        campGame = false
         game = null
         screen = Screen.Offseason
     }
@@ -699,7 +699,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun finishCampGame() {
         val sim = game ?: return
         update { CampGame.finish(it, sim) }
-        springGame = false
+        campGame = false
         game = null
         screen = Screen.Offseason
     }
@@ -714,13 +714,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun recordGame(force: Boolean = false) {
         val sim = game ?: return
-        exhibition?.takeIf { !springGame }?.let { cfg ->
+        exhibition?.takeIf { !campGame }?.let { cfg ->
             exSave.live = ExhibitionLive(cfg, sim.actions.toMutableList())
             exStore.save(exSave)
             return
         }
         val c = career ?: return
-        if (springGame) CampGame.record(c, sim) else SeasonEngine.recordLiveGame(c, sim)
+        if (campGame) CampGame.record(c, sim) else SeasonEngine.recordLiveGame(c, sim)
         version++
         unsavedGameInputs++
         if (force || unsavedGameInputs >= GAME_SAVE_EVERY) saveGameNow()
@@ -818,7 +818,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun finishGameNow() {
         val sim = game ?: return
         if (exhibition != null) { finishExhibition(again = false); return }
-        if (springGame) { finishCampGame(); return }
+        if (campGame) { finishCampGame(); return }
         val c = career ?: return
         saveGameNow()
         // Finishing the game plays out the rest of the week (every other game, rankings, news): in the background.

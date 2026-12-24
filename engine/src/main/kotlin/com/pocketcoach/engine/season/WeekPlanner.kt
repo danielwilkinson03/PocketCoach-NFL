@@ -277,7 +277,7 @@ object WeekPlanner {
 
     fun bestLineup(c: Career) {
         val best = TeamFactory.bestDepth(c.roster).mapValues { it.value.toMutableList() }.toMutableMap()
-        // Preseason scrimmage battle winners keep the job they won.
+        // Camp scrimmage battle winners keep the job they won.
         CampGame.honorBattles(c, best)
         for ((pos, ids) in best) {
             if (controlsPosition(c.role, pos) || !c.prep.depthSet) c.depth[pos] = ids.toMutableList()

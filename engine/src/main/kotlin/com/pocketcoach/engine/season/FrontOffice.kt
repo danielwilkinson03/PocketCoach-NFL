@@ -112,6 +112,7 @@ object FrontOffice {
 
     fun money(k: Int): String = when {
         k < 0 -> "-" + money(-k)
+        k == 0 -> "$0"
         k >= 1000 -> "$" + String.format(java.util.Locale.US, "%.1fM", k / 1000.0)
         else -> "$${k}K"
     }

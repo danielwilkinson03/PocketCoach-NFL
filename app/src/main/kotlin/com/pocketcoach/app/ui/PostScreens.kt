@@ -38,6 +38,7 @@ fun PostGameScreen(vm: AppViewModel) {
     @Suppress("UNUSED_VARIABLE") val v = vm.version
     val home = sim.setup.home.info
     val away = sim.setup.away.info
+    val tied = sim.homeScore == sim.awayScore
     val userWon = sim.score(sim.userSide) > sim.score(sim.userSide.other())
     val scenario = com.pocketcoach.engine.exhibition.Exhibition.scenario(vm.exhibition?.scenarioId)
     val hg = com.pocketcoach.engine.exhibition.Historic.game(vm.exhibition?.historicId)
@@ -52,11 +53,11 @@ fun PostGameScreen(vm: AppViewModel) {
                     Text("  ${sim.awayScore} - ${sim.homeScore}  ", style = FoType.headline)
                     TeamBadge(home, 44.dp)
                 }
-                if (vm.springGame) {
+                if (vm.campGame) {
                     val winner = if (sim.homeScore >= sim.awayScore) home else away
-                    Text("SPRING GAME", style = FoType.label.copy(color = Fo.Gold))
+                    Text("CAMP SCRIMMAGE", style = FoType.label.copy(color = Fo.Gold))
                     Text(if (sim.homeScore == sim.awayScore) "A tie" else "${winner.club} wins", style = FoType.title)
-                } else Text(if (userWon) "WIN" else "LOSS", style = FoType.title.copy(color = if (userWon) Fo.Good else Fo.Bad))
+                } else Text(if (userWon) "WIN" else if (tied) "TIE" else "LOSS", style = FoType.title.copy(color = if (userWon) Fo.Good else if (tied) Fo.Text2 else Fo.Bad))
                 if (hg != null) Text(hg.title.uppercase(), style = FoType.label.copy(color = Fo.Gold))
                 if (scenario != null) {
                     Text(
@@ -64,9 +65,9 @@ fun PostGameScreen(vm: AppViewModel) {
                         style = FoType.label.copy(color = if (userWon) Fo.Gold else Fo.Text2),
                     )
                 }
-                if (vm.exhibition == null && !vm.springGame) vm.career?.let { c ->
+                if (vm.exhibition == null && !vm.campGame) vm.career?.let { c ->
                     val s = com.pocketcoach.engine.season.Rivalries.series(c, home.id, away.id)
-                    if (s != null && s.trophy.isNotEmpty()) {
+                    if (s != null && s.trophy.isNotEmpty() && !tied) {
                         val opp = if (home.id == c.userTeamId) away else home
                         Text(
                             if (userWon) "The ${s.trophy} belongs to ${c.userTeam.club}" else "The ${s.trophy} goes to ${opp.club}",
@@ -78,7 +79,7 @@ fun PostGameScreen(vm: AppViewModel) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
                 if (hg != null) RealOutcomeCard(vm.pack, hg, userWon, vm.gameGrades)
                 else if (vm.exhibition != null) GradesCard(vm.gameGrades)
-                else if (vm.springGame) vm.career?.let { CampBattlesCard(it, com.pocketcoach.engine.season.CampGame.judge(it, sim), decided = true) }
+                else if (vm.campGame) vm.career?.let { CampBattlesCard(it, com.pocketcoach.engine.season.CampGame.judge(it, sim), decided = true) }
                 else vm.career?.let { c ->
                     // The report card: coach grades right away, key calls graded in the background.
                     androidx.compose.runtime.LaunchedEffect(sim) { vm.startKeyCallGrading() }

@@ -369,7 +369,7 @@ private fun TradeView(c: Career, act: HubActions, version: Int, back: Screen) {
             }
             if (open) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    c.teams.filter { it.id != c.userTeamId }.sortedBy { c.info(it.id).club }.forEach { t ->
+                    c.teams.filter { it.id != c.userTeamId }.sortedWith(compareBy({ c.info(it.id).division != c.userTeam.division }, { c.info(it.id).club })).forEach { t ->
                         MiniChip(c.info(t.id).abbr, team == t.id, Modifier) { if (team != t.id) { team = t.id; get = emptyList(); getPicks = emptyList(); answer = null } }
                     }
                 }

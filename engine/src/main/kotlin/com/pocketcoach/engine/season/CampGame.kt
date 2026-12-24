@@ -28,13 +28,13 @@ data class CampBattle(
     val position: Position,
     val incumbentId: Int,
     val challengerId: Int,
-    /** Set after the preseason scrimmage. */
+    /** Set after the camp scrimmage. */
     var winnerId: Int? = null,
     /** What decided it, in plain words ("Smith: 14 of 20, 212 yards, 2 TD"). */
     var note: String = "",
 )
 
-/** The preseason scrimmage in progress: how it was started and every input, replayed on load like a season game. */
+/** The camp scrimmage in progress: how it was started and every input, replayed on load like a season game. */
 @Serializable
 data class CampLive(
     val mode: PlayMode,
@@ -45,7 +45,7 @@ data class CampLive(
 )
 
 /**
- * The preseason scrimmage for the offseason of [season]: the camp roster split into two squads named for the club's
+ * The camp scrimmage for the offseason of [season]: the camp roster split into two squads named for the club's
  * colors, the position battles to settle, and (once played) the result. Battles decide the starters for next season.
  */
 @Serializable
@@ -84,7 +84,7 @@ object CampGame {
     /** Biggest overall gap that still counts as a battle. */
     const val BATTLE_GAP = 5
 
-    /** This offseason's preseason scrimmage, set up the first time it is asked for. */
+    /** This offseason's camp scrimmage, set up the first time it is asked for. */
     fun state(c: Career): CampGameState {
         val s = c.camp
         if (s != null && s.season == c.season) return s
@@ -97,7 +97,7 @@ object CampGame {
     /** The rookies in their first camp. */
     fun newcomers(c: Career): List<Player> = c.roster.filter { !it.reserve && it.exp <= 0 }
 
-    /** Everyone who can play in the preseason scrimmage, by id. */
+    /** Everyone who can play in the camp scrimmage, by id. */
     fun pool(c: Career): Map<Int, Player> = c.roster.associateBy { it.id }
 
     private fun create(c: Career): CampGameState {
@@ -121,7 +121,7 @@ object CampGame {
             // A coin flip picks which squad drafts first at each position.
             val aFirst = rng.nextBoolean()
             list.forEachIndexed { i, p -> if ((i % 4 == 0 || i % 4 == 3) == aFirst) a += p.id else b += p.id }
-            // Too few at a position: the best ones play for both squads, like a real preseason scrimmage.
+            // Too few at a position: the best ones play for both squads, like a real camp scrimmage.
             val need = max(1, RosterGen.startersAt(pos))
             fun fill(mine: MutableList<Int>, other: List<Int>) {
                 val have = players.filter { it.position == pos && it.id in mine }.size
@@ -203,7 +203,7 @@ object CampGame {
 
     // ---------- the game ----------
 
-    /** Who the user calls for in the preseason scrimmage: the same chairs as in a season game. */
+    /** Who the user calls for in the camp scrimmage: the same chairs as in a season game. */
     fun calls(c: Career, watch: Boolean): Pair<Boolean, Boolean> = when {
         watch -> false to false
         c.role == Role.OC -> true to false
@@ -251,7 +251,7 @@ object CampGame {
         val teamA = squad(s.squadA, s.squadB, true)
         val teamB = squad(s.squadB, s.squadA, false)
         val venue = DataPackLoader.venue(info.stadium, info.city)
-        val wx = Weather.forGame(venue, info.state, "${c.season + 1}-04-12", "${c.season + 1}-04-12T17:00Z", s.seed, info.state, venue?.elevationFt ?: 0)
+        val wx = Weather.forGame(venue, info.state, "${c.season + 1}-08-08", "${c.season + 1}-08-08T17:00Z", s.seed, info.state, venue?.elevationFt ?: 0)
         return GameSetup(
             home = teamA,
             away = teamB,
@@ -270,14 +270,14 @@ object CampGame {
         )
     }
 
-    /** Kick off the preseason scrimmage (or restart it) and remember it so it can be resumed after the app closes. */
+    /** Kick off the camp scrimmage (or restart it) and remember it so it can be resumed after the app closes. */
     fun start(c: Career, mode: PlayMode, callsOffense: Boolean, callsDefense: Boolean): GameSim {
         val s = state(c)
         s.live = CampLive(mode, callsOffense, callsDefense)
         return GameSim(setup(c, s, mode, callsOffense, callsDefense))
     }
 
-    /** Rebuild the preseason scrimmage in progress, or null if there is none. */
+    /** Rebuild the camp scrimmage in progress, or null if there is none. */
     fun resume(c: Career): GameSim? {
         if (c.phase != SeasonPhase.OFFSEASON || c.offseasonStep != OffseasonStep.CAMP) return null
         val s = c.camp?.takeIf { it.season == c.season && !it.played } ?: return null
@@ -293,10 +293,10 @@ object CampGame {
         live.actions += sim.actions
     }
 
-    /** Leave the preseason scrimmage unfinished: it can be played again or left to the staff. */
+    /** Leave the camp scrimmage unfinished: it can be played again or left to the staff. */
     fun abandon(c: Career) { c.camp?.live = null }
 
-    /** The staff run the preseason scrimmage (a quick result). */
+    /** The staff run the camp scrimmage (a quick result). */
     fun simByStaff(c: Career) {
         val s = state(c)
         if (s.played) return
@@ -306,7 +306,7 @@ object CampGame {
     }
 
     /**
-     * No preseason scrimmage this year (the staff's game could not be played): camp ends with no result, the battles stay
+     * No camp scrimmage this year (the staff's game could not be played): camp ends with no result, the battles stay
      * undecided and the depth chart is left as it is, so the offseason can always go on.
      */
     fun callOff(c: Career) {
@@ -316,10 +316,10 @@ object CampGame {
         s.staffRan = true
         s.battles.clear()
         s.standouts.clear()
-        c.news.add(0, "Preseason scrimmage: called off. The staff keep the depth chart as it is.")
+        c.news.add(0, "Camp scrimmage: called off. The staff keep the depth chart as it is.")
     }
 
-    /** Settle the battles from a finished preseason scrimmage and write the story. */
+    /** Settle the battles from a finished camp scrimmage and write the story. */
     fun finish(c: Career, sim: GameSim, staffRan: Boolean = false) {
         val s = state(c)
         if (s.played) return
@@ -341,17 +341,17 @@ object CampGame {
             ?.let { (p, l) -> s.standouts += "Defensive MVP: ${p.position.label} ${p.name} (${line(p.position, l)})" }
         val a = "Team ${s.nameA}"; val bName = "Team ${s.nameB}"
         val score = if (s.scoreA >= s.scoreB) "$a ${s.scoreA}, $bName ${s.scoreB}" else "$bName ${s.scoreB}, $a ${s.scoreA}"
-        c.news.add(0, "Preseason scrimmage: $score.")
+        c.news.add(0, "Camp scrimmage: $score.")
         for (b in s.battles) {
             val w = byId[b.winnerId] ?: continue
             val other = byId[if (b.winnerId == b.incumbentId) b.challengerId else b.incumbentId] ?: continue
-            c.news.add(0, if (w.id == b.challengerId) "Preseason scrimmage: ${w.position.label} ${w.name} wins the job over ${other.lastName.removeSuffix(".")}."
-                else "Preseason scrimmage: ${w.position.label} ${w.name} holds off ${other.lastName} and keeps the job.")
+            c.news.add(0, if (w.id == b.challengerId) "Camp scrimmage: ${w.position.label} ${w.name} wins the job over ${other.lastName.removeSuffix(".")}."
+                else "Camp scrimmage: ${w.position.label} ${w.name} holds off ${other.lastName} and keeps the job.")
         }
     }
 
     /**
-     * Who wins each battle in a finished preseason scrimmage (copies; the state is not changed). Mostly how they played,
+     * Who wins each battle in a finished camp scrimmage (copies; the state is not changed). Mostly how they played,
      * a little what the staff saw all camp (overall), and a little luck.
      */
     fun judge(c: Career, sim: GameSim): List<CampBattle> {
@@ -400,7 +400,7 @@ object CampGame {
         }
     }
 
-    /** A short stat line for a player's preseason scrimmage. */
+    /** A short stat line for a player's camp scrimmage. */
     fun line(pos: Position, l: StatLine?): String {
         if (l == null) return "no stats"
         val parts = mutableListOf<String>()

@@ -31,14 +31,14 @@ data class HistoricStart(
     val otSecond: Boolean = false,
 )
 
-/** A player who really played in the game. [pos] is an ESPN-style position; [star] lifts a named star's rating. */
+/** A player who really played in the game. [pos] is his real position; [star] lifts a named star's rating. */
 @Serializable
 data class HistoricPlayer(val f: String, val l: String, val pos: String, val no: String = "", val star: Int = 0)
 
 @Serializable
 data class RealPlay(val clock: String = "", val period: Int = 4, val text: String)
 
-/** What really happened from the moment on, from ESPN's play-by-play. */
+/** What really happened from the moment on, from the nflverse play-by-play. */
 @Serializable
 data class RealOutcome(
     val plays: List<RealPlay> = emptyList(),

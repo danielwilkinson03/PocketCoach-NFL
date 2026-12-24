@@ -334,7 +334,7 @@ class Career(
     var grades: GradeBook = GradeBook(),
     /** Summer strength and conditioning plan per position group and last summer's results. */
     var summer: SummerState = SummerState(),
-    /** This offseason's preseason scrimmage and its position battles; last summer's winners start next season. */
+    /** This offseason's camp scrimmage and its position battles; last summer's winners start next season. */
     var camp: CampGameState? = null,
     /** How hard each position group rotates in your games; missing groups use the staff's default. */
     var rotation: MutableMap<com.pocketcoach.engine.model.Position, com.pocketcoach.engine.sim.RotationPlan> = mutableMapOf(),

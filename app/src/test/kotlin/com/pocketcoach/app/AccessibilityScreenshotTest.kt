@@ -75,8 +75,8 @@ class AccessibilityScreenshotTest {
     fun largestTextGameDepthChart() {
         A11y.textScale = 1.3f
         val pack = com.pocketcoach.engine.data.DataPackLoader.load()
-        val home = com.pocketcoach.engine.sim.TeamFactory.aiTeam(pack.teams.first { it.id == "alabama" }, 1L, 2026, idBase = 100_000)
-        val away = com.pocketcoach.engine.sim.TeamFactory.aiTeam(pack.teams.first { it.id == "tennessee" }, 1L, 2026, idBase = 200_000)
+        val home = com.pocketcoach.engine.sim.TeamFactory.packTeam(pack.teams.first { it.id == "kc" }, 1L, idBase = 100_000)
+        val away = com.pocketcoach.engine.sim.TeamFactory.packTeam(pack.teams.first { it.id == "ten" }, 1L, idBase = 200_000)
         val g = com.pocketcoach.engine.sim.GameSim(
             com.pocketcoach.engine.sim.GameSetup(home, away, com.pocketcoach.engine.sim.TeamSide.HOME, true, true, true, com.pocketcoach.engine.sim.PlayMode.FULL, 11L),
         )

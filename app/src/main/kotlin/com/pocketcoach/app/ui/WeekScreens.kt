@@ -504,7 +504,6 @@ fun PreGameScreen(vm: AppViewModel) {
             uniformOptions.getOrNull(uniform)?.uniform?.let { u ->
                 Gap(4.dp)
                 UniformLine(c.userTeam.club, u)
-                if (u.alternate && homeLook == null) Text("Recruits on campus love a fresh alternate.", style = FoType.small.copy(color = Fo.Gold))
             }
             InjuryLine(vm, c, opp.id)
             SectionLabel("How much do you want to play?")

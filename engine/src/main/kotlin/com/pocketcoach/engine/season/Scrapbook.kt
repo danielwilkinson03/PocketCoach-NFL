@@ -65,7 +65,7 @@ class YearbookPage(
     val losses: Int,
     val divWins: Int = 0,
     val divLosses: Int = 0,
-    /** Final power ranking, when in the top 10 (0 = lower). */
+    /** Final place in the power rankings, 1 to 32 (0 = unknown). */
     val finalRank: Int = 0,
     val pointsFor: Int = 0,
     val pointsAgainst: Int = 0,
@@ -189,7 +189,7 @@ object Scrapbook {
         val (headline, story) = headline(c, ts, finish, games)
         return YearbookPage(
             season = c.season, teamId = teamId, role = c.role, wins = ts.wins, losses = ts.losses,
-            divWins = ts.divWins, divLosses = ts.divLosses, finalRank = ts.rank.takeIf { it in 1..10 } ?: 0,
+            divWins = ts.divWins, divLosses = ts.divLosses, finalRank = ts.rank,
             pointsFor = ts.pointsFor, pointsAgainst = ts.pointsAgainst, finish = finish,
             headline = headline, story = story, grade = rec?.grade ?: -1, games = games,
             stars = stars(c, teamId), records = records(c, c.season, teamId),

@@ -97,12 +97,12 @@ private fun Stepper(label: String, onPrev: (() -> Unit)?, onNext: (() -> Unit)?)
     }
 }
 
-/** Pick a club: your team, or step through every FBS club. */
+/** Pick a club: your team, or step through every club. */
 @Composable
-private fun ClubPicker(c: Career, selected: String, allowFbs: Boolean, onPick: (String) -> Unit) {
+private fun ClubPicker(c: Career, selected: String, allowLeague: Boolean, onPick: (String) -> Unit) {
     val clubs = remember(c) { c.teams.map { it.id }.sortedBy { c.info(it).club } }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (allowFbs) MiniChip("The whole NFL", selected == RecordMark.NFL, Modifier.weight(1f)) { onPick(RecordMark.NFL) }
+        if (allowLeague) MiniChip("The whole NFL", selected == RecordMark.NFL, Modifier.weight(1f)) { onPick(RecordMark.NFL) }
         MiniChip("My club", selected == c.userTeamId, Modifier.weight(1f)) { onPick(c.userTeamId) }
     }
     Gap(6.dp)
@@ -124,8 +124,8 @@ private fun AwardsTab(c: Career) {
     var showHistory by rememberSaveable { mutableStateOf(false) }
     if (seasons.isEmpty()) {
         PcCard(Modifier.fillMaxWidth()) {
-            Text("Awards night is in December", style = FoType.title)
-            Text("The ${Award.MVP.short}, every position award, the coaching awards, All-Pros and all-division teams are announced after the division title games. Watch the race on the Stats tab.", style = FoType.small)
+            Text("NFL Honors comes at the end of the season", style = FoType.title)
+            Text("The ${Award.MVP.short}, the other awards, the coaching awards, All-Pros and Pro Bowl rosters are announced before the Super Bowl. Watch the race on the Stats tab.", style = FoType.small)
         }
     } else {
         if (pick !in seasons) pick = seasons.first()
@@ -139,7 +139,7 @@ private fun AwardsTab(c: Career) {
     PcCard(Modifier.fillMaxWidth(), onClick = { showHistory = !showHistory }) {
         val list = Honors.history.mvp.sortedByDescending { it.year }
         (if (showHistory) list else list.take(5)).forEach { h -> KeyValue("${h.year} ${h.name} (${h.pos})", h.club) }
-        Text(if (showHistory) "Tap to collapse" else "Tap to see all ${list.size} winners since 1935", style = FoType.small.copy(color = Fo.Muted))
+        Text(if (showHistory) "Tap to collapse" else "Tap to see all ${list.size} winners since ${list.last().year}", style = FoType.small.copy(color = Fo.Muted))
     }
 }
 
@@ -336,7 +336,7 @@ private fun RecordsTab(c: Career) {
     }
     Gap(6.dp)
     when (level) {
-        BookLevel.CLUB -> ClubPicker(c, club, allowFbs = false) { club = it }
+        BookLevel.CLUB -> ClubPicker(c, club, allowLeague = false) { club = it }
         BookLevel.CONFERENCE -> if (confBooks.isNotEmpty()) {
             if (div !in confBooks) div = confBooks.first()
             val i = confBooks.indexOf(div)
@@ -344,7 +344,7 @@ private fun RecordsTab(c: Career) {
                 onPrev = { div = confBooks[(i - 1 + confBooks.size) % confBooks.size] },
                 onNext = { div = confBooks[(i + 1) % confBooks.size] })
         }
-        BookLevel.LEAGUE -> Text("All of FBS", style = FoType.title)
+        BookLevel.LEAGUE -> Text("The whole NFL", style = FoType.title)
     }
     val book = when (level) {
         BookLevel.LEAGUE -> RecordMark.NFL
@@ -390,7 +390,7 @@ private fun RecordsTab(c: Career) {
 @Composable
 private fun RingTab(c: Career) {
     var club by rememberSaveable { mutableStateOf(c.userTeamId) }
-    ClubPicker(c, club, allowFbs = false) { club = it }
+    ClubPicker(c, club, allowLeague = false) { club = it }
     Gap(8.dp)
     val ring = Honors.ringFor(c, club)
     if (ring.isEmpty()) {
@@ -417,19 +417,19 @@ private fun HallTab(c: Career) {
     val r = Honors.coachResume(c)
     SectionLabel("Your Hall of Fame résumé")
     PcCard(Modifier.fillMaxWidth(), highlight = r.meets) {
-        Text("The real rule for coaches: 10 seasons as a head coach, 100 games, and a .600 winning percentage.", style = FoType.small)
+        Text("There is no set bar, but coaches who get in nearly all have 150 wins, or 100 wins and a Super Bowl.", style = FoType.small)
         Gap(6.dp)
-        KeyValue("Seasons as head coach", "${r.seasons} / 10")
-        KeyValue("Games as head coach", "${r.games} / 100")
+        KeyValue("Seasons as head coach", "${r.seasons}")
+        KeyValue("Wins as head coach", "${r.wins}")
         KeyValue("Winning percentage", if (r.games == 0) "-" else ".%03d".format((r.pct * 1000).toInt()).replace(".1000", "1.000"))
         KeyValue("Super Bowls", "${r.titles}")
-        Text(if (r.meets) "You meet the Hall of Fame standard." else "Keep building your case.", style = FoType.bodyStrong.copy(color = if (r.meets) Fo.Gold else Fo.Text2))
+        Text(if (r.meets) "You have a Hall of Fame case." else "Keep building your case.", style = FoType.bodyStrong.copy(color = if (r.meets) Fo.Gold else Fo.Text2))
     }
     SectionLabel("Pro Football Hall of Fame")
     if (st.hall.isEmpty()) {
         PcCard(Modifier.fillMaxWidth()) {
             Text("No classes yet", style = FoType.bodyStrong)
-            Text("Like the real Hall, only first-team All-Pros can be chosen, ${st.hallWait} seasons after their college careers end. Up to six players make each class.", style = FoType.small)
+            Text("Like the real Hall, players wait ${st.hallWait} seasons after they retire. Only first-team All-Pros have a real case, and up to six players make each class.", style = FoType.small)
         }
     }
     st.hall.groupBy { it.classOf }.toSortedMap(compareByDescending { it }).forEach { (year, entries) ->

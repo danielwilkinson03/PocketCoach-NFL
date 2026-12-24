@@ -450,7 +450,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.CutsStep(c: Career, 
                 Text(p.spotLabel, style = FoType.label.copy(fontSize = 12.sp), modifier = Modifier.weight(0.5f))
                 Column(Modifier.weight(2.6f)) {
                     Text(p.name, style = FoType.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${p.overall} now, ${p.potential} at his best · ${p.classLabel.lowercase()} · saves ${FrontOffice.money(FrontOffice.cutSavingsK(p))}", style = FoType.small, maxLines = 2)
+                    Text("${p.overall} now, ${p.potential} at his best · ${p.classLabel.lowercase()} · ${FrontOffice.cutSavingsK(p).let { k -> if (k < 0) "costs ${FrontOffice.money(-k)}" else "saves ${FrontOffice.money(k)}" }}", style = FoType.small, maxLines = 2)
                 }
                 SmallButton("Cut", enabled = FrontOffice.ownsPosition(c.role, p.position)) { act.update { msg = FrontOffice.release(it, p.id) ?: "${p.name} was released." } }
             }

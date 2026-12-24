@@ -127,7 +127,7 @@ data class VenueInfo(
     val lat: Double = 0.0,
     /** IANA time zone ("America/New_York"), for local kickoff times. */
     val timezone: String = "",
-    /** Real seating capacity (from the stadium's Wikipedia infobox; the biggest crowd ESPN reported where none was found). */
+    /** Real seating capacity. */
     val capacity: Int = 0,
     /** Month number ("9" = September) to typical weather. */
     val climate: Map<String, MonthClimate> = emptyMap(),
@@ -182,7 +182,7 @@ data class PackRivalry(
     val bigWinTeam: String = "",
     val bigWinMargin: Int = 0,
     val bigWinText: String = "",
-    /** The last ten real meetings before the game's first season (ESPN), oldest first. */
+    /** The last ten real meetings before the game's first season (nflverse), oldest first. */
     val recent: List<PackMeeting> = emptyList(),
 )
 

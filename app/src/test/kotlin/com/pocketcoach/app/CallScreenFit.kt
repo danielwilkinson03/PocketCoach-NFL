@@ -134,8 +134,8 @@ internal fun ColumnScope.DefensePanel(g: GameSim, startCategory: String?) {
 /** Head coach game for the away team (calls both sides and every big decision). */
 internal fun hcGame(): GameSim {
     val pack = DataPackLoader.load()
-    val home = TeamFactory.aiTeam(pack.teams.first { it.id == "alabama" }, 1L, 2026, idBase = 100_000)
-    val away = TeamFactory.aiTeam(pack.teams.first { it.id == "tennessee" }, 1L, 2026, idBase = 200_000)
+    val home = TeamFactory.packTeam(pack.teams.first { it.id == "kc" }, 1L, idBase = 100_000)
+    val away = TeamFactory.packTeam(pack.teams.first { it.id == "ten" }, 1L, idBase = 200_000)
     return GameSim(GameSetup(home, away, TeamSide.AWAY, true, true, true, PlayMode.FULL, 11L))
 }
 

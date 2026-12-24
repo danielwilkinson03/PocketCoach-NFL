@@ -142,7 +142,7 @@ fun YearbookPageBody(c: Career, p: YearbookPage, onWatch: (Clip) -> Unit) {
         Gap(8.dp)
         Row {
             BigStat("Record", p.record, Modifier.weight(1f))
-            BigStat("Final rank", if (p.finalRank > 0) "No. ${p.finalRank}" else "NR", Modifier.weight(1f))
+            BigStat("Final rank", if (p.finalRank > 0) "No. ${p.finalRank}" else "-", Modifier.weight(1f))
             BigStat("Grade", if (p.grade >= 0) "${p.grade}" else "-", Modifier.weight(1f))
         }
         if (!p.partial) {

@@ -353,7 +353,8 @@ object Rivalries {
                 s.meetingsTotal == 0 -> "First meeting"
                 else -> "Series tied $mine-$theirs$tie"
             }
-            val since = if (!s.allTime && s.meetings.isNotEmpty()) " (since ${s.meetings.first().season})" else ""
+            val from = if (s.allTime) s.firstYear else s.meetings.firstOrNull()?.season ?: 0
+            val since = if (from > 0 && s.meetingsTotal > 0) " since $from" else ""
             val streak = if (s.streak >= 2 && s.streakTeam.isNotEmpty()) ", ${c.info(s.streakTeam).club} has won ${s.streak} straight" else ""
             return "$lead$since$streak"
         }

@@ -167,7 +167,7 @@ fun GeneralManagerContent(c: Career, onBack: () -> Unit, update: ((Career) -> Un
 private fun trustColor(v: Int) = if (v >= 60) Fo.Good else if (v >= 30) Fo.Gold else Fo.Bad
 
 private fun trustLine(v: Int, usedSave: Boolean) = when {
-    v >= 75 && !usedSave -> "Strong. If the boosters ever want you gone, the GM would stand by you once."
+    v >= 75 && !usedSave -> "Strong. If the owner ever wants you gone, the GM would stand by you once."
     v >= 60 -> "Good. Budget asks are likely to be heard."
     v >= 30 -> "Steady, but not unconditional."
     v > 10 -> "Shaky. You can't push back on demands, and an extension is off the table."

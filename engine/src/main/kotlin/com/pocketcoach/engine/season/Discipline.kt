@@ -347,7 +347,7 @@ object Discipline {
         c.roster = c.roster.map { if (it.suspendedGames >= INDEFINITE) it.copy(suspendedGames = 2) else it }.toMutableList()
         if (c.history.isEmpty()) return
         c.depth = com.pocketcoach.engine.sim.TeamFactory.bestDepth(c.roster).mapValues { it.value.toMutableList() }.toMutableMap()
-        // Preseason scrimmage battle winners keep the job they won.
+        // Camp scrimmage battle winners keep the job they won.
         CampGame.honorBattles(c, c.depth)
     }
 

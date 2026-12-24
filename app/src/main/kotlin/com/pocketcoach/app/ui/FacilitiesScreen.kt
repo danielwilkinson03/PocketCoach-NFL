@@ -37,7 +37,7 @@ fun facilitiesLine(c: Career): String {
 
 fun facilitiesBack(c: Career): Screen = if (c.phase == SeasonPhase.OFFSEASON) Screen.Offseason else Screen.Hub(HubTab.CAREER)
 
-/** Facilities: your club's five facility areas, the fund, donor campaigns, and upgrades or renovations. */
+/** Facilities: your club's five facility areas, the fund, sponsor drives, and upgrades or renovations. */
 @Composable
 fun FacilitiesScreen(vm: AppViewModel) {
     val c = vm.career ?: return
@@ -59,20 +59,20 @@ fun FacilitiesContent(c: Career, onBack: () -> Unit, update: ((Career) -> Unit) 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${c.userTeam.club} facilities", style = FoType.title)
-                        Text("No. ${Facilities.leagueRank(c)} in the league. Recruits who care about facilities see this grade.", style = FoType.small)
+                        Text("No. ${Facilities.leagueRank(c)} in the league. Free agents notice: better facilities bring their asking price down.", style = FoType.small)
                     }
                     Text(Facilities.gradeLetter(g), style = FoType.headline.copy(color = Fo.Gold))
                 }
                 Gap(8.dp)
                 KeyValue("Facilities fund", FrontOffice.money(st.fundK))
-                KeyValue("Donations next year", "about " + FrontOffice.money(Facilities.yearlyIncomeK(c)))
-                Text("Donations come in each summer: more after winning seasons and with a bigger stadium.", style = FoType.small.copy(color = Fo.Muted))
+                KeyValue("Owner and sponsors next year", "about " + FrontOffice.money(Facilities.yearlyIncomeK(c)))
+                Text("The owner and sponsors pay in each summer: more after winning seasons and with a bigger stadium.", style = FoType.small.copy(color = Fo.Muted))
             }
             Gap(8.dp)
             msg?.let { Text(it, style = FoType.bodyStrong.copy(color = Fo.Gold)); Gap(6.dp) }
             if (hc) {
                 val why = Facilities.canCampaign(c)
-                BigButton("Donor campaign", Modifier.fillMaxWidth(), enabled = why == null,
+                BigButton("Sponsor drive", Modifier.fillMaxWidth(), enabled = why == null,
                     sub = why ?: "Once a year. Raises more when you're winning and well known.") { update { msg = Facilities.campaign(it) } }
                 Gap(6.dp)
                 ToggleRow("Let the general manager decide upgrades", st.gmHandles) { on -> update { Facilities.state(it).gmHandles = on } }
@@ -141,7 +141,7 @@ private fun TicketOffice(c: Career, update: ((Career) -> Unit) -> Unit) {
             KeyValue("Into the facilities fund", FrontOffice.money(com.pocketcoach.engine.season.Tickets.seasonToFundK(c)))
         }
         if (t.lastSeasonRevenueK > 0) KeyValue("Last season", "${"%,d".format(t.lastSeasonAverage)} a game · ${FrontOffice.money(t.lastSeasonRevenueK)}")
-        Text("Winning, rivals, ranked visitors and night games fill seats. Rain, cold and weak opponents empty them. A full stadium is louder; empty seats quiet your crowd. ${(com.pocketcoach.engine.season.Tickets.FUND_SHARE * 100).toInt()}% of ticket money goes into the facilities fund.", style = FoType.small.copy(color = Fo.Muted))
+        Text("Winning, rivals, top visitors and night games fill seats. Rain, cold and weak opponents empty them. A full stadium is louder; empty seats quiet your crowd. ${(com.pocketcoach.engine.season.Tickets.FUND_SHARE * 100).toInt()}% of ticket money goes into the facilities fund.", style = FoType.small.copy(color = Fo.Muted))
         Gap(8.dp)
         Text("TICKET PRICES", style = FoType.label.copy(color = Fo.Gold))
         val why = com.pocketcoach.engine.season.Tickets.canSetPrice(c)

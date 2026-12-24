@@ -1,6 +1,6 @@
 # Third-party credits and licenses
 
-Where the credit for each outside thing in PocketCoach CFB lives.
+Where the credit for each outside thing in PocketCoach NFL lives.
 
 ## Fonts
 The four fonts in `app/src/main/res/font/` are free under the SIL Open Font License 1.1. Their license texts are in this folder:
@@ -12,8 +12,8 @@ The four fonts in `app/src/main/res/font/` are free under the SIL Open Font Lice
 ## Weather (Open-Meteo)
 Stadium climate averages in `engine/src/main/resources/datapack/venues.json` are built from Open-Meteo's weather archive, licensed CC BY 4.0. Credit and the list of changes: `Open-Meteo-weather-data.txt`. Stadium locations come from Open-Meteo's free geocoding.
 
-## Teams, rosters, schedules, results and logos (ESPN)
-Teams, ratings inputs, rosters, schedules, bowls, NFL teams, logos and the Historic Moments play-by-play come from ESPN's free public endpoints (`tools/datapack/fetch_*.py`). Real school logos are used for now by the owner's decision while the build stays on his phone; licensing must be revisited before any public release (see `CLAUDE.md`).
+## Teams, rosters, contracts, schedules and play-by-play (nflverse)
+Rosters, player stats, snap counts, contracts, draft picks, schedules, club colors and the Historic Moments play-by-play come from [nflverse](https://github.com/nflverse), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes made: combined, trimmed to the 2026 season and to career totals, and turned into the game's own 1-to-99 ratings (`tools/datapack/build_*.py`).
 
-## Program history and future schedules (Wikipedia)
-Rivalry series records, trophy holders, program history (as of August 2026) and future non-conference schedules are facts taken from Wikipedia articles, whose text is licensed CC BY-SA 4.0. Only facts are stored in the data pack, no article text. The app's Trophies and history screen credits Wikipedia.
+## NFL names and logos
+Club names, logos and player names belong to the NFL, its clubs and the players. They are used while the build stays on the owner's phone; licensing must be settled before any public release, or the data pack swapped for a fictional one (see `CLAUDE.md`).

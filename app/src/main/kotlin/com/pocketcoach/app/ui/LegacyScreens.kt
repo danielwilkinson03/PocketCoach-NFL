@@ -55,7 +55,7 @@ fun LegacyScreen(vm: AppViewModel) {
             when (tab) {
                 LegacyTab.TROPHIES -> TrophyCase(c)
                 LegacyTab.RIVALRIES -> RivalryList(c)
-                LegacyTab.CLUB -> ProgramHistory(c)
+                LegacyTab.CLUB -> ClubHistory(c)
             }
             Gap(20.dp)
         }
@@ -141,11 +141,10 @@ private fun SeriesCard(c: Career, s: SeriesState, user: String) {
         Gap(4.dp)
         if (s.trophy.isNotEmpty()) KeyValue("Trophy", "${s.trophy}${if (s.holder.isNotEmpty()) " (${c.info(s.holder).abbr} holds it)" else ""}")
         val rec = Rivalries.matchupLine(c, user, opp) ?: "-"
-        KeyValue(if (s.allTime) "All-time series" else "Series", rec.substringBefore(", "))
+        KeyValue("Series", rec.substringBefore(", "))
         if (s.streak > 0 && s.streakTeam.isNotEmpty()) KeyValue("Current streak", "${c.info(s.streakTeam).abbr}, ${s.streak}")
         if (s.longest > 0 && s.longestTeam.isNotEmpty()) KeyValue("Longest streak", "${c.info(s.longestTeam).abbr}, ${s.longest}${if (s.longestYears.isNotBlank()) " (${s.longestYears})" else ""}")
         if (s.bigWinText.isNotBlank()) KeyValue("Biggest win", s.bigWinText)
-        if (s.firstYear > 0) KeyValue("First meeting", "${s.firstYear}")
         if (s.lastScore.isNotBlank()) KeyValue("Last meeting", "${s.lastYear}: ${s.lastScore}")
         val recent = s.meetings.takeLast(5).reversed()
         if (recent.size > 1) {
@@ -156,7 +155,7 @@ private fun SeriesCard(c: Career, s: SeriesState, user: String) {
 }
 
 @Composable
-private fun ProgramHistory(c: Career) {
+private fun ClubHistory(c: Career) {
     val p = Rivalries.club(c, c.userTeamId) ?: return
     SectionLabel("${c.userTeam.club} ${c.userTeam.nickname}")
     PcCard(Modifier.fillMaxWidth()) {
@@ -181,5 +180,5 @@ private fun ProgramHistory(c: Career) {
             .forEach { KeyValue(c.info(it.id).club, "${it.superBowls.size}") }
     }
     Gap(6.dp)
-    Text("Real history through the 2025 season (Wikipedia); every season you play is added.", style = FoType.small.copy(color = Fo.Muted))
+    Text("Real history through the 2025 season; every season you play is added. Data: nflverse (CC BY 4.0). Weather: Open-Meteo.com (CC BY 4.0).", style = FoType.small.copy(color = Fo.Muted))
 }

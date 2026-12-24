@@ -1,10 +1,10 @@
-# Look and feel: "Saturday Broadcast"
+# Look and feel: "Sunday Broadcast"
 
 Chosen by Daniel on 2026-12-05. Mockups (four candidate looks, this is option A):
 https://claude.ai/artifact/SRCZNjBnFVzMPiF8fCDejS
 
 ## The idea
-The game should feel like a Saturday college football TV broadcast: dark screens,
+The game should feel like a Sunday pro football TV broadcast: dark screens,
 bold sports type, a score bar at the top, and the player's team colors used boldly.
 
 ## Colors
@@ -42,7 +42,7 @@ The mockup's red `#8C1D2F` and blue `#1F4E8C` are placeholders for those.
 - Colorblind mode: play art switches to the Okabe-Ito palette (first read yellow, runs/rush orange, deep zone sky blue, hook zone bluish green, flat zone pink) and adds shape cues so nothing relies on color alone: filled circle for the first read, solid/dashed/dotted outlines for deep/hook/flat zones. `Pc.Good`/`Pc.Bad` become blue/orange. Use `Pc.Good`/`Pc.Bad` (never raw green/red) for good/bad meaning so new screens follow the setting.
 
 ## Sound (removed 2026-12-09)
-Daniel asked for games without noise: no crowd, band, fight songs or announcer. The game is silent;
+Daniel asked for games without noise: no crowd or announcer. The game is silent;
 the crowd still matters on the field through the stadium pulse (false starts, silent count, missed
 calls at the line), shown on screen and felt through vibration. Don't add game-day audio back
 without asking him.
@@ -79,7 +79,7 @@ Daniel wanted the menus to feel like a full management sim, not a phone game. He
 direction D ("Front Office") with the analysis panels from direction F. Mockups:
 https://claude.ai/artifact/4iDPb34cRwvCMRjcRcDVy1
 
-Everything away from the field (home, squad, depth chart, recruiting, league, career,
+Everything away from the field (home, squad, depth chart, front office, league, career,
 offseason, menus) uses it. Game day keeps the full broadcast look above, so games feel like an event.
 
 **Look**
@@ -100,7 +100,7 @@ offseason, menus) uses it. Game day keeps the full broadcast look above, so game
     good/bad colors never change.
 - Menus with no school picked (title, new career, exhibitions, historic moments, clinic from the
   title) use the menu look `TeamTheme.DEFAULT_MENU` (Daniel picked it Dec 2026): black bar and metallic gold `#D4AF37`, with a diagonal sheen (deep gold, highlight, gold) on the stripe, main buttons, title label and default icon. Not yellow or mustard. Black-and-white and
-  red-and-white options exist as `MenuLook` values. Game day keeps the Saturday Broadcast palette.
+  red-and-white options exist as `MenuLook` values. Game day keeps the Sunday Broadcast palette.
 - App icon: a coach headset (original artwork) in the school's bar color and button color. The
   player picks a school under "App icon"; one launcher activity-alias per color pair, one enabled.
 - Type: **IBM Plex Sans** for text and tables, Plex at condensed width for small caps labels and
@@ -111,10 +111,10 @@ offseason, menus) uses it. Game day keeps the full broadcast look above, so game
 **Layout**
 - Top bar on every section: team logo, title, "season · week · record · rank", and a
   **Continue** button (goes to game day, or to next week on a bye). Detail screens get a back arrow.
-- Bottom navigation with five thin line icons: Home, Squad, Recruiting, League, Career.
+- Bottom navigation with five thin line icons: Home, Squad, Office, League, Career.
   Schedule and rankings live together under League.
 - Text sub-tabs with an accent underline switch views inside a section (Roster / Depth chart /
-  Locker room, My board / Find prospects / NIL, Schedule / Rankings & standings).
+  Locker room, Roster & cap / Free agents / Trades / Scouting, Schedule / Rankings & standings).
 - Lists are tables: column headers in small caps, one row per player, team or prospect,
   hairline dividers, rows at least 48 dp tall.
 - Home is: next match (with a ratings table for both teams), the matchup read, preparation

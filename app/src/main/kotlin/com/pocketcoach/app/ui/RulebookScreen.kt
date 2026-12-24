@@ -32,7 +32,7 @@ fun rulebookLine(c: Career): String {
     }
 }
 
-/** The rules committee's proposal (with the veto), the rules your games are played by, and every past proposal. */
+/** The competition committee's proposal (with the veto), the rules your games are played by, and every past proposal. */
 @Composable
 fun RulebookScreen(vm: AppViewModel) {
     val c = vm.career ?: return

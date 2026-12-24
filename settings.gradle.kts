@@ -22,7 +22,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PocketCoachCFB"
+rootProject.name = "PocketCoachNFL"
 
 // The game engine (rules, simulation, season, saves) is plain Kotlin and builds anywhere.
 include(":engine")

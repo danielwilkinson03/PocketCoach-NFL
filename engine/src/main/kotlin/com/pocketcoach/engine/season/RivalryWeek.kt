@@ -123,8 +123,7 @@ object RivalryWeek {
         val meetings = pastMeetings(c, us, them)
         val facts = mutableListOf<Pair<String, String>>()
         if (s != null) {
-            if (s.firstYear > 0) facts += "First meeting" to "${s.firstYear}"
-            if (s.meetingsTotal > 0) facts += (if (s.allTime) "Meetings" else "Meetings (this save)") to "${s.meetingsTotal}"
+            if (s.meetingsTotal > 0) facts += (if (s.allTime && s.firstYear > 0) "Meetings since ${s.firstYear}" else "Meetings (this save)") to "${s.meetingsTotal}"
             if (s.streak >= 1 && s.streakTeam.isNotEmpty()) facts += "Current streak" to "${c.info(s.streakTeam).club}, ${s.streak}"
             if (s.longest >= 2 && s.longestTeam.isNotEmpty()) facts += "Longest streak" to "${c.info(s.longestTeam).club}, ${s.longest}" + (if (s.longestYears.isNotBlank()) " (${s.longestYears})" else "")
             if (s.bigWinText.isNotBlank()) facts += "Biggest win" to s.bigWinText

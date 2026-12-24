@@ -31,7 +31,7 @@
             android:ellipsize="end"
             android:fontFamily="sans-serif-condensed"
             android:maxLines="1"
-            android:text="GEORGIA BULLDOGS"
+            android:text="CHICAGO BEARS"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -129,7 +129,7 @@
             android:ellipsize="end"
             android:gravity="end"
             android:maxLines="1"
-            android:text="at Michigan · Sat Nov 28"
+            android:text="at Green Bay · Sun Nov 29"
             android:textColor="#ECEEF1"
             android:textSize="14sp" />
     </LinearLayout>

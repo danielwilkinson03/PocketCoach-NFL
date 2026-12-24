@@ -117,7 +117,7 @@ class HomeWidgetProvider : AppWidgetProvider() {
                     v.setTextViewText(R.id.w_sub, "${career.role} · ${career.season}")
                 }
                 else -> {
-                    v.setTextViewText(R.id.w_title, "POCKETCOACH CFB")
+                    v.setTextViewText(R.id.w_title, "POCKETCOACH NFL")
                     v.setTextViewText(R.id.w_sub, if (needsCareer) "Slot $slot empty" else "")
                 }
             }

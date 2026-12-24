@@ -51,8 +51,8 @@ class ScreenshotTest {
 
     private fun newGame(): GameSim {
         val pack = DataPackLoader.load()
-        val home = TeamFactory.aiTeam(pack.teams.first { it.id == "alabama" }, 1L, 2026, idBase = 100_000)
-        val away = TeamFactory.aiTeam(pack.teams.first { it.id == "tennessee" }, 1L, 2026, idBase = 200_000)
+        val home = TeamFactory.packTeam(pack.teams.first { it.id == "kc" }, 1L, idBase = 100_000)
+        val away = TeamFactory.packTeam(pack.teams.first { it.id == "ten" }, 1L, idBase = 200_000)
         val g = GameSim(GameSetup(home, away, TeamSide.AWAY, true, false, false, PlayMode.FULL, 11L))
         // Get to the first offensive snap for the away team.
         var guard = 0
@@ -116,8 +116,8 @@ class ScreenshotTest {
     @Test
     fun atTheLineDefense() {
         val pack = DataPackLoader.load()
-        val home = TeamFactory.aiTeam(pack.teams.first { it.id == "alabama" }, 1L, 2026, idBase = 100_000)
-        val away = TeamFactory.aiTeam(pack.teams.first { it.id == "tennessee" }, 1L, 2026, idBase = 200_000)
+        val home = TeamFactory.packTeam(pack.teams.first { it.id == "kc" }, 1L, idBase = 100_000)
+        val away = TeamFactory.packTeam(pack.teams.first { it.id == "ten" }, 1L, idBase = 200_000)
         val g = GameSim(GameSetup(home, away, TeamSide.HOME, true, true, false, PlayMode.FULL, 11L))
         var guard = 0
         while (g.pending() !is Pending.DefenseCall && guard++ < 50) g.simNext()
@@ -253,11 +253,11 @@ class ScreenshotTest {
         paparazzi.snapshot {
             PocketCoachTheme {
                 Column(Modifier.fillMaxSize().background(Pc.Navy).padding(8.dp)) {
-                    pack.teams.filter { it.division == "SEC" }.chunked(4).forEach { row ->
+                    pack.teams.filter { it.conference == "AFC" }.chunked(4).forEach { row ->
                         Row { row.forEach { t -> Box(Modifier.weight(1f).padding(4.dp)) { TeamBadge(t, 56.dp) } } }
                     }
                     Box(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp).clip(RoundedCornerShape(10.dp))) {
-                        val home = pack.teams.first { it.id == "boise-state" }
+                        val home = pack.teams.first { it.id == "sf" }
                         FieldView(emptyList(), Pt(0f, 20f), 35, null, teamColor(home.primaryColor), teamColor("#000000"), home, true)
                     }
                 }
@@ -291,7 +291,7 @@ class ScreenshotTest {
         val pack = DataPackLoader.load()
         val sc = com.pocketcoach.engine.exhibition.Exhibition.scenario("two_minute")!!
         val g = com.pocketcoach.engine.exhibition.Exhibition.start(
-            pack, com.pocketcoach.engine.exhibition.ExhibitionConfig("usc", "oregon", sc.venue, seed = 3, scenarioId = sc.id),
+            pack, com.pocketcoach.engine.exhibition.ExhibitionConfig("lar", "sea", sc.venue, seed = 3, scenarioId = sc.id),
         )
         val p = g.pending() as Pending.OffenseCall
         paparazzi.snapshot(name = "scenario_list") {
@@ -323,7 +323,7 @@ class ScreenshotTest {
     /** A career five weeks in, for the news section and preview show. */
     private fun careerWithNews(): com.pocketcoach.engine.season.Career {
         val pack = DataPackLoader.load()
-        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "alabama",
+        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "kc",
             com.pocketcoach.engine.model.Role.HC, com.pocketcoach.engine.season.Difficulty.NORMAL, 7)
         repeat(5) {
             if (c.userGameThisWeek() == null) com.pocketcoach.engine.season.SeasonEngine.endWeek(c) else {
@@ -364,7 +364,7 @@ class ScreenshotTest {
     @Test
     fun facilitiesScreen() {
         val pack = DataPackLoader.load()
-        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "mississippi-state",
+        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "gb",
             com.pocketcoach.engine.model.Role.HC, com.pocketcoach.engine.season.Difficulty.NORMAL, 3L)
         com.pocketcoach.engine.season.Facilities.state(c).fundK = 30_000
         com.pocketcoach.engine.season.Facilities.start(c, com.pocketcoach.engine.season.FacilityArea.WEIGHT_ROOM, com.pocketcoach.engine.season.ProjectKind.UPGRADE)
@@ -380,7 +380,7 @@ class ScreenshotTest {
     @Test
     fun athleticDirectorScreen() {
         val pack = DataPackLoader.load()
-        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "kansas-state",
+        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "buf",
             com.pocketcoach.engine.model.Role.HC, com.pocketcoach.engine.season.Difficulty.NORMAL, 3L)
         paparazzi.snapshot {
             PocketCoachTheme {
@@ -391,51 +391,10 @@ class ScreenshotTest {
         }
     }
 
-    /** Future non-division schedules: a season with real locked games, a signed home-and-home and the deal list. */
-    @Test
-    fun futureScheduleScreen() {
-        val pack = DataPackLoader.load()
-        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "mississippi-state",
-            com.pocketcoach.engine.model.Role.HC, com.pocketcoach.engine.season.Difficulty.NORMAL, 3L)
-        val season = c.season + 1
-        val kind = com.pocketcoach.engine.season.FutureKind.HOME_AND_HOME
-        com.pocketcoach.engine.season.FutureSchedule.candidates(c, kind, season).firstOrNull { it.second == null }?.let {
-            com.pocketcoach.engine.season.FutureSchedule.book(c, com.pocketcoach.engine.season.Proposal(kind, it.first, season))
-        }
-        paparazzi.snapshot {
-            PocketCoachTheme {
-                Box(Modifier.fillMaxSize().background(Pc.Navy)) {
-                    com.pocketcoach.app.ui.FutureScheduleContent(c, 0, onBack = {}, update = {}, startKind = com.pocketcoach.engine.season.FutureKind.BUY_GAME)
-                }
-            }
-        }
-    }
-
-    /** Draft night pieces and the NFL alumni list, from a real career and a real draft. */
-    @Test
-    fun draftNight() {
-        val pack = DataPackLoader.load()
-        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "ohio-state",
-            com.pocketcoach.engine.model.Role.HC, com.pocketcoach.engine.season.Difficulty.NORMAL, 9L)
-        com.pocketcoach.engine.season.Pros.runDraft(c)
-        val picks = c.pros.drafts.last().picks.sortedBy { it.pick }
-        val hero = picks.firstOrNull { it.coached } ?: picks.first()
-        val pros = com.pocketcoach.engine.season.Pros.alumni(c).sortedByDescending { it.rating }.take(3)
-        paparazzi.snapshot {
-            PocketCoachTheme {
-                Column(Modifier.fillMaxSize().background(Pc.Navy).padding(12.dp)) {
-                    com.pocketcoach.app.ui.PickHero(c, hero)
-                    picks.take(5).forEach { Box(Modifier.padding(vertical = 2.dp)) { com.pocketcoach.app.ui.PickRow(c, it) } }
-                    pros.forEach { Box(Modifier.padding(vertical = 2.dp)) { com.pocketcoach.app.ui.ProRow(c, it) {} } }
-                }
-            }
-        }
-    }
-
     @Test
     fun clinicPages() {
         val lessons = com.pocketcoach.engine.clinic.ClinicLessons.all
-        val shots = listOf("read_safeties" to 2, "beat_looks" to 0, "read_disguise" to 1, "recruiting" to 0)
+        val shots = listOf("read_safeties" to 2, "beat_looks" to 0, "read_disguise" to 1, "nfl_draft" to 0)
         for ((id, page) in shots) {
             val p = lessons.first { it.id == id }.pages[page]
             paparazzi.snapshot(name = "clinic_${id}_$page") {
@@ -510,8 +469,8 @@ class ScreenshotTest {
     /** A game where the user is head coach of the away team: calls both sides and every big decision. */
     private fun headCoachGame(): GameSim {
         val pack = DataPackLoader.load()
-        val home = TeamFactory.aiTeam(pack.teams.first { it.id == "alabama" }, 1L, 2026, idBase = 100_000)
-        val away = TeamFactory.aiTeam(pack.teams.first { it.id == "tennessee" }, 1L, 2026, idBase = 200_000)
+        val home = TeamFactory.packTeam(pack.teams.first { it.id == "kc" }, 1L, idBase = 100_000)
+        val away = TeamFactory.packTeam(pack.teams.first { it.id == "ten" }, 1L, idBase = 200_000)
         return GameSim(GameSetup(home, away, TeamSide.AWAY, true, true, true, PlayMode.FULL, 11L))
     }
 
@@ -614,7 +573,7 @@ class ScreenshotTest {
     @Test
     fun reportCard() {
         val pack = DataPackLoader.load()
-        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "kansas",
+        val c = com.pocketcoach.engine.season.SeasonEngine.newCareer(pack, com.pocketcoach.engine.season.CareerMode.PICK_ANY, "kc",
             com.pocketcoach.engine.model.Role.HC, com.pocketcoach.engine.season.Difficulty.NORMAL, 21L)
         while (c.userGameThisWeek() == null) com.pocketcoach.engine.season.SeasonEngine.endWeek(c)
         com.pocketcoach.engine.season.SeasonEngine.prepareForGame(c)
