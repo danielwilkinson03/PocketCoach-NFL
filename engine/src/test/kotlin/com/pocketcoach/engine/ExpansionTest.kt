@@ -139,7 +139,7 @@ class ExpansionTest {
         val c = career(seed = 5)
         toDraft(c)
         val staff = Expansion.yourList(c)
-        assertEquals(Expansion.PROTECT, staff.size)
+        assertEquals(Expansion.protectLimit(c, c.userTeamId), staff.size)
         val star = c.roster.filter { it.id in staff }.maxBy { it.overall }
         val fringe = c.roster.first { Expansion.eligible(c, it) && it.id !in staff }
         assertNotNull(Expansion.toggleSafe(c, fringe.id), "the list is full")

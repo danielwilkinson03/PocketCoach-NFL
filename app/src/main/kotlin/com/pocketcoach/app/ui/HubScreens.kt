@@ -826,6 +826,11 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
             Text(com.pocketcoach.app.ui.rulebookLine(c), style = FoType.bodyStrong)
             Text("The rules your games use, the competition committee's proposals and your veto.", style = FoType.small.copy(color = Fo.Muted))
         }
+        SectionLabel("League map")
+        PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.LeagueMap) }) {
+            Text(com.pocketcoach.engine.season.Expansion.headline(c), style = FoType.bodyStrong)
+            Text("Clubs that move, new clubs, and how often it happens.", style = FoType.small.copy(color = Fo.Muted))
+        }
         SectionLabel("Retirement")
         RetirementCard(vm, c)
         SectionLabel("Settings")

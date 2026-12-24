@@ -25,6 +25,7 @@ object ClinicLessons {
     /** Every lesson in order. Player personalities sit right after the week's shortcuts. */
     val all: List<ClinicLesson> by lazy { lessons.toMutableList().apply { add(indexOf(shortcuts) + 1, personalities)
         addAll(indexOf(reSigning) + 1, ContractLessons.all)
+        addAll(indexOf(rulesCommittee) + 1, ExpansionLessons.all)
     } }
 
     private val lessons: List<ClinicLesson> by lazy {
@@ -1985,7 +1986,7 @@ object ClinicLessons {
 
     private val trades = ClinicLesson(
         id = "trades", chapter = ClinicChapter.CLUB, title = "Trades",
-        summary = "Swap players and draft picks with 31 other clubs.",
+        summary = "Swap players and draft picks with the other clubs.",
         pages = listOf(
             ClinicPage(
                 "Making a deal",
@@ -2871,7 +2872,7 @@ object ClinicLessons {
             ClinicPage(
                 "Rules change over time",
                 listOf(
-                    "Your career starts with the real 2026 NFL rules. Like the real league, a competition committee brings proposals to the owners' meeting in March, and 24 of the 32 clubs have to vote yes.",
+                    "Your career starts with the real 2026 NFL rules. Like the real league, a competition committee brings proposals to the owners' meeting in March, and three out of four clubs have to vote yes.",
                     "Expect something that changes the game every few seasons, not every year.",
                 ),
             ),

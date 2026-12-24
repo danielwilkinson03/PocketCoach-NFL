@@ -211,6 +211,7 @@ fun OffseasonScreen(vm: AppViewModel) {
                 SmallButton("Facilities") { vm.go(Screen.Facilities) }
                 SmallButton("General manager" + if (c.role == Role.HC && c.gm?.meeting != null) " (wants to meet)" else "", selected = c.role == Role.HC && c.gm?.meeting != null) { vm.go(Screen.GeneralManager) }
                 SmallButton("Competition committee") { vm.go(Screen.Rulebook) }
+                SmallButton("League map" + if (c.growth.talk != null) " (your owner is asking)" else "", selected = c.growth.talk != null) { vm.go(Screen.LeagueMap) }
             }
         }
         val act = vm.hubActions()
@@ -265,6 +266,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.ReSignStep(c: Career
             }
         }
         item { Column(Modifier.padding(horizontal = 14.dp)) { FifthYearPanel(c, act) } }
+        leagueChangeCards(c, act)
         if (list.isEmpty()) item { Text("Nobody's contract is up this year.", style = FoType.body, modifier = Modifier.padding(14.dp)) }
         items(list, key = { it.id }) { p ->
             val talk = c.office.talks[p.id] ?: ReSign.OPEN

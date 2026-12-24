@@ -615,7 +615,7 @@ object FrontOffice {
                 .map { it to it.third + rng.nextDouble() * 6 }.sortedByDescending { it.second }.take(4).map { it.first }
                 .map { (id, f, _) ->
                     // Badly run clubs overpay, and it catches up with them.
-                    val pay = maxOf(minimumK(p, year), (price * discount * (0.93 - League.smarts(c, id) * 0.09 + rng.nextDouble() * 0.24)).roundToInt() / 50 * 50)
+                    val pay = maxOf(minimumK(p, year), (price * discount * (0.93 - League.smarts(c, id) * 0.09 + rng.nextDouble() * 0.24) * Expansion.payFactor(c, id)).roundToInt() / 50 * 50)
                     val offer = ContractOffer(ask.years, pay, fairGuaranteeK(p, pay, ask.years))
                     Bid(id, offer, appeal(p, ask, offer) + extras(id, p.overall > (League.at(f.players, p.position).getOrNull(RosterGen.startersAt(p.position) - 1)?.overall ?: 0)))
                 }.toMutableList()
@@ -834,6 +834,7 @@ object FrontOffice {
     fun pickLabel(c: Career, key: String): String {
         val p = c.office.picks.firstOrNull { it.key == key } ?: return key
         val round = com.pocketcoach.engine.sim.GameRules.ordinal(p.round)
+        if (p.comp == Expansion.EXTRA_PICK) return "${p.season} $round-round pick, extra for a new club" + if (p.from != p.owner || p.from != c.userTeamId) " (${c.info(p.from).abbr})" else ""
         if (p.comp > 0) return "${p.season} $round-round compensatory pick" + if (p.from != p.owner || p.from != c.userTeamId) " (${c.info(p.from).abbr})" else ""
         return "${p.season} $round-round pick" + if (p.from != p.owner || p.from != c.userTeamId) " (${c.info(p.from).abbr})" else ""
     }

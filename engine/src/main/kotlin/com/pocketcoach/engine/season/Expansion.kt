@@ -65,8 +65,8 @@ class GrowthState(
  * New cities come from datapack/expansion.json.
  */
 object Expansion {
-    /** Players each club can protect in the expansion draft. */
-    const val PROTECT = 24
+    /** The most players a club has to leave open in the expansion draft (never more than two in five of those who can be picked). */
+    const val OPEN = 10
     /** After losing a player, a club pulls this many more off the list. */
     const val PULL_BACK = 2
     /** The most players one club can lose. */
@@ -74,7 +74,9 @@ object Expansion {
     /** Picks for each new club. */
     const val ROUNDS = 25
     /** Money your owner puts in the facilities fund when you agree to move (thousands). */
-    private const val MOVE_FUND_K = 15_000
+    const val MOVE_FUND_K = 15_000
+    /** Marks a new club's extra draft picks, apart from the numbers compensatory picks use. */
+    const val EXTRA_PICK = 9
 
     fun market(id: String): Market? = DataPackLoader.markets().firstOrNull { it.id == id }
 
@@ -254,6 +256,8 @@ object Expansion {
             League.foundClub(c, info.id, rosters.getValue(info.id))
             League.gameTeam(c, info.id).let { gt -> c.ts(info.id)!!.apply { offense = gt.offenseRating; defense = gt.defenseRating; rating = League.teamOverall(gt) } }
             for (s in seasons) for (r in 1..Draft.ROUNDS) c.office.picks += DraftPick(s, r, info.id, info.id)
+            // A little help at the start, as real expansion clubs got: an extra pick in Rounds 2 to 4 of the first two drafts.
+            for (s in seasons.sorted().take(2)) for (r in 2..4) c.office.picks += DraftPick(s, r, info.id, info.id, comp = EXTRA_PICK)
             c.lastPlaces += info.id
             val legacy = Rivalries.state(c)
             legacy.clubs[info.id] = ClubState(info.id, firstSeason = c.season + 1, allTime = false)
@@ -291,9 +295,9 @@ object Expansion {
 
     /** What a club loses if he goes: talent and upside, less what his contract costs beyond his worth. */
     fun worth(c: Career, p: Player): Double {
-        val deal = ((FrontOffice.marketK(p, c.season + 1) - p.salaryK) / 1000.0 * 0.5).coerceIn(-6.0, 4.0)
+        val deal = ((FrontOffice.marketK(p, c.season + 1) - p.salaryK) / 1000.0 * 0.5).coerceIn(-5.0, 4.0)
         val spot = when (p.position) { Position.QB -> 4.0; Position.K, Position.P -> -10.0; else -> 0.0 }
-        return League.keepValue(p) + deal + spot - (p.age - 29).coerceAtLeast(0) * 1.3
+        return League.keepValue(p) + deal + spot - ((p.age - 29) * 1.0).coerceIn(0.0, 6.0)
     }
 
     fun lost(c: Career, teamId: String): Int = c.growth.picks.count { it.from == teamId }
@@ -301,10 +305,17 @@ object Expansion {
     /** The players the staff would protect, best first. */
     private fun staffList(c: Career, players: List<Player>, n: Int): List<Player> = players.filter { eligible(c, it) }.sortedByDescending { worth(c, it) }.take(n)
 
+    /** How many players a club can protect: all it has under contract but ten, or three in five when it's short. */
+    fun protectLimit(c: Career, teamId: String): Int {
+        // Counted as the list was before anyone left.
+        val n = FrontOffice.rosterOf(c, teamId).count { eligible(c, it) } + lost(c, teamId)
+        return n - minOf(OPEN, (n * 2 + 4) / 5)
+    }
+
     /** Who a club has protected right now (it adds two after every loss). */
     fun safeIds(c: Career, teamId: String): Set<Int> {
         val roster = FrontOffice.rosterOf(c, teamId)
-        val n = PROTECT + PULL_BACK * lost(c, teamId)
+        val n = protectLimit(c, teamId) + PULL_BACK * lost(c, teamId)
         if (teamId != c.userTeamId || !youProtect(c) || c.growth.safeSeason != c.season) return staffList(c, roster, n).map { it.id }.toSet()
         val mine = roster.filter { it.id in c.growth.safe && eligible(c, it) }
         // The staff fill any places you left open.
@@ -319,7 +330,8 @@ object Expansion {
         if (g.safeSeason != c.season) { val start = safeIds(c, c.userTeamId); g.safe.clear(); g.safe += start; g.safeSeason = c.season }
         g.safe.retainAll(c.roster.map { it.id }.toSet())
         if (id in g.safe) { g.safe -= id; return null }
-        if (g.safe.size >= PROTECT) return "You can protect $PROTECT. Take someone off the list first."
+        val limit = protectLimit(c, c.userTeamId)
+        if (g.safe.size >= limit) return "You can protect $limit. Take someone off the list first."
         g.safe += id
         return null
     }
@@ -383,6 +395,12 @@ object Expansion {
         if (!draftOpen(c)) return
         while (staffPick(c)) Unit
         close(c)
+    }
+
+    /** What a computer club that just joined pays on the open market compared with everyone else: nobody signs with an empty trophy case for less. */
+    fun payFactor(c: Career, teamId: String): Double {
+        val first = c.growth.clubs.firstOrNull { it.teamId == teamId }?.firstSeason ?: return 1.0
+        return when (c.season + 1 - first) { 0 -> 1.2; 1 -> 1.12; 2 -> 1.06; else -> 1.0 }
     }
 
     private fun staffPick(c: Career): Boolean {
