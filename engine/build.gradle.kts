@@ -21,6 +21,8 @@ dependencies {
 }
 
 tasks.test {
-    maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceAtLeast(1)
     useJUnit()
+    // The long season and whole-game simulations share the machine's cores instead of running one class at a time.
+    maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+    maxHeapSize = "2g"
 }

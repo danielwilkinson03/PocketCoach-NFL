@@ -249,11 +249,11 @@ object GameGrades {
         val drives: Int, val scores: Int, val turnovers: Int, val thirdAtt: Int, val thirdConv: Int, val sacks: Int,
     ) {
         val rate get() = if (snaps == 0) expectedRate else won.toDouble() / snaps
-        val thirdRate get() = if (thirdAtt == 0) 0.40 else thirdConv.toDouble() / thirdAtt
+        val thirdRate get() = if (thirdAtt == 0) 0.37 else thirdConv.toDouble() / thirdAtt
 
         /** Offensive production on the film-grade scale (about 68 = what was expected). */
         val score: Double get() = 68.0 + 100.0 * (rate - expectedRate) + 0.5 * (points - expectedPoints).coerceIn(-20.0, 20.0) -
-            3.5 * (turnovers - 1.3) + 10.0 * (thirdRate - 0.40) * (thirdAtt.coerceAtMost(10) / 10.0)
+            3.5 * (turnovers - 1.3) + 10.0 * (thirdRate - 0.37) * (thirdAtt.coerceAtMost(10) / 10.0)
 
         private fun pct(x: Double) = (x * 100).roundToInt()
         fun offenseNotes() = listOf(
@@ -287,8 +287,8 @@ object GameGrades {
         val points: Int = drives.sumOf { d -> if (d.result == "Touchdown") 7.toInt() else if (d.result == "Field goal") 3 else 0 }
         val ts = sim.stats(side)
         val oppSacks = sim.stats(side.other()).sacks
-        // A typical offense in this game wins about half its snaps; more when it was projected to score more.
-        val expRate = (0.375 + 0.0045 * expectedPoints).coerceIn(0.33, 0.65)
+        // A typical offense in this game wins about 45% of its snaps; more when it was projected to score more.
+        val expRate = (0.345 + 0.0045 * expectedPoints).coerceIn(0.33, 0.65)
         return UnitDay(
             snaps = snaps.size, won = snaps.count(::success), expectedRate = expRate, points = points, expectedPoints = expectedPoints,
             drives = drives.size, scores = drives.count { it.scored }, turnovers = ts.turnovers,

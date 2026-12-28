@@ -240,7 +240,7 @@ class QaSimRegressionTest {
     @Test
     fun endZoneInterceptionsAreTouchbacksAndTextMatchesResult() {
         var picks = 0; var touchbacks = 0
-        for (seed in 0 until 700L) {
+        for (seed in 0 until 1000L) {
             val g = GameSim(setup(TeamSide.AWAY, true, true, true, seed, GameStart(2, 500, 7, 7, TeamSide.AWAY, 88)))
             g.pending()
             val o = g.submitOffense(if (seed % 2 == 0L) "fades" else "four_verts", false, Tempo.NORMAL, 3)
@@ -401,7 +401,7 @@ class QaSimRegressionTest {
         // A clearly worse call is still flagged (a screen on 2nd and goal from the 7, down 4 with 24 seconds left).
         val rz = Exhibition.start(pack, ExhibitionConfig(pack.teams[3].id, pack.teams[30].id, Venue.HOME, scenarioId = "red_zone", seed = 5L))
         rz.pending()
-        val bad = CallGrader.gradeOffense(rz, CallGrader.snapshot(rz), "rb_screen", false, Tempo.NORMAL, sims = 200)
+        val bad = CallGrader.gradeOffense(rz, CallGrader.snapshot(rz), "rb_screen", false, Tempo.NORMAL, sims = 600)
         assertNotNull(bad)
         assertTrue(bad.grade == CallGrader.Grade.RISKY || bad.grade == CallGrader.Grade.COSTLY, bad.text)
     }
