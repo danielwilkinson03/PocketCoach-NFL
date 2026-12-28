@@ -1119,6 +1119,7 @@ object ClinicLessons {
                     "A man defender reacts a beat late to a sharp break, so slants, outs and double moves open a window. Crossing routes make him run around traffic.",
                     "Zone defenders drop to a spot and wait. Send two receivers at one of them, or sit a route down between them.",
                     "Deep routes need time. If the pocket caves in before the receiver gets there, call something quicker.",
+                    "With nobody open and grass in front of him, a mobile quarterback takes off and runs. A spy on defense takes most of that away.",
                 ),
             ),
             ClinicPage(

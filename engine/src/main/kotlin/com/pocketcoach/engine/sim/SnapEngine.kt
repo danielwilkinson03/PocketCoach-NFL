@@ -157,7 +157,7 @@ class SnapEngine(private val rng: Random) {
         /** A runner this close makes a blocked defender fight to get off right now. */
         private const val NEAR = 1.2f
         /** Yards of extra room a receiver needs before the quarterback throws to him in a double team. */
-        private const val DOUBLED = 1.1f
+        private const val DOUBLED = 1.9f
         /** Chance that an average tackler brings down an average runner when he gets there, and how close he has to get. */
         private const val TACKLE = 0.92f
         private const val TACKLE_REACH = 1.45f

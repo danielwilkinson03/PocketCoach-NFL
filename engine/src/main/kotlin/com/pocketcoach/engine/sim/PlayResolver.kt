@@ -1195,7 +1195,7 @@ class PlayResolver(
          */
         /** Defenders who have seen a play before jump it: how hard repeating yourself costs you. */
         const val FAMILIAR = 2.0
-        const val SCHEME_EDGE = 0.25
+        const val SCHEME_EDGE = 0.4
         const val DESIGN_EDGE = 0.35
 
         /** Catches a receiver gets before the defense starts keying on him, open-ness off per catch after that, and its cap. */

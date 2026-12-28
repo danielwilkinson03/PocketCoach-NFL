@@ -59,17 +59,17 @@ class FilmGradeTest {
         val sums = mutableMapOf<Int, MutableList<Int>>()
         val ovr = mutableMapOf<Int, Int>()
         repeat(30) { i ->
-            val g = sim("buf", "car", 900L + i)
+            val g = sim("sf", "phi", 900L + i)
             for ((id, line) in g.filmGrades()) {
                 if (line.snaps < 20) continue
                 sums.getOrPut(id) { mutableListOf() } += line.grade
                 ovr[id] = g.playerOf(id)!!.overall
             }
         }
-        val georgia = sums.filterKeys { it < 200_000 }.values.flatten().average()
-        val kent = sums.filterKeys { it >= 200_000 }.values.flatten().average()
-        println("Georgia starters average $georgia, Kent State $kent")
-        assertTrue(georgia > kent + 4, "Georgia $georgia vs Kent State $kent")
+        val better = sums.filterKeys { it < 200_000 }.values.flatten().average()
+        val worse = sums.filterKeys { it >= 200_000 }.values.flatten().average()
+        println("San Francisco starters average $better, Philadelphia $worse")
+        assertTrue(better > worse + 4, "San Francisco $better vs Philadelphia $worse")
     }
 
     @Test

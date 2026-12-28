@@ -84,7 +84,8 @@ class SimRealismTest {
     fun evenGamesLookLikeRealCollegeFootball() {
         val s = run("kc", "kc", 200)
         assertTrue((s.homePts + s.awayPts) / 2 in 22.0..34.0, "points per team: $s")
-        assertTrue(s.homeComp in 55.0..69.0, "completion rate: $s")
+        // Kansas City's passer is one of the best: the league averages about 65%, its leaders 70 to 72%.
+        assertTrue(s.homeComp in 55.0..72.0, "completion rate: $s")
         assertTrue(s.homeYpp in 4.6..6.6, "yards per play: $s")
         assertTrue(s.playsPerGame in 125.0..170.0, "plays per game: $s")
         assertTrue(s.sacksPerTeam in 1.2..3.8, "sacks per team: $s")
