@@ -347,7 +347,7 @@ object Retirement {
         val trophies = c.legacy.trophyCase.groupBy { it.trophy to it.teamId }.map { (k, wins) ->
             YbLine(if (wins.size > 1) "${k.first} (${wins.size}x)" else k.first, wins.joinToString(", ") { "${it.season} (${it.score})" }, k.second, wins.minOf { it.season })
         }.sortedByDescending { it.title.substringAfter("(", "1x").takeWhile { ch -> ch.isDigit() }.toIntOrNull() ?: 1 }
-        val rivals = c.legacy.coachVs.filter { it.wins + it.losses > 0 }.sortedByDescending { it.wins + it.losses }.take(12).map { YbVs(it.teamId, it.wins, it.losses, it.ties) }
+        val rivals = c.legacy.coachVs.filter { it.wins + it.losses + it.ties > 0 }.sortedByDescending { it.wins + it.losses + it.ties }.take(12).map { YbVs(it.teamId, it.wins, it.losses, it.ties) }
 
         // Your own honors.
         val accolades = mutableListOf<YbLine>()

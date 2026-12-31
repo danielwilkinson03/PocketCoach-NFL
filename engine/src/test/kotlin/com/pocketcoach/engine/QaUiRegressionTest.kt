@@ -34,4 +34,13 @@ class QaUiRegressionTest {
         assertTrue("AnimatedField(" in src)
         assertFalse(Regex("""frame\.toInt\(\)""").containsMatchIn(src), "read the frame through AnimatedField's frame() instead")
     }
+
+    /** The Jets, Giants, Rams and Chargers' club names already hold the nickname: "NY Jets Jets" was on the home screen. */
+    @Test
+    fun clubNamesAreNeverJoinedToTheNicknameByHand() {
+        val join = Regex("""(team|Team|\bt|\bit|info|career)\.club\}? ?("? ?\+ ?" ?" ?\+ ?|\$\{)[A-Za-z.]*nickname""")
+        val bad = File(app, "src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+            .flatMap { f -> f.readLines().filter { join.containsMatchIn(it) }.map { "${f.name}: ${it.trim()}" } }.toList()
+        assertTrue(bad.isEmpty(), "use fullName: $bad")
+    }
 }

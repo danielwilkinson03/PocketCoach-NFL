@@ -80,6 +80,8 @@ class DriveRecord(
     var plays = 0; internal set
     var endBallOn = startBallOn; internal set
     var result = ""; internal set
+    /** Points this possession really scored, including the extra point or two-point try after its touchdown. */
+    var points = 0; internal set
     internal var endElapsed = startElapsed
     val open get() = result.isEmpty()
     val yards get() = endBallOn - startBallOn

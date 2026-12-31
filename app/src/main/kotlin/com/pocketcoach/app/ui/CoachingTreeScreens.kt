@@ -56,7 +56,7 @@ fun CoachingTreeContent(c: Career, onBack: () -> Unit) {
             PcCard(Modifier.fillMaxWidth()) {
                 KeyValue("Coaches in your tree", "${s.coaches}")
                 KeyValue("Became head coaches", "${s.headCoaches} (${s.activeHeadCoaches} now)")
-                KeyValue("Their head coaching record", "${s.hcWins}-${s.hcLosses}")
+                KeyValue("Their head coaching record", CoachingTree.recordText(s))
                 KeyValue("Division titles", "${s.divTitles}")
                 KeyValue("Super Bowls", "${s.superBowls}")
                 Text(
@@ -107,7 +107,7 @@ private fun TreeRow(c: Career, t: TreeCoach, depth: Int, expanded: Boolean, onTa
                     "${t.playoffTrips} playoff${if (t.playoffTrips == 1) "" else "s"}".takeIf { t.playoffTrips > 0 },
                     "${t.superBowls} Super Bowl${if (t.superBowls == 1) "" else "s"}".takeIf { t.superBowls > 0 },
                 )
-                Text("Head coach record ${t.hcWins}-${t.hcLosses}${if (extras.isEmpty()) "" else " · " + extras.joinToString(" · ")}", style = FoType.small)
+                Text("Head coach record ${t.hcRecord}${if (extras.isEmpty()) "" else " · " + extras.joinToString(" · ")}", style = FoType.small)
             }
             val kids = CoachingTree.children(c, t.id).size
             if (kids > 0) Text("$kids head coach${if (kids == 1) "" else "es"} from his staff", style = FoType.small.copy(color = Fo.Accent))
@@ -115,7 +115,7 @@ private fun TreeRow(c: Career, t: TreeCoach, depth: Int, expanded: Boolean, onTa
                 Text("${t.scheme.label} · age ${t.age} · play calling ${t.calling} · scouting ${t.scouting} · development ${t.development}", style = FoType.small.copy(color = Fo.Text2))
                 t.stops.forEach { st ->
                     val years = CoachingTree.seasonsLabel(st.from, if (st.to == 0) c.season else st.to) + if (st.to == 0) " (now)" else ""
-                    val rec = if (st.wins + st.losses > 0) "  ${st.wins}-${st.losses}" else ""
+                    val rec = if (st.wins + st.losses + st.ties > 0) "  ${st.record}" else ""
                     KeyValue("$years ${c.info(st.teamId).abbr}", "${st.role.label}$rec")
                 }
             } else {

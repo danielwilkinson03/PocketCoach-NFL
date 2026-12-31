@@ -113,7 +113,7 @@ class HomeWidgetProvider : AppWidgetProvider() {
             }
             when {
                 career != null -> {
-                    v.setTextViewText(R.id.w_title, "${career.club} ${career.nickname}".uppercase())
+                    v.setTextViewText(R.id.w_title, career.fullName.uppercase())
                     v.setTextViewText(R.id.w_sub, "${career.role} · ${career.season}")
                 }
                 else -> {

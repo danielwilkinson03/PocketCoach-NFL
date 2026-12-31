@@ -16,7 +16,10 @@ class TreeStop(
     var to: Int = 0,
     var wins: Int = 0,
     var losses: Int = 0,
-)
+    var ties: Int = 0,
+) {
+    val record get() = record(wins, losses, ties)
+}
 
 /**
  * A coach in your coaching tree: an assistant who worked under you (generation 1), one of their own assistants who
@@ -54,6 +57,8 @@ class TreeCoach(
     val active get() = !retired
     val hcWins get() = stops.filter { it.role == Role.HC }.sumOf { it.wins }
     val hcLosses get() = stops.filter { it.role == Role.HC }.sumOf { it.losses }
+    val hcTies get() = stops.filter { it.role == Role.HC }.sumOf { it.ties }
+    val hcRecord get() = record(hcWins, hcLosses, hcTies)
     val current get() = stops.lastOrNull()?.takeIf { it.to == 0 && teamId.isNotEmpty() }
 }
 
@@ -108,13 +113,15 @@ object CoachingTree {
     fun seasonsLabel(from: Int, to: Int) = if (from == to) "$from" else "$from-${to % 100}"
 
     /** Totals for the tree summary card. */
-    class Summary(val coaches: Int, val headCoaches: Int, val activeHeadCoaches: Int, val hcWins: Int, val hcLosses: Int, val divTitles: Int, val superBowls: Int)
+    class Summary(val coaches: Int, val headCoaches: Int, val activeHeadCoaches: Int, val hcWins: Int, val hcLosses: Int, val hcTies: Int, val divTitles: Int, val superBowls: Int)
+
+    fun recordText(s: Summary) = record(s.hcWins, s.hcLosses, s.hcTies)
 
     fun summary(c: Career): Summary {
         val branch = c.tree.coaches.filter { !it.mentor }
         val hcs = branch.filter { it.stops.any { s -> s.role == Role.HC } }
         return Summary(branch.size, hcs.size, branch.count { it.active && it.role == Role.HC && it.current != null },
-            hcs.sumOf { it.hcWins }, hcs.sumOf { it.hcLosses }, branch.sumOf { it.divTitles }, branch.sumOf { it.superBowls })
+            hcs.sumOf { it.hcWins }, hcs.sumOf { it.hcLosses }, hcs.sumOf { it.hcTies }, branch.sumOf { it.divTitles }, branch.sumOf { it.superBowls })
     }
 
     // ---------- joining the tree ----------
@@ -141,7 +148,8 @@ object CoachingTree {
         val seasons = c.history.filter { it.season in firstYear..lastYear && it.teamId == c.userTeamId }
         var w = seasons.sumOf { it.wins }
         var l = seasons.sumOf { it.losses }
-        if (seasons.none { it.season == c.season }) { w += c.userSeason.wins; l += c.userSeason.losses }
+        var d = seasons.sumOf { it.ties }
+        if (seasons.none { it.season == c.season }) { w += c.userSeason.wins; l += c.userSeason.losses; d += c.userSeason.ties }
         val existing = co.treeId.takeIf { it != 0 }?.let { byId(c, it) }
         val t = existing ?: TreeCoach(
             c.tree.nextId++, co.name, servedUnder = "${co.role.label} under you at ${c.userTeam.club}, ${seasonsLabel(firstYear, lastYear)}",
@@ -154,6 +162,7 @@ object CoachingTree {
         stint.to = lastYear
         stint.wins = w
         stint.losses = l
+        stint.ties = d
         t.retired = false
         t.badYears = 0
         t.idleYears = 0
@@ -233,6 +242,7 @@ object CoachingTree {
             if (stop != null && ts != null && stop.from <= c.season) {
                 stop.wins += ts.wins
                 stop.losses += ts.losses
+                stop.ties += ts.ties
                 if (t.role == Role.HC) {
                     if (ts.divChampion) t.divTitles++
                     if (ts.id in c.playoffSeeds) t.playoffTrips++
@@ -284,7 +294,7 @@ object CoachingTree {
             t.stops.lastOrNull()?.takeIf { it.to == 0 }?.let { it.to = c.season }
             t.retired = true
             t.teamId = ""
-            if (direct && t.hcWins + t.hcLosses > 0) news += "Your coaching tree: ${t.name} retired with a ${t.hcWins}-${t.hcLosses} record as a head coach."
+            if (direct && t.hcWins + t.hcLosses > 0) news += "Your coaching tree: ${t.name} retired with a ${t.hcRecord} record as a head coach."
             return
         }
         val prestige = ts?.prestige ?: 40
@@ -300,7 +310,7 @@ object CoachingTree {
                 val stop = t.current!!
                 val tenure = c.season - stop.from + 1
                 if (t.badYears >= 3 || t.badYears >= 2 && tenure >= 3) {
-                    if (direct) news += "Your coaching tree: ${t.name} was fired at ${c.info(t.teamId).club} (${stop.wins}-${stop.losses})."
+                    if (direct) news += "Your coaching tree: ${t.name} was fired at ${c.info(t.teamId).club} (${stop.record})."
                     val side = if (t.scheme.offense) Role.OC else Role.DC
                     val dest = if (rng.nextInt(100) < 70) pick(c, side, rng) { it.prestige >= prestige - 10 } else null
                     moveTo(c, t, dest?.id ?: "", side)
@@ -353,7 +363,7 @@ object CoachingTree {
                 c.tree.nextId++, name, parentId = t.id, servedUnder = "${role.label} under ${t.name} at ${c.info(stop.teamId).club}, ${seasonsLabel(from, c.season)}",
                 role = role, teamId = stop.teamId, calling = level, scouting = (level + rng.nextInt(-10, 11)).coerceIn(35, 95),
                 development = (level + rng.nextInt(-10, 11)).coerceIn(35, 95), scheme = schemes[rng.nextInt(schemes.size)], age = rng.nextInt(34, 52),
-                stops = mutableListOf(TreeStop(stop.teamId, role, from, c.season, ts.wins, ts.losses)),
+                stops = mutableListOf(TreeStop(stop.teamId, role, from, c.season, ts.wins, ts.losses, ts.ties)),
             )
             c.tree.coaches += kid
             kid.teamId = dest.id

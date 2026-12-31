@@ -484,7 +484,7 @@ object Media {
         // The road back: a starter coming back from a long injury.
         c.roster.filter { it.injuryWeeks >= 3 && it.overall >= 72 && it.id !in busy && (StoryKind.COMEBACK to it.id) !in had }
             .maxByOrNull { it.overall }?.let { p ->
-                candidates += { story(c, StoryKind.COMEBACK, p, "${p.name} begins the road back from injury. Doctors say ${plural(p.injuryWeeks, "week")}.") }
+                candidates += { story(c, StoryKind.COMEBACK, p, "Rehab from the injury is under way. Doctors say ${plural(p.injuryWeeks, "week")}.") }
             }
         // Breakout watch: a young player with a lot of room to grow who's getting snaps.
         if (m.storylines.count { it.kind == StoryKind.BREAKOUT && it.season == c.season } < 2) c.roster.filter { it.year in setOf(Stage.ROOKIE, Stage.YOUNG) && it.id in starters && it.potential - it.overall >= 6 && it.id !in busy && (StoryKind.BREAKOUT to it.id) !in had && it.position.side != Side.SPECIAL }

@@ -467,6 +467,8 @@ class GameSim(val setup: GameSetup) {
         fourthByUser = false
     }
     private var drive: DriveRecord? = null
+    /** The drive whose touchdown is waiting for its extra point or two-point try (null after a return touchdown). */
+    private var tryDrive: DriveRecord? = null
     /** Points per quarter: index 0..3 = Q1..Q4, 4 = all overtimes. */
     private val periodPoints = Array(5) { IntArray(2) }
     fun pointsByPeriod(side: TeamSide): List<Int> = periodPoints.map { it[side.ordinal] }
@@ -2359,7 +2361,7 @@ class GameSim(val setup: GameSetup) {
                 changePossession(defenseBallOn)
                 if (ballOn >= 100 && phase != Phase.OVER) {
                     touchdown(events)
-                    drives.lastOrNull()?.result = "Defensive touchdown"
+                    defensiveTouchdownDrive()
                 }
                 clockRunning = false
             }
@@ -2674,11 +2676,18 @@ class GameSim(val setup: GameSetup) {
         addScore(possession, 6)
         events += GameEvent.TOUCHDOWN
         scoreLine("touchdown", possession)
+        tryDrive = drive?.takeIf { it.team == possession }?.also { it.points += 6 }
         closeDrive("Touchdown", 100)
         // A touchdown that wins it in overtime needs no try.
         if (overtime > 0 && score(possession) > score(possession.other()) && overtimeDecided()) return
         phase = Phase.PAT
         clockRunning = false
+    }
+
+    /** Marks the just-opened drive as a defensive score: not points for that team's offense. */
+    private fun defensiveTouchdownDrive() {
+        drives.lastOrNull()?.let { it.result = "Defensive touchdown"; it.points = 0 }
+        tryDrive = null
     }
 
     private fun safety(events: MutableSet<GameEvent>) {
@@ -2741,7 +2750,7 @@ class GameSim(val setup: GameSetup) {
             chance = (chance * fg(rules.patDistance) / fg(GameRules.REAL_2026.patDistance)).coerceIn(0.05, 0.99)
         }
         val good = rng.nextDouble() < chance
-        if (good) { addScore(side, 1); events += GameEvent.PAT_GOOD } else events += GameEvent.PAT_MISSED
+        if (good) { addScore(side, 1); tryDrive?.let { it.points += 1 }; events += GameEvent.PAT_GOOD } else events += GameEvent.PAT_MISSED
         film.pat(team(side).kicker.id, good)
         val text = if (good) "Extra point is good." else "Extra point is NO GOOD!"
         log += text
@@ -2792,7 +2801,7 @@ class GameSim(val setup: GameSetup) {
             return SnapOutcome(text, anim, events, beforeBall, side, user)
         }
         val good = r.type != PlayType.PENALTY && r.type != PlayType.INTERCEPTION && r.type != PlayType.FUMBLE_LOST && ballOn + r.yards >= 100
-        if (good) { addScore(side, 2); events += GameEvent.TWO_POINT_GOOD; scoreLine("2-pt conversion", side) }
+        if (good) { addScore(side, 2); tryDrive?.let { it.points += 2 }; events += GameEvent.TWO_POINT_GOOD; scoreLine("2-pt conversion", side) }
         if (r.type == PlayType.PENALTY) events += GameEvent.PENALTY
         val text = (if (r.type == PlayType.PENALTY) "${r.text} " else "") + (if (good) "Two-point try is GOOD!" else "Two-point try fails.")
         log += text
@@ -3119,7 +3128,7 @@ class GameSim(val setup: GameSetup) {
                 text += " $retAbbr scoops it up... TOUCHDOWN!"
                 if (phase != Phase.OVER) {
                     touchdown(events)
-                    drives.lastOrNull()?.result = "Defensive touchdown"
+                    defensiveTouchdownDrive()
                 }
             } else {
                 changePossession(100 - spot)
@@ -3260,6 +3269,7 @@ class GameSim(val setup: GameSetup) {
         clockRunning = false
         if (good) {
             addScore(possession, 3)
+            drives.lastOrNull()?.takeIf { it.team == possession }?.let { it.points += 3 }
             events += GameEvent.FIELD_GOAL
             text = "$iceNote$dist-yard field goal is GOOD."
             scoreLine("$dist-yd field goal", side)

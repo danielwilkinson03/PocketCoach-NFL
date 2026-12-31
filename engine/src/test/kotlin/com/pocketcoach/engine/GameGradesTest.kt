@@ -120,4 +120,28 @@ class GameGradesTest {
         assertTrue(punt.score < 75)
     }
 
+    /** Points by drive are the real ones (missed kicks and two-point tries), not 7 for every touchdown. */
+    @Test
+    fun drivePointsAddUpToTheOffenseScore() {
+        val c = SeasonEngine.newCareer(pack, CareerMode.PICK_ANY, "phi", Role.HC, Difficulty.NORMAL, 8)
+        while (c.userGameThisWeek() == null) SeasonEngine.endWeek(c)
+        SeasonEngine.prepareForGame(c)
+        var oddTries = 0
+        repeat(40) { i ->
+            val sim = GameSim(SeasonEngine.gameSetup(c, PlayMode.QUICK_SIM, true, true).copy(seed = 900L + i))
+            sim.simToEnd()
+            for (side in com.pocketcoach.engine.sim.TeamSide.entries) {
+                val drives = sim.drives.filter { it.team == side }
+                for (d in drives) when (d.result) {
+                    "Touchdown" -> { assertTrue(d.points in 6..8, "touchdown drive worth ${d.points}"); if (d.points != 7) oddTries++ }
+                    "Field goal" -> assertTrue(d.points == 3, "field goal drive worth ${d.points}")
+                    else -> assertTrue(d.points == 0, "${d.result} drive worth ${d.points}")
+                }
+                val total = drives.sumOf { it.points }
+                // The rest can only come from returns (6 to 8) and safeties (2).
+                assertTrue(sim.score(side) - total != 1 && sim.score(side) >= total, "drives say $total, scoreboard ${sim.score(side)}")
+            }
+        }
+        assertTrue(oddTries > 0)
+    }
 }

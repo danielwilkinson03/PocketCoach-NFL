@@ -121,7 +121,7 @@ private fun RivalryList(c: Career) {
     if (others.isNotEmpty()) {
         SectionLabel("Your record as a coach")
         PcCard(Modifier.fillMaxWidth()) {
-            others.forEach { KeyValue("vs ${c.info(it.teamId).club}", "${it.wins}-${it.losses}") }
+            others.forEach { KeyValue("vs ${c.info(it.teamId).club}", it.record) }
         }
     }
 }
@@ -157,7 +157,7 @@ private fun SeriesCard(c: Career, s: SeriesState, user: String) {
 @Composable
 private fun ClubHistory(c: Career) {
     val p = Rivalries.club(c, c.userTeamId) ?: return
-    SectionLabel("${c.userTeam.club} ${c.userTeam.nickname}")
+    SectionLabel(c.userTeam.fullName)
     PcCard(Modifier.fillMaxWidth()) {
         KeyValue(if (p.allTime) "All-time record" else "Record since ${p.firstSeason}", p.record)
         if (p.allTime && p.firstSeason > 0) KeyValue("First season", "${p.firstSeason}")

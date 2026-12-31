@@ -1048,7 +1048,7 @@ internal fun CallGrid(labels: List<String>, extra: String?, onPick: (Int) -> Uni
 }
 
 @Composable
-private fun PauseOverlay(sim: GameSim, onReplay: (com.pocketcoach.engine.sim.PlayRecord) -> Unit, onResume: () -> Unit, onFullGame: () -> Unit, onSimRest: () -> Unit, onQuit: (() -> Unit)? = null, onDepth: () -> Unit = {}, quitLabel: String = "Quit to menu") {
+internal fun PauseOverlay(sim: GameSim, onReplay: (com.pocketcoach.engine.sim.PlayRecord) -> Unit, onResume: () -> Unit, onFullGame: () -> Unit, onSimRest: () -> Unit, onQuit: (() -> Unit)? = null, onDepth: () -> Unit = {}, quitLabel: String = "Quit to menu") {
     // Pausing hides the field and play menus so it can't be used to study the defense.
     var tab by remember { mutableStateOf<StatsTab?>(null) }
     Column(Modifier.fillMaxSize().background(Pc.NavyDark).clickable(enabled = false) {}.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -1056,7 +1056,7 @@ private fun PauseOverlay(sim: GameSim, onReplay: (com.pocketcoach.engine.sim.Pla
         Text("${sim.setup.away.info.abbr} ${sim.awayScore} · ${sim.setup.home.info.abbr} ${sim.homeScore} · ${sim.periodText()} ${GameSim.fmtClock(sim.clock)}", style = PcType.body)
         Gap(8.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallButton("Menu", Modifier.weight(0.8f), selected = tab == null) { tab = null }
+            SmallButton("Menu", Modifier.weight(1f), selected = tab == null) { tab = null }
             StatsTab.entries.forEach { t -> SmallButton(t.label, Modifier.weight(1f), selected = t == tab) { tab = t } }
         }
         Gap(8.dp)

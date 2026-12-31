@@ -220,7 +220,7 @@ fun WidgetPreview(career: WidgetCareer?, standalone: Map<String, com.pocketcoach
     Column(Modifier.fillMaxWidth().clip(shape).background(WGraphite).border(BorderStroke(1.dp, Color(0xFF2A2D33)), shape).padding(bottom = 6.dp)) {
         Row(Modifier.fillMaxWidth().background(bar).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                (career?.let { "${it.club} ${it.nickname}" } ?: "PocketCoach NFL").uppercase(),
+                (career?.let { it.fullName } ?: "PocketCoach NFL").uppercase(),
                 style = FoType.title.copy(color = Color.White, fontWeight = FontWeight.Bold),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )

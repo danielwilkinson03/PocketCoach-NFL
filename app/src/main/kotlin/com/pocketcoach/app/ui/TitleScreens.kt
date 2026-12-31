@@ -169,7 +169,7 @@ fun NewCareerScreen(vm: AppViewModel) {
                                 TeamBadge(t)
                                 HGap()
                                 Column(Modifier.weight(1f)) {
-                                    Text("${t.club} ${t.nickname}", style = FoType.bodyStrong)
+                                    Text(t.fullName, style = FoType.bodyStrong)
                                     Text("OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
                                 }
                                 Text(starText(t.starTier), style = FoType.body.copy(color = Fo.Gold))

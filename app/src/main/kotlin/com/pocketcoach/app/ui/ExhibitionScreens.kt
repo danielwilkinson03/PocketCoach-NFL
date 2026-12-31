@@ -275,7 +275,7 @@ private fun TeamRow(label: String, t: TeamInfo, onClick: () -> Unit) {
             HGap()
             Column(Modifier.weight(1f)) {
                 Text(label, style = FoType.label)
-                Text("${t.club} ${t.nickname}", style = FoType.bodyStrong)
+                Text(t.fullName, style = FoType.bodyStrong)
                 Text("OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
             }
             Text("Change", style = FoType.small.copy(color = Fo.Gold))
@@ -306,7 +306,7 @@ private fun TeamPicker(vm: AppViewModel, title: String, selectedId: String, excl
                         TeamBadge(t)
                         HGap()
                         Column(Modifier.weight(1f)) {
-                            Text("${t.club} ${t.nickname}", style = FoType.bodyStrong.copy(color = if (taken) Fo.Muted else Fo.Text))
+                            Text(t.fullName, style = FoType.bodyStrong.copy(color = if (taken) Fo.Muted else Fo.Text))
                             Text(if (taken) "Already in this game" else "OVR ${t.overall} · OFF ${t.offOverall} · DEF ${t.defOverall}", style = FoType.small)
                         }
                         Text(starText(t.starTier), style = FoType.body.copy(color = Fo.Gold), modifier = Modifier.width(80.dp))

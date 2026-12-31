@@ -297,6 +297,6 @@ private fun RivalsTab(yb: Yearbook) {
     SectionLabel("Head to head (most played)")
     PcCard(Modifier.fillMaxWidth()) {
         if (yb.rivals.isEmpty()) Text("No games on record.", style = FoType.small)
-        yb.rivals.forEach { r -> KeyValue("vs ${yb.info(r.teamId).club}", "${r.wins}-${r.losses}") }
+        yb.rivals.forEach { r -> KeyValue("vs ${yb.info(r.teamId).club}", r.record) }
     }
 }

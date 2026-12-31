@@ -102,9 +102,10 @@ fun RivalryWeekScreen(vm: AppViewModel, back: Screen) {
                 if (b.meetings.isEmpty()) PanelRow("No meetings on record yet", "This series starts counting with your games.", first = true)
                 b.meetings.take(10).forEachIndexed { i, m ->
                     val won = m.winnerId == us
+                    val tie = m.winnerId.isEmpty()
                     PanelRow(
                         "${m.season}", RivalryWeek.meetingText(c, m, us, them),
-                        status = if (won) "W" else "L", statusColor = if (won) Fo.Good else Fo.Bad, first = i == 0,
+                        status = if (tie) "T" else if (won) "W" else "L", statusColor = if (tie) Fo.Text else if (won) Fo.Good else Fo.Bad, first = i == 0,
                     )
                 }
             }

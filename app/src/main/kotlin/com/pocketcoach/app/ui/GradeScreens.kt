@@ -157,7 +157,7 @@ fun GradesScreen(vm: AppViewModel) {
                     PcCard(Modifier.fillMaxWidth().padding(vertical = 3.dp), highlight = i == open, onClick = { open = if (open == i) -1 else i }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("${r.season} week ${r.week}: ${if (r.won) "W" else "L"} ${r.pointsFor}-${r.pointsAgainst} ${if (r.home) "vs" else "at"} ${opp.abbr}", style = FoType.bodyStrong)
+                                Text("${r.season} week ${r.week}: ${if (r.pointsFor == r.pointsAgainst) "T" else if (r.won) "W" else "L"} ${r.pointsFor}-${r.pointsAgainst} ${if (r.home) "vs" else "at"} ${opp.abbr}", style = FoType.bodyStrong)
                                 Text("${r.keyCallCount} key calls graded", style = FoType.small.copy(color = Fo.Muted))
                             }
                             listOf(Role.HC, Role.OC, Role.DC).forEach { role ->

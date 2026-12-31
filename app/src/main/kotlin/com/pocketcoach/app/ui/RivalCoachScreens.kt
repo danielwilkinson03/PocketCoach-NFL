@@ -173,7 +173,7 @@ fun RivalCoachScreen(vm: AppViewModel, id: Int, back: Screen) {
                 Gap(4.dp)
                 h.stops.reversed().forEach { s ->
                     val years = if (s.to == 0) "${s.from}-now" else if (s.from == s.to) "${s.from}" else "${s.from}-${s.to % 100}"
-                    KeyValue("${c.info(s.teamId).club} ($years)", "${s.wins}-${s.losses}" + if (s.exit.isNotEmpty()) " · ${s.exit}" else "")
+                    KeyValue("${c.info(s.teamId).club} ($years)", s.record + if (s.exit.isNotEmpty()) " · ${s.exit}" else "")
                 }
             }
             Gap(20.dp)

@@ -106,7 +106,7 @@ fun HubShell(c: Career, tab: HubTab, act: HubActions, version: Int, content: @Co
         else -> "Week ${c.week}"
     }
     val title = when (sectionOf(tab)) {
-        HubTab.WEEK -> c.userTeam.club + " " + c.userTeam.nickname
+        HubTab.WEEK -> c.userTeam.fullName
         HubTab.TEAM -> "Squad"
         HubTab.OFFICE -> "Front office"
         HubTab.SCHEDULE -> "League"
@@ -809,7 +809,7 @@ private fun CareerTab(vm: AppViewModel, c: Career) {
         if (c.history.isNotEmpty()) {
             SectionLabel("History")
             PcCard(Modifier.fillMaxWidth()) {
-                c.history.forEach { h -> KeyValue("${h.season} ${c.info(h.teamId).abbr} (${h.role.label})", "${h.wins}-${h.losses} · ${h.finish}") }
+                c.history.forEach { h -> KeyValue("${h.season} ${c.info(h.teamId).abbr} (${h.role.label})", "${h.record} · ${h.finish}") }
             }
         }
         SectionLabel("Rivalries & history")

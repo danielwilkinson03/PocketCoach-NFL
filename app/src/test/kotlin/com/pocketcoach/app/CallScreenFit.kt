@@ -291,3 +291,15 @@ class Pixel9ProCallScreenTest : CallScreenFitBase(PIXEL_9_PRO, appText = 1f, mus
  * still shows; the play cards or a long list may scroll on their own here.
  */
 class Pixel9ProLargestCallScreenTest : CallScreenFitBase(PIXEL_9_PRO_LARGEST, appText = 1.3f, mustFit = false)
+
+/** The pause menu on a common 1080-pixel-wide phone (411 dp), where the tab labels have the least room. */
+class PauseMenuScreenshotTest {
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = PIXEL_9_PRO.copy(screenWidth = 1080, screenHeight = 2400, xdpi = 420, ydpi = 420, density = com.android.resources.Density.create(420)))
+
+    @Test
+    fun pauseMenu() {
+        val g = hcGame().simTo { pending() is Pending.OffenseCall }
+        paparazzi.snapshot("pauseMenu") { com.pocketcoach.app.ui.PauseOverlay(g, {}, {}, {}, {}, onQuit = {}) }
+    }
+}

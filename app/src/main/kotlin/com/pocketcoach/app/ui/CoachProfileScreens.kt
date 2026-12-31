@@ -86,10 +86,12 @@ private fun SplitTable(title: String, rows: List<Split>, note: String? = null) {
     Gap(12.dp)
 }
 
+private fun wlt(g: CoachGame) = if (g.tied) "T" else if (g.won) "W" else "L"
+
 private fun gameLine(c: Career, g: CoachGame): String {
     val rank = if (g.oppRank in 1..10) "No. ${g.oppRank} " else ""
     val where = if (g.label.isNotEmpty()) " · ${g.label}" else ""
-    return "${g.season} ${if (g.won) "W" else "L"} ${g.score} ${g.siteWord} $rank${CoachProfile.opponentName(c, g)}$where"
+    return "${g.season} ${wlt(g)} ${g.score} ${g.siteWord} $rank${CoachProfile.opponentName(c, g)}$where"
 }
 
 @Composable
@@ -176,13 +178,13 @@ private fun ProfileSeasons(c: Career) {
                 if (s.rank in 1..10) append(" · No. ${s.rank}")
                 if (s.grade >= 0) append(" · grade ${s.grade}")
             }
-            PanelRow("${s.season}  ${c.info(s.teamId).club} · ${s.role.label}", finish, status = "${s.wins}-${s.losses}", statusColor = Fo.Text, first = i == 0)
+            PanelRow("${s.season}  ${c.info(s.teamId).club} · ${s.role.label}", finish, status = s.record, statusColor = Fo.Text, first = i == 0)
         }
     }
     Gap(12.dp)
     val post = CoachProfile.postseasonGames(c)
     if (post.isNotEmpty()) {
-        Panel("Postseason games") { post.forEachIndexed { i, g -> PanelRow(gameLine(c, g), "${c.info(g.teamId).abbr} ${g.role.label}", status = if (g.won) "W" else "L", statusColor = if (g.won) Fo.Good else Fo.Bad, first = i == 0) } }
+        Panel("Postseason games") { post.forEachIndexed { i, g -> PanelRow(gameLine(c, g), "${c.info(g.teamId).abbr} ${g.role.label}", status = wlt(g), statusColor = if (g.won) Fo.Good else Fo.Bad, first = i == 0) } }
     }
 }
 
@@ -193,8 +195,8 @@ private fun ProfileOpponents(c: Career) {
         TableHeader("Opponent" to 1.7f, "Last" to 1.3f, "Streak" to 0.9f, "W-L" to 0.7f, end = setOf(3), hPad = 12.dp)
         if (opps.isEmpty()) Text("Every team you play is listed here.", style = FoType.small, modifier = Modifier.padding(12.dp))
         opps.forEachIndexed { i, o ->
-            val last = o.last?.let { "${it.season} ${if (it.won) "W" else "L"} ${it.score}" } ?: ""
-            Cells(o.name to 1.7f, last to 1.3f, CoachProfile.streakText(o.streak) to 0.9f, "${o.wins}-${o.losses}" to 0.7f, end = setOf(3), first = i == 0)
+            val last = o.last?.let { "${it.season} ${wlt(it)} ${it.score}" } ?: ""
+            Cells(o.name to 1.7f, last to 1.3f, CoachProfile.streakText(o.streak) to 0.9f, o.record to 0.7f, end = setOf(3), first = i == 0)
         }
     }
 }
@@ -207,7 +209,7 @@ private fun ProfileProduced(c: Career, onTree: () -> Unit) {
         Cells("Coaches in your tree" to 2f, "${tree.coaches}" to 1f, end = setOf(1), first = true)
         Cells("Became head coaches" to 2f, "${tree.headCoaches}" to 1f, end = setOf(1))
         Cells("Head coaches right now" to 2f, "${tree.activeHeadCoaches}" to 1f, end = setOf(1))
-        Cells("Their record as head coaches" to 2f, "${tree.hcWins}-${tree.hcLosses}" to 1f, end = setOf(1))
+        Cells("Their record as head coaches" to 2f, com.pocketcoach.engine.season.CoachingTree.recordText(tree) to 1f, end = setOf(1))
         Cells("Their division / Super Bowls" to 2f, "${tree.divTitles} / ${tree.superBowls}" to 1f, end = setOf(1))
     }
     Gap(12.dp)

@@ -401,7 +401,7 @@ private fun TradeView(c: Career, act: HubActions, version: Int, back: Screen) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TeamBadge(info, 26.dp); HGap(8.dp)
                             Column(Modifier.weight(1f)) {
-                                Text("${info.club} ${info.nickname}", style = FoType.bodyStrong)
+                                Text(info.fullName, style = FoType.bodyStrong)
                                 Text("${c.ts(team)?.record ?: ""} · cap room ${FrontOffice.money(FrontOffice.spaceK(c, team))}", style = FoType.small)
                             }
                         }

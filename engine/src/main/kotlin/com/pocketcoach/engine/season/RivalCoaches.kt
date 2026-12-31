@@ -49,7 +49,10 @@ class CoachStop(
     @SerialName("l") @EncodeDefault(EncodeDefault.Mode.NEVER) var losses: Int = 0,
     /** How it ended: "Fired", "Left for Texas", "Retired" (empty while he's there). */
     @SerialName("x") @EncodeDefault(EncodeDefault.Mode.NEVER) var exit: String = "",
-)
+    @SerialName("d") @EncodeDefault(EncodeDefault.Mode.NEVER) var ties: Int = 0,
+) {
+    val record get() = record(wins, losses, ties)
+}
 
 /**
  * A computer head coach (docs/design/season-and-career.md, "Rival coaches and feuds"). Every club has one.
@@ -91,7 +94,8 @@ class HeadCoach(
 ) {
     val wins get() = stops.sumOf { it.wins }
     val losses get() = stops.sumOf { it.losses }
-    val record get() = "$wins-$losses"
+    val ties get() = stops.sumOf { it.ties }
+    val record get() = record(wins, losses, ties)
     val current get() = stops.lastOrNull()?.takeIf { it.to == 0 && teamId.isNotEmpty() }
     val active get() = !retired && teamId.isNotEmpty()
     val vsRecord get() = "$vsWins-$vsLosses"
@@ -422,7 +426,7 @@ object RivalCoaches {
             val stop = h.current ?: continue
             val ts = c.ts(h.teamId) ?: continue
             if (h.countedSeason < c.season && stop.from <= c.season) {
-                stop.wins += ts.wins; stop.losses += ts.losses
+                stop.wins += ts.wins; stop.losses += ts.losses; stop.ties += ts.ties
                 if (ts.divChampion) h.divTitles++
                 if (h.teamId in c.playoffSeeds) h.playoffTrips++
                 if (c.champion == h.teamId) h.superBowls++

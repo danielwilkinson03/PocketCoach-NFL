@@ -825,7 +825,7 @@ object News {
                 dogTs.offense - favTs.defense >= 2 -> "$dog can move the ball on $fav, and that's where this gets interesting"
                 else -> "This one is going to be decided in the trenches"
             }
-            lines += ShowLine(Analyst.RACHEL, "$edge. Our model makes $fav a ${m.lineText}-point favorite with a ${(m.favProb * 100).roundToInt()}% chance to win.")
+            lines += ShowLine(Analyst.RACHEL, "$edge. Our model makes $fav ${if (m.lineText.startsWith("8") || m.lineText.substringBefore('.') in setOf("11", "18")) "an" else "a"} ${m.lineText}-point favorite with a ${(m.favProb * 100).roundToInt()}% chance to win.")
         }
         dogDef?.let { lines += ShowLine(Analyst.LOU, "Don't sleep on $dog. ${it.pos.label} ${it.name}${it.line?.let { l -> " ($l)" } ?: ""} is the kind of player who wrecks a game plan.") }
         if (user) {

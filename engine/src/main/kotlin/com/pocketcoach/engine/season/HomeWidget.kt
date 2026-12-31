@@ -53,7 +53,10 @@ data class WidgetCareer(
     val bar: Int,
     val accent: Int,
     val lines: Map<String, WidgetLine>,
-)
+) {
+    /** "Buffalo Bills", "NY Giants". */
+    val fullName get() = if (club.endsWith(nickname)) club else "$club $nickname"
+}
 
 object HomeWidget {
     private val json = Json { ignoreUnknownKeys = true }

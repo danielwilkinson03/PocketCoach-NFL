@@ -284,7 +284,7 @@ object GameGrades {
     internal fun unit(sim: GameSim, side: TeamSide, expectedPoints: Double): UnitDay {
         val snaps = sim.plays.filter { it.kind == PlayKind.SCRIMMAGE && it.offense == side && it.type != PlayType.PENALTY && !isClockPlay(it) }
         val drives = sim.drives.filter { it.team == side && it.plays > 0 }
-        val points: Int = drives.sumOf { d -> if (d.result == "Touchdown") 7.toInt() else if (d.result == "Field goal") 3 else 0 }
+        val points = drives.sumOf { it.points }
         val ts = sim.stats(side)
         val oppSacks = sim.stats(side.other()).sacks
         // A typical offense in this game wins about 45% of its snaps; more when it was projected to score more.
