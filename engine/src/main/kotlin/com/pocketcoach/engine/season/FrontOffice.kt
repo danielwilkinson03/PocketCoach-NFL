@@ -245,6 +245,9 @@ object FrontOffice {
     /** Cap room gained by letting [p] go (his cap hit less the guaranteed and bonus money that stays on the books). */
     fun cutSavingsK(p: Player): Int = p.capHitK - p.deadMoneyK
 
+    /** Is he worth cutting for cap room in [year]? What a cut saves after paying a minimum player to take his spot, which costs more every year. */
+    private fun swapHelps(p: Player, year: Int): Boolean = cutSavingsK(p) - (1_300 * inflation(year)).roundToInt() > 300
+
     /** Release a player. Returns the reason you can't, or null when he's gone. */
     fun release(c: Career, id: Int): String? {
         val p = c.roster.firstOrNull { it.id == id } ?: return "Not on your roster"
@@ -702,7 +705,7 @@ object FrontOffice {
         CapMoves.computerRestructures(c, kept.toList(), charge() - limit).let { kept.clear(); kept += it }
         var guard = 0
         while (charge() > limit && guard++ < 25) {
-            val cut = kept.filter { cutSavingsK(it) > 1_500 && it.position != Position.QB }.maxByOrNull { cutValue(it, year) } ?: break
+            val cut = kept.filter { swapHelps(it, year) && it.position != Position.QB }.maxByOrNull { cutValue(it, year) } ?: break
             kept.remove(cut)
             c.office.deadK[id] = (c.office.deadK[id] ?: 0) + cut.deadMoneyK
             pool += unsigned(cut, id)
@@ -897,15 +900,22 @@ object FrontOffice {
         val keep = League.bestRoster(c.roster.filter { !it.reserve }).map { it.id }.toMutableSet()
         // Over the cap: the least useful savings go first.
         fun charge() = c.roster.filter { it.id in keep || it.reserve }.sumOf { it.capHitK } + c.roster.filter { it.id !in keep && !it.reserve }.sumOf { it.deadMoneyK } +
-            (c.office.deadK[c.userTeamId] ?: 0) + PRACTICE_SQUAD * SQUAD_PAY_K
+            (c.office.deadK[c.userTeamId] ?: 0) + PRACTICE_SQUAD * SQUAD_PAY_K +
+            // Spots still open after the cuts are filled with minimum players ([fillUser]).
+            (ROSTER_LIMIT - c.roster.count { it.id in keep && !it.reserve }).coerceAtLeast(0) * (1_300 * inflation(year)).roundToInt()
         var guard = 0
-        while (charge() > capLimitK(c, c.userTeamId) && guard++ < 25) {
-            val cut = c.roster.filter { it.id in keep && cutSavingsK(it) > 1_500 }.maxByOrNull { cutValue(it, year) } ?: break
+        while (charge() > capLimitK(c, c.userTeamId) && guard++ < 40) {
+            val cut = c.roster.filter { it.id in keep && swapHelps(it, year) }.maxByOrNull { cutValue(it, year) } ?: break
             keep.remove(cut.id)
             val cheap = (c.league.freeAgents.filter { it.position == cut.position }.maxByOrNull { it.overall }) ?: continue
             c.league.freeAgents = c.league.freeAgents.filter { it.id != cheap.id }
             keep += addPlayer(c, cheap.copy(salaryK = minimumK(cheap, year), contractEnd = year)).id
         }
+        // Nobody left worth cutting: push some of the biggest deals down the road, as other clubs do.
+        val eased = CapMoves.computerRestructures(c, c.roster.filter { it.id in keep }, charge() - capLimitK(c, c.userTeamId)).associateBy { it.id }
+        c.roster.filter { p -> eased[p.id]?.let { it.reliefK > p.reliefK } == true }
+            .forEach { c.news.add(0, "Your staff restructured ${it.position.label} ${it.name}'s contract to get under the cap.") }
+        c.roster.replaceAll { eased[it.id] ?: it }
         val cuts = c.roster.filter { it.id !in keep && !it.reserve }
         cuts.forEach { letGo(c, it) }
         fillUser(c, year)

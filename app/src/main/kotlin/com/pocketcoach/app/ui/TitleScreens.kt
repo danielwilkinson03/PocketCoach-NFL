@@ -108,7 +108,7 @@ fun TitleScreen(vm: AppViewModel) {
         }
         Gap(14.dp)
         Text(
-            "Test build. Real teams, logos and schedules come from a swappable data folder; rosters are the real 2026 ones, later draft classes are made up.",
+            "Unofficial fan project, not affiliated with the NFL or its clubs. Rosters are the real 2026 ones; later draft classes are made up.",
             style = FoType.small.copy(color = Fo.Muted),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),

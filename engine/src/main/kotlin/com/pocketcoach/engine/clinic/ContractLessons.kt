@@ -14,6 +14,7 @@ internal object ContractLessons {
                     "Open a player's page and tap Restructure. Part of this year's salary turns into a bonus he gets right away. He loses nothing, so he always says yes.",
                     "The cap spreads a bonus evenly over the years left on his deal, five at most. So most of that money moves off this year's cap and onto the next ones.",
                     "Each deal can be restructured once a year, and he needs at least two years left. During the season there's less salary left to move every week.",
+                    "If you're still over the cap at the final cuts, your staff cut players first. When that isn't enough, they restructure a big deal for you.",
                 ),
                 Table(listOf(
                     "Salary moved" to "\$12M with 3 years left",
