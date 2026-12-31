@@ -72,7 +72,8 @@ data class GameConditions(
     /** Short line for score bars and cards: "☔ Rain · 44° · Wind 16 mph". */
     fun summary(): String {
         if (indoor) return "${Sky.INDOORS.icon} Indoors · ${tempF}°"
-        val parts = mutableListOf("${sky.icon} ${sky.label}", "${tempF}°")
+        val icon = if (sky == Sky.CLEAR && kickoff == KickoffSlot.NIGHT) "🌙" else sky.icon
+        val parts = mutableListOf("$icon ${sky.label}", "${tempF}°")
         if (windMph >= 6) parts += "Wind $windMph mph"
         return parts.joinToString(" · ")
     }

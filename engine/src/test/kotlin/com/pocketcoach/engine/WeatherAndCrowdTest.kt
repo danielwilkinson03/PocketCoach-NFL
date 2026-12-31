@@ -46,6 +46,12 @@ class WeatherAndCrowdTest {
     }
 
     @Test
+    fun aClearNightShowsAMoonNotASun() {
+        assertTrue(GameConditions(kickoff = KickoffSlot.NIGHT).summary().startsWith("🌙 Clear"))
+        assertTrue(GameConditions(kickoff = KickoffSlot.NOON).summary().startsWith("☀ Clear"))
+    }
+
+    @Test
     fun downpourMeansMoreFumblesAndLessPassing() {
         val clear = totals(150, GameConditions(sky = Sky.CLEAR, tempF = 70, windMph = 3))
         val storm = totals(150, GameConditions(sky = Sky.DOWNPOUR, tempF = 55, windMph = 18))
