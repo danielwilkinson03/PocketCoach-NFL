@@ -64,7 +64,8 @@ class ExhibitionTest {
                 assertTrue(p is Pending.OffenseCall || p is Pending.DefenseCall || p is Pending.FourthDown, "${sc.id} first pending $p")
                 sim.simToEnd()
                 assertTrue(sim.isOver, "${sc.id} finishes")
-                assertTrue(sim.homeScore != sim.awayScore, "${sc.id} has a winner")
+                // NFL rules: a full overtime period can still end level.
+                assertTrue(sim.homeScore != sim.awayScore || sim.overtime > 0, "${sc.id} has a winner, or a tie after overtime")
             }
         }
     }

@@ -36,7 +36,7 @@ class QaTargetShareRegressionTest {
         fun keyed(catches: Int) = r.keyedOn(ctxWith(t, catches, wr.id), wr)
         assertEquals(0.0, keyed(0), 1e-9)
         assertEquals(0.0, keyed(PlayResolver.KEY_FREE_CATCHES), 1e-9)
-        assertTrue(keyed(6) > keyed(4))
+        assertTrue(keyed(6) > keyed(5) && keyed(5) > keyed(4))
         assertEquals(PlayResolver.KEY_MAX, keyed(30), 1e-9)
     }
 

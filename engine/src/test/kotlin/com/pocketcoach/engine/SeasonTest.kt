@@ -89,7 +89,8 @@ class SeasonTest {
         SeasonEngine.runOffseason(c, null)
         assertEquals(2027, c.season)
         assertEquals(SeasonPhase.REGULAR, c.phase)
-        assertTrue(c.roster.size in 46..53, "roster refilled ($rosterBefore before, ${c.roster.size} after)")
+        // Players on injured reserve don't count against the 53.
+        assertTrue(c.roster.count { !it.reserve } in 46..53, "roster refilled ($rosterBefore before, ${c.roster.size} after)")
         playSeason(c)
         assertEquals(2, c.history.size)
         assertEquals(14, c.playoffSeeds.size)

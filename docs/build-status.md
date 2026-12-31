@@ -11,6 +11,13 @@ Built from PocketCoach CFB. The game engine, play calling, playbook, at-the-line
 
 **Left out because they are college only**: recruiting, transfer portal, NIL and revenue sharing, signing day, bowls, the playoff committee, conference realignment, academics, future schedules, homecoming, rivalry trophies.
 
+## Plays decided by movement (December 2026, version 0.5.0, rules version 2)
+- Brought over from PocketCoach CFB (its rules version 31). Dots used to be drawn to match a result rolled in advance. Now the 22 players' movement decides the result: coverage, blocking, the quarterback's reads, running lanes and tackles all happen on the field (`sim/SnapEngine.kt`, design in `design/play-movement.md`).
+- Tuned again for the NFL against 2024 and 2025 play-by-play: surer tackling, tighter goal-line defense, quarterback scrambles about twice a game.
+- Fixed on the way: cornerbacks crossed the field to the wrong zone when the offense was flipped to the left.
+- Games left half-finished in an older build restart from kickoff; careers are untouched.
+- Simplified: kicks, punts and returns still use the older rolled results; kneels and spikes have no dots.
+
 ## NFL-only features (December 2026)
 The owner said yes to all 17 ideas on the feature list. Each group has its own note in `design/features/`.
 - **Contracts** (`design/front-office.md`): restructures, compensatory picks, fifth-year options.

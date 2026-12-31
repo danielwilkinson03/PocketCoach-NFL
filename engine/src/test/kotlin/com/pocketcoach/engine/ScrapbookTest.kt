@@ -67,7 +67,9 @@ class ScrapbookTest {
         assertFalse(page.partial)
         assertEquals(c.userSeason.record, page.record)
         assertEquals(c.gamesFor(c.userTeamId).count { it.played }, page.games.size)
-        assertEquals(page.wins, page.games.count { it.won })
+        // The record is the regular season's; the games list goes on through the playoffs.
+        assertEquals(page.wins, c.gamesFor(c.userTeamId).count { it.week <= c.regularWeeks && it.played && it.winnerId() == c.userTeamId })
+        assertEquals(c.gamesFor(c.userTeamId).count { it.played && it.winnerId() == c.userTeamId }, page.games.count { it.won })
         assertTrue(page.headline.isNotBlank() && page.story.isNotBlank())
         assertTrue(page.stars.isNotEmpty(), "stars")
         assertTrue(page.bestWins.size == minOf(3, page.games.count { it.won && it.oppId != "nyj" }))

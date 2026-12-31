@@ -50,6 +50,7 @@ object RealismMeasure {
                 // Kicked extra points only: two-point tries and re-snaps after a penalty are PAT plays too, but not kicks.
                 val pats = mine.filter { it.kind == PlayKind.PAT && (GameEvent.PAT_GOOD in it.events || GameEvent.PAT_MISSED in it.events) }
                 add("patAtt", pats.size); add("patMade", pats.count { GameEvent.PAT_GOOD in it.events })
+                add("scrambles", mine.count { it.type == PlayType.SCRAMBLE })
                 add("tds", mine.count { GameEvent.TOUCHDOWN in it.events })
                 add("ints", mine.count { it.type == PlayType.INTERCEPTION })
                 val myDrives = g.drives.filter { it.team == side }
