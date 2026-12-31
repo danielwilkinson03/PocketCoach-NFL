@@ -33,5 +33,8 @@ The owner said yes to all 17 ideas on the feature list. Each group has its own n
 - Other clubs' games are decided by a fast model, not snap by snap (except the week's top plays).
 - A league can grow once, from 32 to 34 clubs. More would not fit a 17-game schedule.
 
+## Releases
+1.0.0 is the first official GitHub release, for the owner's friends (public repository, the owner's choice on 2026-12-31). How to publish the next one is under Commands in `CLAUDE.md`.
+
 ## Ideas not built
 None waiting. Ask the owner before building new ones.

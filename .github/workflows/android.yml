@@ -52,10 +52,10 @@ jobs:
             echo "No DEBUG_KEYSTORE_B64 secret: this build uses a one-off debug key."
           fi
 
-      - name: Run tests and build debug APK
+      - name: Run tests and build the APKs
         run: |
           set -o pipefail
-          ./gradlew :engine:test :app:assembleDebug 2>&1 | tee build.log
+          ./gradlew :engine:test :app:assembleDebug :app:assembleRelease 2>&1 | tee build.log
 
       - name: Report compile errors as annotations
         if: failure()
@@ -68,16 +68,16 @@ jobs:
           done
 
       # Makes sure the APK really is signed with the fixed key (and that the key is the one the phone has), so a
-      # build that the phone would refuse as an update never reaches the latest-debug release.
+      # build that the phone would refuse as an update never reaches a release.
       - name: Check the APK's signing certificate
         if: env.KEY_SHA256 != ''
         env:
-          # The fixed key's certificate (public, read from every APK), the same key PocketCoach CFB uses. Change only if
-          # the key is ever replaced on purpose.
-          EXPECTED_SHA256: "f91bcad2f6cb34bd173f16a9290811d280ff8a42affe1b95158807426fefd89c"
+          # The fixed key's certificate (public, read from every APK). Every version since 0.3.0 has it, so never change it:
+          # phones refuse an update signed with another key. PocketCoach CFB has its own, different key.
+          EXPECTED_SHA256: "94f9df9aafc0e0605cc6168669d27824a8c51614f7109be58d9c2282add3b4e0"
         run: |
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          APK_SHA=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//')
+          APK_SHA=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//')
           echo "APK certificate SHA-256: $APK_SHA"
           if [ "$APK_SHA" != "$KEY_SHA256" ]; then
             echo "::error::The APK is not signed with the fixed debug key ($APK_SHA, expected $KEY_SHA256)."
@@ -92,20 +92,25 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: pocketcoach-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: pocketcoach-apk
+          path: app/build/outputs/apk/release/*.apk
 
-      - name: Publish latest debug APK as a GitHub release (main only)
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      # A push to main with a new versionName becomes the official release vX.Y.Z, with the notes from
+      # docs/releases/X.Y.Z.md. The file name never changes, so releases/latest/download/PocketCoachNFL.apk is always the
+      # newest version. Pushes that keep the version publish nothing, and nothing is published without the fixed key.
+      - name: Publish a new version as a GitHub release (main only)
+        if: github.ref == 'refs/heads/main' && env.KEY_SHA256 != '' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk PocketCoachNFL-debug.apk
-          gh release delete latest-debug --yes --cleanup-tag || true
-          gh release create latest-debug PocketCoachNFL-debug.apk \
-            --prerelease \
-            --title "Latest debug build" \
-            --notes "Debug build of main at ${GITHUB_SHA}. For testing on a phone with adb install -r."
+          VERSION=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already published. Raise versionName to publish a new version."
+            exit 0
+          fi
+          cp app/build/outputs/apk/release/app-release.apk PocketCoachNFL.apk
+          gh release create "v$VERSION" PocketCoachNFL.apk --target "$GITHUB_SHA" --latest \
+            --title "PocketCoach NFL $VERSION" --notes-file "docs/releases/$VERSION.md"
 
   screenshots:
     # Renders game screens on the build server and pushes the images to the ci-screenshots branch,
