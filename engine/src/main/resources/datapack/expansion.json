@@ -1,0 +1,1235 @@
+{
+ "note": "Cities that can win an expansion club or a club that moves. Nicknames, colors and stadiums are made up. Written by tools/datapack/build_expansion.py; edit that file.",
+ "markets": [
+  {
+   "id": "x_stl",
+   "club": "St. Louis",
+   "abbr": "STL",
+   "city": "St. Louis",
+   "state": "MO",
+   "region": "North",
+   "brand": 52,
+   "looks": [
+    {
+     "nickname": "Archers",
+     "primaryColor": "#12355B",
+     "secondaryColor": "#D9A441"
+    },
+    {
+     "nickname": "Steamboats",
+     "primaryColor": "#7A1F2B",
+     "secondaryColor": "#E8DCC0"
+    }
+   ],
+   "stadium": {
+    "name": "Gateway Dome",
+    "city": "St. Louis",
+    "state": "MO",
+    "indoor": true,
+    "turf": true,
+    "elevationFt": 466,
+    "lat": 38.6,
+    "timezone": "America/Chicago",
+    "capacity": 67000,
+    "climate": {
+     "8": {
+      "high": 88,
+      "low": 70,
+      "rain": 0.2,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 11
+     },
+     "9": {
+      "high": 80,
+      "low": 61,
+      "rain": 0.2,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 11
+     },
+     "10": {
+      "high": 69,
+      "low": 49,
+      "rain": 0.2,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 11
+     },
+     "11": {
+      "high": 56,
+      "low": 38,
+      "rain": 0.22,
+      "heavy": 0.06,
+      "snow": 0.02,
+      "wind": 11
+     },
+     "12": {
+      "high": 44,
+      "low": 28,
+      "rain": 0.2,
+      "heavy": 0.05,
+      "snow": 0.06,
+      "wind": 11
+     },
+     "1": {
+      "high": 40,
+      "low": 24,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0.08,
+      "wind": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "x_sat",
+   "club": "San Antonio",
+   "abbr": "SAT",
+   "city": "San Antonio",
+   "state": "TX",
+   "region": "South",
+   "brand": 54,
+   "looks": [
+    {
+     "nickname": "Marshals",
+     "primaryColor": "#1F2A44",
+     "secondaryColor": "#C8752D"
+    },
+    {
+     "nickname": "Longriders",
+     "primaryColor": "#5A1E1E",
+     "secondaryColor": "#E0B04C"
+    }
+   ],
+   "stadium": {
+    "name": "Mission Trail Dome",
+    "city": "San Antonio",
+    "state": "TX",
+    "indoor": true,
+    "turf": true,
+    "elevationFt": 650,
+    "lat": 29.4,
+    "timezone": "America/Chicago",
+    "capacity": 68000,
+    "climate": {
+     "8": {
+      "high": 97,
+      "low": 75,
+      "rain": 0.1,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 10
+     },
+     "9": {
+      "high": 91,
+      "low": 70,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 10
+     },
+     "10": {
+      "high": 83,
+      "low": 61,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 10
+     },
+     "11": {
+      "high": 72,
+      "low": 50,
+      "rain": 0.13,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 10
+     },
+     "12": {
+      "high": 64,
+      "low": 42,
+      "rain": 0.13,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 10
+     },
+     "1": {
+      "high": 63,
+      "low": 41,
+      "rain": 0.13,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "x_por",
+   "club": "Portland",
+   "abbr": "PDX",
+   "city": "Portland",
+   "state": "OR",
+   "region": "West",
+   "brand": 50,
+   "looks": [
+    {
+     "nickname": "Foresters",
+     "primaryColor": "#1E4D3A",
+     "secondaryColor": "#D8C27A"
+    },
+    {
+     "nickname": "Pathfinders",
+     "primaryColor": "#27364D",
+     "secondaryColor": "#E06A3B"
+    }
+   ],
+   "stadium": {
+    "name": "Willamette Field",
+    "city": "Portland",
+    "state": "OR",
+    "indoor": false,
+    "turf": true,
+    "elevationFt": 50,
+    "lat": 45.5,
+    "timezone": "America/Los_Angeles",
+    "capacity": 62000,
+    "climate": {
+     "8": {
+      "high": 82,
+      "low": 58,
+      "rain": 0.08,
+      "heavy": 0.02,
+      "snow": 0,
+      "wind": 9
+     },
+     "9": {
+      "high": 76,
+      "low": 53,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     },
+     "10": {
+      "high": 64,
+      "low": 47,
+      "rain": 0.38,
+      "heavy": 0.1,
+      "snow": 0,
+      "wind": 9
+     },
+     "11": {
+      "high": 53,
+      "low": 41,
+      "rain": 0.55,
+      "heavy": 0.14,
+      "snow": 0,
+      "wind": 9
+     },
+     "12": {
+      "high": 46,
+      "low": 36,
+      "rain": 0.55,
+      "heavy": 0.14,
+      "snow": 0.02,
+      "wind": 9
+     },
+     "1": {
+      "high": 47,
+      "low": 36,
+      "rain": 0.52,
+      "heavy": 0.13,
+      "snow": 0.02,
+      "wind": 9
+     }
+    }
+   }
+  },
+  {
+   "id": "x_slc",
+   "club": "Salt Lake",
+   "abbr": "SLC",
+   "city": "Salt Lake City",
+   "state": "UT",
+   "region": "West",
+   "brand": 44,
+   "looks": [
+    {
+     "nickname": "Peaks",
+     "primaryColor": "#23395B",
+     "secondaryColor": "#8FB8DE"
+    },
+    {
+     "nickname": "Prospectors",
+     "primaryColor": "#3A3A3C",
+     "secondaryColor": "#E3A72F"
+    }
+   ],
+   "stadium": {
+    "name": "Wasatch Stadium",
+    "city": "Salt Lake City",
+    "state": "UT",
+    "indoor": false,
+    "turf": false,
+    "elevationFt": 4226,
+    "lat": 40.8,
+    "timezone": "America/Denver",
+    "capacity": 61000,
+    "climate": {
+     "8": {
+      "high": 91,
+      "low": 65,
+      "rain": 0.12,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 10
+     },
+     "9": {
+      "high": 81,
+      "low": 55,
+      "rain": 0.14,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 10
+     },
+     "10": {
+      "high": 65,
+      "low": 43,
+      "rain": 0.17,
+      "heavy": 0.04,
+      "snow": 0.02,
+      "wind": 10
+     },
+     "11": {
+      "high": 50,
+      "low": 32,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0.1,
+      "wind": 10
+     },
+     "12": {
+      "high": 38,
+      "low": 24,
+      "rain": 0.15,
+      "heavy": 0.04,
+      "snow": 0.2,
+      "wind": 10
+     },
+     "1": {
+      "high": 38,
+      "low": 23,
+      "rain": 0.14,
+      "heavy": 0.04,
+      "snow": 0.22,
+      "wind": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "x_orl",
+   "club": "Orlando",
+   "abbr": "ORL",
+   "city": "Orlando",
+   "state": "FL",
+   "region": "South",
+   "brand": 48,
+   "looks": [
+    {
+     "nickname": "Sunrays",
+     "primaryColor": "#0B5C6B",
+     "secondaryColor": "#F4A63A"
+    },
+    {
+     "nickname": "Herons",
+     "primaryColor": "#2B3F63",
+     "secondaryColor": "#7FD1C7"
+    }
+   ],
+   "stadium": {
+    "name": "Lakeside Stadium",
+    "city": "Orlando",
+    "state": "FL",
+    "indoor": false,
+    "turf": false,
+    "elevationFt": 105,
+    "lat": 28.5,
+    "timezone": "America/New_York",
+    "capacity": 65000,
+    "climate": {
+     "8": {
+      "high": 92,
+      "low": 75,
+      "rain": 0.5,
+      "heavy": 0.12,
+      "snow": 0,
+      "wind": 10
+     },
+     "9": {
+      "high": 90,
+      "low": 74,
+      "rain": 0.42,
+      "heavy": 0.1,
+      "snow": 0,
+      "wind": 10
+     },
+     "10": {
+      "high": 85,
+      "low": 68,
+      "rain": 0.24,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 10
+     },
+     "11": {
+      "high": 79,
+      "low": 60,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 10
+     },
+     "12": {
+      "high": 74,
+      "low": 54,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 10
+     },
+     "1": {
+      "high": 72,
+      "low": 51,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 10
+     }
+    }
+   }
+  },
+  {
+   "id": "x_okc",
+   "club": "Oklahoma City",
+   "abbr": "OKC",
+   "city": "Oklahoma City",
+   "state": "OK",
+   "region": "South",
+   "brand": 44,
+   "looks": [
+    {
+     "nickname": "Wranglers",
+     "primaryColor": "#7B2D26",
+     "secondaryColor": "#E9C46A"
+    },
+    {
+     "nickname": "Derricks",
+     "primaryColor": "#20252B",
+     "secondaryColor": "#D9662C"
+    }
+   ],
+   "stadium": {
+    "name": "Red Dirt Dome",
+    "city": "Oklahoma City",
+    "state": "OK",
+    "indoor": true,
+    "turf": true,
+    "elevationFt": 1201,
+    "lat": 35.5,
+    "timezone": "America/Chicago",
+    "capacity": 64000,
+    "climate": {
+     "8": {
+      "high": 93,
+      "low": 70,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 15
+     },
+     "9": {
+      "high": 85,
+      "low": 62,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 15
+     },
+     "10": {
+      "high": 73,
+      "low": 51,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 15
+     },
+     "11": {
+      "high": 61,
+      "low": 39,
+      "rain": 0.13,
+      "heavy": 0.03,
+      "snow": 0.01,
+      "wind": 15
+     },
+     "12": {
+      "high": 51,
+      "low": 30,
+      "rain": 0.13,
+      "heavy": 0.03,
+      "snow": 0.04,
+      "wind": 15
+     },
+     "1": {
+      "high": 50,
+      "low": 28,
+      "rain": 0.12,
+      "heavy": 0.03,
+      "snow": 0.05,
+      "wind": 15
+     }
+    }
+   }
+  },
+  {
+   "id": "x_cmh",
+   "club": "Columbus",
+   "abbr": "CMH",
+   "city": "Columbus",
+   "state": "OH",
+   "region": "North",
+   "brand": 45,
+   "looks": [
+    {
+     "nickname": "Aviators",
+     "primaryColor": "#2C4A6E",
+     "secondaryColor": "#D7DCE2"
+    },
+    {
+     "nickname": "Lanterns",
+     "primaryColor": "#4B1D3F",
+     "secondaryColor": "#F2B134"
+    }
+   ],
+   "stadium": {
+    "name": "Scioto Field",
+    "city": "Columbus",
+    "state": "OH",
+    "indoor": false,
+    "turf": true,
+    "elevationFt": 760,
+    "lat": 40.0,
+    "timezone": "America/New_York",
+    "capacity": 66000,
+    "climate": {
+     "8": {
+      "high": 84,
+      "low": 64,
+      "rain": 0.26,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 11
+     },
+     "9": {
+      "high": 78,
+      "low": 57,
+      "rain": 0.24,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 11
+     },
+     "10": {
+      "high": 65,
+      "low": 45,
+      "rain": 0.24,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 11
+     },
+     "11": {
+      "high": 53,
+      "low": 35,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0.06,
+      "wind": 11
+     },
+     "12": {
+      "high": 42,
+      "low": 27,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0.15,
+      "wind": 11
+     },
+     "1": {
+      "high": 37,
+      "low": 22,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0.22,
+      "wind": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "x_san",
+   "club": "San Diego",
+   "abbr": "SAN",
+   "city": "San Diego",
+   "state": "CA",
+   "region": "West",
+   "brand": 58,
+   "looks": [
+    {
+     "nickname": "Admirals",
+     "primaryColor": "#14274A",
+     "secondaryColor": "#C9A24B"
+    },
+    {
+     "nickname": "Breakers",
+     "primaryColor": "#0E6E8C",
+     "secondaryColor": "#F2E3BC"
+    }
+   ],
+   "stadium": {
+    "name": "Harborview Stadium",
+    "city": "San Diego",
+    "state": "CA",
+    "indoor": false,
+    "turf": false,
+    "elevationFt": 30,
+    "lat": 32.8,
+    "timezone": "America/Los_Angeles",
+    "capacity": 64000,
+    "climate": {
+     "8": {
+      "high": 78,
+      "low": 67,
+      "rain": 0.01,
+      "heavy": 0.0,
+      "snow": 0,
+      "wind": 9
+     },
+     "9": {
+      "high": 77,
+      "low": 66,
+      "rain": 0.02,
+      "heavy": 0.01,
+      "snow": 0,
+      "wind": 9
+     },
+     "10": {
+      "high": 74,
+      "low": 61,
+      "rain": 0.06,
+      "heavy": 0.01,
+      "snow": 0,
+      "wind": 9
+     },
+     "11": {
+      "high": 70,
+      "low": 54,
+      "rain": 0.1,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 9
+     },
+     "12": {
+      "high": 65,
+      "low": 49,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     },
+     "1": {
+      "high": 66,
+      "low": 49,
+      "rain": 0.17,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     }
+    }
+   }
+  },
+  {
+   "id": "x_oak",
+   "club": "Oakland",
+   "abbr": "OAK",
+   "city": "Oakland",
+   "state": "CA",
+   "region": "West",
+   "brand": 52,
+   "looks": [
+    {
+     "nickname": "Redwoods",
+     "primaryColor": "#5B2A20",
+     "secondaryColor": "#8FBF7F"
+    },
+    {
+     "nickname": "Longshoremen",
+     "primaryColor": "#1D3B34",
+     "secondaryColor": "#E5B93C"
+    }
+   ],
+   "stadium": {
+    "name": "Estuary Park",
+    "city": "Oakland",
+    "state": "CA",
+    "indoor": false,
+    "turf": false,
+    "elevationFt": 20,
+    "lat": 37.8,
+    "timezone": "America/Los_Angeles",
+    "capacity": 60000,
+    "climate": {
+     "8": {
+      "high": 73,
+      "low": 59,
+      "rain": 0.01,
+      "heavy": 0.0,
+      "snow": 0,
+      "wind": 11
+     },
+     "9": {
+      "high": 74,
+      "low": 58,
+      "rain": 0.03,
+      "heavy": 0.01,
+      "snow": 0,
+      "wind": 11
+     },
+     "10": {
+      "high": 71,
+      "low": 54,
+      "rain": 0.1,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 11
+     },
+     "11": {
+      "high": 64,
+      "low": 49,
+      "rain": 0.2,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 11
+     },
+     "12": {
+      "high": 58,
+      "low": 44,
+      "rain": 0.3,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 11
+     },
+     "1": {
+      "high": 58,
+      "low": 44,
+      "rain": 0.32,
+      "heavy": 0.08,
+      "snow": 0,
+      "wind": 11
+     }
+    }
+   }
+  },
+  {
+   "id": "x_tor",
+   "club": "Toronto",
+   "abbr": "TOR",
+   "city": "Toronto",
+   "state": "ON",
+   "region": "East",
+   "brand": 60,
+   "looks": [
+    {
+     "nickname": "Monarchs",
+     "primaryColor": "#3C1F5C",
+     "secondaryColor": "#C9CDD3"
+    },
+    {
+     "nickname": "Voyageurs",
+     "primaryColor": "#7E1B2E",
+     "secondaryColor": "#F0E6D2"
+    }
+   ],
+   "stadium": {
+    "name": "Lakeshore Dome",
+    "city": "Toronto",
+    "state": "ON",
+    "indoor": true,
+    "turf": true,
+    "elevationFt": 250,
+    "lat": 43.6,
+    "timezone": "America/Toronto",
+    "capacity": 65000,
+    "climate": {
+     "8": {
+      "high": 79,
+      "low": 63,
+      "rain": 0.25,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 13
+     },
+     "9": {
+      "high": 71,
+      "low": 56,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 13
+     },
+     "10": {
+      "high": 58,
+      "low": 45,
+      "rain": 0.3,
+      "heavy": 0.07,
+      "snow": 0.01,
+      "wind": 13
+     },
+     "11": {
+      "high": 47,
+      "low": 36,
+      "rain": 0.32,
+      "heavy": 0.08,
+      "snow": 0.08,
+      "wind": 13
+     },
+     "12": {
+      "high": 37,
+      "low": 27,
+      "rain": 0.3,
+      "heavy": 0.07,
+      "snow": 0.2,
+      "wind": 13
+     },
+     "1": {
+      "high": 31,
+      "low": 21,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0.3,
+      "wind": 13
+     }
+    }
+   }
+  },
+  {
+   "id": "x_sdf",
+   "club": "Louisville",
+   "abbr": "LOU",
+   "city": "Louisville",
+   "state": "KY",
+   "region": "South",
+   "brand": 42,
+   "looks": [
+    {
+     "nickname": "Thoroughbreds",
+     "primaryColor": "#1F4A35",
+     "secondaryColor": "#E6DFCC"
+    },
+    {
+     "nickname": "Riverboats",
+     "primaryColor": "#263A5E",
+     "secondaryColor": "#C77C36"
+    }
+   ],
+   "stadium": {
+    "name": "Riverfront Stadium",
+    "city": "Louisville",
+    "state": "KY",
+    "indoor": false,
+    "turf": true,
+    "elevationFt": 466,
+    "lat": 38.3,
+    "timezone": "America/New_York",
+    "capacity": 63000,
+    "climate": {
+     "8": {
+      "high": 88,
+      "low": 70,
+      "rain": 0.23,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 9
+     },
+     "9": {
+      "high": 81,
+      "low": 62,
+      "rain": 0.21,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 9
+     },
+     "10": {
+      "high": 70,
+      "low": 50,
+      "rain": 0.22,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 9
+     },
+     "11": {
+      "high": 58,
+      "low": 40,
+      "rain": 0.26,
+      "heavy": 0.07,
+      "snow": 0.02,
+      "wind": 9
+     },
+     "12": {
+      "high": 47,
+      "low": 32,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0.06,
+      "wind": 9
+     },
+     "1": {
+      "high": 43,
+      "low": 28,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0.1,
+      "wind": 9
+     }
+    }
+   }
+  },
+  {
+   "id": "x_aus",
+   "club": "Austin",
+   "abbr": "AUS",
+   "city": "Austin",
+   "state": "TX",
+   "region": "South",
+   "brand": 56,
+   "looks": [
+    {
+     "nickname": "Outriders",
+     "primaryColor": "#2F2A4A",
+     "secondaryColor": "#E2803A"
+    },
+    {
+     "nickname": "Night Hawks",
+     "primaryColor": "#1B1E2B",
+     "secondaryColor": "#9BD1C4"
+    }
+   ],
+   "stadium": {
+    "name": "Hill Country Stadium",
+    "city": "Austin",
+    "state": "TX",
+    "indoor": false,
+    "turf": true,
+    "elevationFt": 489,
+    "lat": 30.3,
+    "timezone": "America/Chicago",
+    "capacity": 66000,
+    "climate": {
+     "8": {
+      "high": 98,
+      "low": 75,
+      "rain": 0.1,
+      "heavy": 0.03,
+      "snow": 0,
+      "wind": 9
+     },
+     "9": {
+      "high": 92,
+      "low": 70,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     },
+     "10": {
+      "high": 83,
+      "low": 60,
+      "rain": 0.18,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     },
+     "11": {
+      "high": 72,
+      "low": 50,
+      "rain": 0.15,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     },
+     "12": {
+      "high": 64,
+      "low": 43,
+      "rain": 0.15,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     },
+     "1": {
+      "high": 63,
+      "low": 41,
+      "rain": 0.16,
+      "heavy": 0.04,
+      "snow": 0,
+      "wind": 9
+     }
+    }
+   }
+  },
+  {
+   "id": "x_orf",
+   "club": "Virginia",
+   "abbr": "VA",
+   "city": "Virginia Beach",
+   "state": "VA",
+   "region": "East",
+   "brand": 43,
+   "looks": [
+    {
+     "nickname": "Privateers",
+     "primaryColor": "#17324D",
+     "secondaryColor": "#D8B45A"
+    },
+    {
+     "nickname": "Sea Kings",
+     "primaryColor": "#0F5257",
+     "secondaryColor": "#E7ECEF"
+    }
+   ],
+   "stadium": {
+    "name": "Tidewater Stadium",
+    "city": "Virginia Beach",
+    "state": "VA",
+    "indoor": false,
+    "turf": false,
+    "elevationFt": 12,
+    "lat": 36.8,
+    "timezone": "America/New_York",
+    "capacity": 62000,
+    "climate": {
+     "8": {
+      "high": 86,
+      "low": 72,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 13
+     },
+     "9": {
+      "high": 81,
+      "low": 67,
+      "rain": 0.26,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 13
+     },
+     "10": {
+      "high": 71,
+      "low": 57,
+      "rain": 0.21,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 13
+     },
+     "11": {
+      "high": 62,
+      "low": 47,
+      "rain": 0.21,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 13
+     },
+     "12": {
+      "high": 54,
+      "low": 39,
+      "rain": 0.23,
+      "heavy": 0.06,
+      "snow": 0.03,
+      "wind": 13
+     },
+     "1": {
+      "high": 49,
+      "low": 34,
+      "rain": 0.25,
+      "heavy": 0.06,
+      "snow": 0.06,
+      "wind": 13
+     }
+    }
+   }
+  },
+  {
+   "id": "x_bhm",
+   "club": "Birmingham",
+   "abbr": "BHM",
+   "city": "Birmingham",
+   "state": "AL",
+   "region": "South",
+   "brand": 41,
+   "looks": [
+    {
+     "nickname": "Ironmen",
+     "primaryColor": "#33383E",
+     "secondaryColor": "#D4552B"
+    },
+    {
+     "nickname": "Forge",
+     "primaryColor": "#5E1B1B",
+     "secondaryColor": "#C2C8CE"
+    }
+   ],
+   "stadium": {
+    "name": "Iron Works Stadium",
+    "city": "Birmingham",
+    "state": "AL",
+    "indoor": false,
+    "turf": true,
+    "elevationFt": 644,
+    "lat": 33.5,
+    "timezone": "America/Chicago",
+    "capacity": 65000,
+    "climate": {
+     "8": {
+      "high": 91,
+      "low": 72,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 8
+     },
+     "9": {
+      "high": 85,
+      "low": 66,
+      "rain": 0.22,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 8
+     },
+     "10": {
+      "high": 75,
+      "low": 54,
+      "rain": 0.19,
+      "heavy": 0.05,
+      "snow": 0,
+      "wind": 8
+     },
+     "11": {
+      "high": 64,
+      "low": 43,
+      "rain": 0.24,
+      "heavy": 0.06,
+      "snow": 0,
+      "wind": 8
+     },
+     "12": {
+      "high": 56,
+      "low": 36,
+      "rain": 0.29,
+      "heavy": 0.07,
+      "snow": 0.01,
+      "wind": 8
+     },
+     "1": {
+      "high": 54,
+      "low": 34,
+      "rain": 0.3,
+      "heavy": 0.07,
+      "snow": 0.02,
+      "wind": 8
+     }
+    }
+   }
+  },
+  {
+   "id": "x_har",
+   "club": "Connecticut",
+   "abbr": "CON",
+   "city": "Hartford",
+   "state": "CT",
+   "region": "East",
+   "brand": 43,
+   "looks": [
+    {
+     "nickname": "Charter Oaks",
+     "primaryColor": "#24492E",
+     "secondaryColor": "#D9B24C"
+    },
+    {
+     "nickname": "Clippers",
+     "primaryColor": "#1C3357",
+     "secondaryColor": "#D9553F"
+    }
+   ],
+   "stadium": {
+    "name": "Charter Oak Stadium",
+    "city": "Hartford",
+    "state": "CT",
+    "indoor": false,
+    "turf": true,
+    "elevationFt": 50,
+    "lat": 41.8,
+    "timezone": "America/New_York",
+    "capacity": 61000,
+    "climate": {
+     "8": {
+      "high": 83,
+      "low": 62,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 10
+     },
+     "9": {
+      "high": 75,
+      "low": 54,
+      "rain": 0.26,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 10
+     },
+     "10": {
+      "high": 63,
+      "low": 42,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0,
+      "wind": 10
+     },
+     "11": {
+      "high": 52,
+      "low": 33,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0.05,
+      "wind": 10
+     },
+     "12": {
+      "high": 41,
+      "low": 25,
+      "rain": 0.28,
+      "heavy": 0.07,
+      "snow": 0.16,
+      "wind": 10
+     },
+     "1": {
+      "high": 36,
+      "low": 18,
+      "rain": 0.27,
+      "heavy": 0.07,
+      "snow": 0.24,
+      "wind": 10
+     }
+    }
+   }
+  }
+ ]
+}

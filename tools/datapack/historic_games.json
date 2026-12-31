@@ -1,0 +1,1284 @@
+{
+ "note": "Famous NFL games for Historic Moments, picked by hand: week (nflverse numbering, playoffs included), whose drive it is and the latest clock it can start at, team overalls that season, and stars' ratings. Everything else comes from nflverse play-by-play (see build_historic.py).",
+ "games": [
+  {
+   "id": "one_yard_short",
+   "title": "One Yard Short",
+   "blurb": "Tennessee needs a touchdown to tie the Super Bowl, with the whole field to go.",
+   "season": 1999,
+   "week": 21,
+   "away": "lar",
+   "home": "ten",
+   "user": "ten",
+   "drive": {
+    "team": "ten",
+    "period": 4,
+    "clock": "1:55"
+   },
+   "rating": {
+    "lar": 92,
+    "ten": 88
+   },
+   "stars": {
+    "Kurt Warner": 95,
+    "Marshall Faulk": 97,
+    "Isaac Bruce": 93,
+    "Torry Holt": 90,
+    "Steve McNair": 89,
+    "Eddie George": 91,
+    "Jevon Kearse": 95,
+    "Frank Wycheck": 86
+   }
+  },
+  {
+   "id": "tuck_rule",
+   "title": "Snow in Foxborough",
+   "blurb": "A young quarterback trails in a playoff blizzard, and the season is down to one drive.",
+   "season": 2001,
+   "week": 19,
+   "away": "lv",
+   "home": "ne",
+   "user": "ne",
+   "drive": {
+    "team": "ne",
+    "period": 4,
+    "clock": "2:10"
+   },
+   "rating": {
+    "lv": 89,
+    "ne": 86
+   },
+   "stars": {
+    "Tom Brady": 87,
+    "Rich Gannon": 92,
+    "Jerry Rice": 90,
+    "Tim Brown": 89,
+    "Charles Woodson": 93,
+    "Adam Vinatieri": 95,
+    "Ty Law": 91
+   }
+  },
+  {
+   "id": "first_ring",
+   "title": "The First Ring",
+   "blurb": "Tied, no timeouts, 81 seconds on the clock. Take a knee or go win the Super Bowl?",
+   "season": 2001,
+   "week": 21,
+   "away": "lar",
+   "home": "ne",
+   "user": "ne",
+   "drive": {
+    "team": "ne",
+    "period": 4,
+    "clock": "1:30"
+   },
+   "rating": {
+    "lar": 95,
+    "ne": 87
+   },
+   "stars": {
+    "Kurt Warner": 97,
+    "Marshall Faulk": 98,
+    "Torry Holt": 94,
+    "Isaac Bruce": 92,
+    "Tom Brady": 87,
+    "Troy Brown": 88,
+    "Adam Vinatieri": 97,
+    "Ty Law": 92
+   }
+  },
+  {
+   "id": "niners_24",
+   "title": "Down 24",
+   "blurb": "San Francisco trails by 24 points in the third quarter of a playoff game.",
+   "season": 2002,
+   "week": 18,
+   "away": "nyg",
+   "home": "sf",
+   "user": "sf",
+   "drive": {
+    "team": "sf",
+    "period": 3,
+    "clock": "4:40"
+   },
+   "rating": {
+    "nyg": 86,
+    "sf": 87
+   },
+   "stars": {
+    "Jeff Garcia": 89,
+    "Terrell Owens": 96,
+    "Kerry Collins": 86,
+    "Tiki Barber": 91,
+    "Jeremy Shockey": 90,
+    "Michael Strahan": 95,
+    "Amani Toomer": 89
+   }
+  },
+  {
+   "id": "carolina_houston",
+   "title": "The Kick in Houston",
+   "blurb": "Carolina just tied the Super Bowl. New England has 68 seconds.",
+   "season": 2003,
+   "week": 21,
+   "away": "car",
+   "home": "ne",
+   "user": "ne",
+   "drive": {
+    "team": "ne",
+    "period": 4,
+    "clock": "1:08"
+   },
+   "rating": {
+    "car": 87,
+    "ne": 92
+   },
+   "stars": {
+    "Tom Brady": 92,
+    "Deion Branch": 88,
+    "Adam Vinatieri": 95,
+    "Richard Seymour": 95,
+    "Ty Law": 95,
+    "Jake Delhomme": 86,
+    "Steve Smith": 94,
+    "Julius Peppers": 93,
+    "Muhsin Muhammad": 88
+   }
+  },
+  {
+   "id": "bettis_fumble",
+   "title": "The Goal-Line Fumble",
+   "blurb": "Pittsburgh was two yards from ending it. Now Peyton Manning has the ball back.",
+   "season": 2005,
+   "week": 19,
+   "away": "pit",
+   "home": "ind",
+   "user": "ind",
+   "drive": {
+    "team": "ind",
+    "period": 4,
+    "clock": "1:20"
+   },
+   "rating": {
+    "pit": 89,
+    "ind": 95
+   },
+   "stars": {
+    "Peyton Manning": 98,
+    "Marvin Harrison": 97,
+    "Reggie Wayne": 93,
+    "Edgerrin James": 94,
+    "Dwight Freeney": 95,
+    "Ben Roethlisberger": 88,
+    "Hines Ward": 91,
+    "Troy Polamalu": 96,
+    "Jerome Bettis": 84
+   }
+  },
+  {
+   "id": "manning_brady_2006",
+   "title": "Past New England At Last",
+   "blurb": "Indianapolis came back from 21-3 down. One more drive for the conference title.",
+   "season": 2006,
+   "week": 20,
+   "away": "ne",
+   "home": "ind",
+   "user": "ind",
+   "drive": {
+    "team": "ind",
+    "period": 4,
+    "clock": "2:20"
+   },
+   "rating": {
+    "ne": 91,
+    "ind": 92
+   },
+   "stars": {
+    "Peyton Manning": 97,
+    "Marvin Harrison": 96,
+    "Reggie Wayne": 94,
+    "Dallas Clark": 88,
+    "Tom Brady": 94,
+    "Asante Samuel": 93,
+    "Joseph Addai": 86,
+    "Dwight Freeney": 93
+   }
+  },
+  {
+   "id": "helmet_catch",
+   "title": "The Helmet Catch",
+   "blurb": "The other side is 18-0. New York trails by four with under three minutes left.",
+   "season": 2007,
+   "week": 21,
+   "away": "nyg",
+   "home": "ne",
+   "user": "nyg",
+   "drive": {
+    "team": "nyg",
+    "period": 4,
+    "clock": "2:42"
+   },
+   "rating": {
+    "nyg": 86,
+    "ne": 97
+   },
+   "stars": {
+    "Eli Manning": 86,
+    "Plaxico Burress": 90,
+    "Michael Strahan": 92,
+    "Osi Umenyiora": 93,
+    "Justin Tuck": 91,
+    "Tom Brady": 99,
+    "Randy Moss": 99,
+    "Wes Welker": 92,
+    "Asante Samuel": 95,
+    "Vince Wilfork": 93
+   }
+  },
+  {
+   "id": "santonio",
+   "title": "Toes in the Corner",
+   "blurb": "Arizona has just taken the lead, and a penalty leaves Pittsburgh at its own 12 with 20 yards to go.",
+   "season": 2008,
+   "week": 21,
+   "away": "pit",
+   "home": "ari",
+   "user": "pit",
+   "drive": {
+    "team": "pit",
+    "period": 4,
+    "clock": "2:32"
+   },
+   "rating": {
+    "pit": 93,
+    "ari": 86
+   },
+   "stars": {
+    "Ben Roethlisberger": 90,
+    "Santonio Holmes": 87,
+    "Hines Ward": 91,
+    "James Harrison": 97,
+    "Troy Polamalu": 98,
+    "Kurt Warner": 93,
+    "Larry Fitzgerald": 98,
+    "Anquan Boldin": 92
+   }
+  },
+  {
+   "id": "favre_nola",
+   "title": "Favre in New Orleans",
+   "blurb": "Tied late, a trip to the Super Bowl on the line, and Minnesota is driving.",
+   "season": 2009,
+   "week": 20,
+   "away": "min",
+   "home": "no",
+   "user": "min",
+   "drive": {
+    "team": "min",
+    "period": 4,
+    "clock": "2:40"
+   },
+   "rating": {
+    "min": 92,
+    "no": 94
+   },
+   "stars": {
+    "Brett Favre": 95,
+    "Adrian Peterson": 96,
+    "Sidney Rice": 91,
+    "Percy Harvin": 87,
+    "Jared Allen": 95,
+    "Kevin Williams": 93,
+    "Drew Brees": 97,
+    "Marques Colston": 90,
+    "Darren Sharper": 91
+   }
+  },
+  {
+   "id": "saints_ring",
+   "title": "Who Dat",
+   "blurb": "New Orleans trails by a point in the fourth quarter of its first Super Bowl.",
+   "season": 2009,
+   "week": 21,
+   "away": "no",
+   "home": "ind",
+   "user": "no",
+   "drive": {
+    "team": "no",
+    "period": 4,
+    "clock": "11:00"
+   },
+   "rating": {
+    "no": 94,
+    "ind": 94
+   },
+   "stars": {
+    "Drew Brees": 97,
+    "Marques Colston": 90,
+    "Reggie Bush": 86,
+    "Darren Sharper": 91,
+    "Peyton Manning": 98,
+    "Reggie Wayne": 94,
+    "Dallas Clark": 93,
+    "Dwight Freeney": 94,
+    "Robert Mathis": 92
+   }
+  },
+  {
+   "id": "beast_quake",
+   "title": "Beast Quake",
+   "blurb": "A 7-9 team leads the champions by four and needs to run out the clock.",
+   "season": 2010,
+   "week": 18,
+   "away": "no",
+   "home": "sea",
+   "user": "sea",
+   "drive": {
+    "team": "sea",
+    "period": 4,
+    "clock": "3:45"
+   },
+   "rating": {
+    "no": 92,
+    "sea": 80
+   },
+   "stars": {
+    "Marshawn Lynch": 91,
+    "Matt Hasselbeck": 82,
+    "Earl Thomas": 86,
+    "Drew Brees": 95,
+    "Marques Colston": 89,
+    "Jimmy Graham": 82
+   }
+  },
+  {
+   "id": "meadowlands_2010",
+   "title": "Miracle at the New Meadowlands",
+   "blurb": "Philadelphia trails by 21 with eight minutes to play.",
+   "season": 2010,
+   "week": 15,
+   "away": "phi",
+   "home": "nyg",
+   "user": "phi",
+   "drive": {
+    "team": "phi",
+    "period": 4,
+    "clock": "8:30"
+   },
+   "rating": {
+    "phi": 89,
+    "nyg": 88
+   },
+   "stars": {
+    "Mike Vick": 94,
+    "DeSean Jackson": 93,
+    "LeSean McCoy": 90,
+    "Jeremy Maclin": 88,
+    "Brent Celek": 83,
+    "Eli Manning": 87,
+    "Hakeem Nicks": 90,
+    "Justin Tuck": 93,
+    "Osi Umenyiora": 91
+   }
+  },
+  {
+   "id": "tebow_overtime",
+   "title": "Overtime in Denver",
+   "blurb": "A playoff game goes to overtime, and Denver has the first snap.",
+   "season": 2011,
+   "week": 18,
+   "away": "pit",
+   "home": "den",
+   "user": "den",
+   "drive": {
+    "team": "den",
+    "period": 5,
+    "clock": "15:00"
+   },
+   "rating": {
+    "pit": 91,
+    "den": 79
+   },
+   "stars": {
+    "Tim Tebow": 78,
+    "Demaryius Thomas": 86,
+    "Von Miller": 91,
+    "Champ Bailey": 92,
+    "Ben Roethlisberger": 91,
+    "Mike Wallace": 90,
+    "Antonio Brown": 87,
+    "James Harrison": 92,
+    "Ike Taylor": 87
+   }
+  },
+  {
+   "id": "vernon_davis",
+   "title": "Third and Three at the 14",
+   "blurb": "The lead has changed hands three times in four minutes. San Francisco has 92 seconds left.",
+   "season": 2011,
+   "week": 19,
+   "away": "no",
+   "home": "sf",
+   "user": "sf",
+   "drive": {
+    "team": "sf",
+    "period": 4,
+    "clock": "1:40"
+   },
+   "rating": {
+    "no": 95,
+    "sf": 91
+   },
+   "stars": {
+    "Alex Smith": 84,
+    "Vernon Davis": 92,
+    "Frank Gore": 91,
+    "Patrick Willis": 97,
+    "Justin Smith": 96,
+    "NaVorro Bowman": 95,
+    "Drew Brees": 98,
+    "Jimmy Graham": 95,
+    "Darren Sproles": 90,
+    "Marques Colston": 90
+   }
+  },
+  {
+   "id": "manningham",
+   "title": "Down the Left Sideline",
+   "blurb": "New York starts at its own 12, two points behind, in a Super Bowl rematch.",
+   "season": 2011,
+   "week": 21,
+   "away": "nyg",
+   "home": "ne",
+   "user": "nyg",
+   "drive": {
+    "team": "nyg",
+    "period": 4,
+    "clock": "3:50"
+   },
+   "rating": {
+    "nyg": 89,
+    "ne": 94
+   },
+   "stars": {
+    "Eli Manning": 91,
+    "Victor Cruz": 91,
+    "Hakeem Nicks": 91,
+    "Mario Manningham": 83,
+    "Jason Pierre-Paul": 94,
+    "Justin Tuck": 90,
+    "Tom Brady": 98,
+    "Rob Gronkowski": 97,
+    "Wes Welker": 95,
+    "Vince Wilfork": 93
+   }
+  },
+  {
+   "id": "mile_high_miracle",
+   "title": "Mile High Miracle",
+   "blurb": "Seventy-seven yards from the end zone with no timeouts and 69 seconds left.",
+   "season": 2012,
+   "week": 19,
+   "away": "bal",
+   "home": "den",
+   "user": "bal",
+   "drive": {
+    "team": "bal",
+    "period": 4,
+    "clock": "1:12"
+   },
+   "rating": {
+    "bal": 88,
+    "den": 95
+   },
+   "stars": {
+    "Joe Flacco": 87,
+    "Ray Rice": 92,
+    "Jacoby Jones": 82,
+    "Torrey Smith": 85,
+    "Anquan Boldin": 89,
+    "Ed Reed": 91,
+    "Terrell Suggs": 90,
+    "Ray Lewis": 88,
+    "Peyton Manning": 97,
+    "Demaryius Thomas": 93,
+    "Von Miller": 97,
+    "Champ Bailey": 90
+   }
+  },
+  {
+   "id": "blackout_bowl",
+   "title": "Five Yards from a Comeback",
+   "blurb": "San Francisco trailed by 22. Now it is one drive from the lead.",
+   "season": 2012,
+   "week": 21,
+   "away": "bal",
+   "home": "sf",
+   "user": "sf",
+   "drive": {
+    "team": "sf",
+    "period": 4,
+    "clock": "4:25"
+   },
+   "rating": {
+    "bal": 89,
+    "sf": 93
+   },
+   "stars": {
+    "Colin Kaepernick": 88,
+    "Frank Gore": 91,
+    "Michael Crabtree": 88,
+    "Vernon Davis": 90,
+    "Patrick Willis": 97,
+    "NaVorro Bowman": 95,
+    "Aldon Smith": 93,
+    "Joe Flacco": 90,
+    "Anquan Boldin": 90,
+    "Ray Rice": 91,
+    "Ed Reed": 90
+   }
+  },
+  {
+   "id": "luck_comeback",
+   "title": "Down 28",
+   "blurb": "Indianapolis trails by 28 points early in the third quarter.",
+   "season": 2013,
+   "week": 18,
+   "away": "kc",
+   "home": "ind",
+   "user": "ind",
+   "drive": {
+    "team": "ind",
+    "period": 3,
+    "clock": "13:45"
+   },
+   "rating": {
+    "kc": 90,
+    "ind": 87
+   },
+   "stars": {
+    "Andrew Luck": 90,
+    "T.Y. Hilton": 90,
+    "Robert Mathis": 94,
+    "Alex Smith": 86,
+    "Dwayne Bowe": 86,
+    "Derrick Johnson": 92,
+    "Eric Berry": 92,
+    "Justin Houston": 92,
+    "Donnie Avery": 80
+   }
+  },
+  {
+   "id": "sherman_tip",
+   "title": "The Tip",
+   "blurb": "San Francisco needs a touchdown against the best secondary in football.",
+   "season": 2013,
+   "week": 20,
+   "away": "sf",
+   "home": "sea",
+   "user": "sf",
+   "drive": {
+    "team": "sf",
+    "period": 4,
+    "clock": "3:35"
+   },
+   "rating": {
+    "sf": 94,
+    "sea": 96
+   },
+   "stars": {
+    "Colin Kaepernick": 87,
+    "Frank Gore": 90,
+    "Anquan Boldin": 91,
+    "Vernon Davis": 91,
+    "Michael Crabtree": 87,
+    "Patrick Willis": 95,
+    "Russell Wilson": 89,
+    "Marshawn Lynch": 94,
+    "Richard Sherman": 98,
+    "Earl Thomas": 97,
+    "Kam Chancellor": 94,
+    "Bobby Wagner": 91,
+    "Michael Bennett": 91
+   }
+  },
+  {
+   "id": "dez",
+   "title": "Did Dez Catch It?",
+   "blurb": "Dallas trails by five in the frozen north and is moving the ball.",
+   "season": 2014,
+   "week": 19,
+   "away": "dal",
+   "home": "gb",
+   "user": "dal",
+   "drive": {
+    "team": "dal",
+    "period": 4,
+    "clock": "9:15"
+   },
+   "rating": {
+    "dal": 92,
+    "gb": 94
+   },
+   "stars": {
+    "Tony Romo": 93,
+    "DeMarco Murray": 95,
+    "Dez Bryant": 95,
+    "Jason Witten": 90,
+    "Aaron Rodgers": 98,
+    "Jordy Nelson": 95,
+    "Randall Cobb": 91,
+    "Eddie Lacy": 89,
+    "Clay Matthews": 92,
+    "Julius Peppers": 88
+   }
+  },
+  {
+   "id": "seattle_onside",
+   "title": "Twelve Points in Two Minutes",
+   "blurb": "Seattle has turned it over five times and trails by 12 with under four minutes left.",
+   "season": 2014,
+   "week": 20,
+   "away": "gb",
+   "home": "sea",
+   "user": "sea",
+   "drive": {
+    "team": "sea",
+    "period": 4,
+    "clock": "3:55"
+   },
+   "rating": {
+    "gb": 94,
+    "sea": 95
+   },
+   "stars": {
+    "Russell Wilson": 91,
+    "Marshawn Lynch": 96,
+    "Doug Baldwin": 86,
+    "Richard Sherman": 97,
+    "Earl Thomas": 97,
+    "Kam Chancellor": 95,
+    "Bobby Wagner": 95,
+    "Aaron Rodgers": 98,
+    "Jordy Nelson": 95,
+    "Randall Cobb": 91,
+    "Clay Matthews": 92
+   }
+  },
+  {
+   "id": "butler",
+   "title": "Goal to Go",
+   "blurb": "Seattle has two minutes and three timeouts to win a second straight title.",
+   "season": 2014,
+   "week": 21,
+   "away": "ne",
+   "home": "sea",
+   "user": "sea",
+   "drive": {
+    "team": "sea",
+    "period": 4,
+    "clock": "2:02"
+   },
+   "rating": {
+    "ne": 95,
+    "sea": 95
+   },
+   "stars": {
+    "Russell Wilson": 91,
+    "Marshawn Lynch": 96,
+    "Doug Baldwin": 86,
+    "Richard Sherman": 97,
+    "Earl Thomas": 97,
+    "Bobby Wagner": 95,
+    "Tom Brady": 96,
+    "Rob Gronkowski": 98,
+    "Julian Edelman": 90,
+    "Darrelle Revis": 96,
+    "Vince Wilfork": 88,
+    "Malcolm Butler": 78
+   }
+  },
+  {
+   "id": "motown",
+   "title": "Miracle in Motown",
+   "blurb": "Green Bay needs a long, long throw. Twenty-three seconds left.",
+   "season": 2015,
+   "week": 13,
+   "away": "gb",
+   "home": "det",
+   "user": "gb",
+   "drive": {
+    "team": "gb",
+    "period": 4,
+    "clock": "0:23"
+   },
+   "rating": {
+    "gb": 90,
+    "det": 84
+   },
+   "stars": {
+    "Aaron Rodgers": 95,
+    "Richard Rodgers": 76,
+    "Randall Cobb": 88,
+    "Davante Adams": 82,
+    "James Jones": 83,
+    "Clay Matthews": 90,
+    "Julius Peppers": 87,
+    "Matthew Stafford": 87,
+    "Calvin Johnson": 95,
+    "Golden Tate": 88,
+    "Ezekiel Ansah": 92
+   }
+  },
+  {
+   "id": "rodgers_arizona",
+   "title": "Two Heaves in the Desert",
+   "blurb": "Seven points behind, no timeouts, and 86 yards to go.",
+   "season": 2015,
+   "week": 19,
+   "away": "gb",
+   "home": "ari",
+   "user": "gb",
+   "drive": {
+    "team": "gb",
+    "period": 4,
+    "clock": "1:55"
+   },
+   "rating": {
+    "gb": 89,
+    "ari": 94
+   },
+   "stars": {
+    "Aaron Rodgers": 95,
+    "Jeff Janis": 74,
+    "Eddie Lacy": 85,
+    "Clay Matthews": 90,
+    "Carson Palmer": 94,
+    "Larry Fitzgerald": 93,
+    "David Johnson": 88,
+    "John Brown": 87,
+    "Patrick Peterson": 95,
+    "Tyrann Mathieu": 93
+   }
+  },
+  {
+   "id": "twenty_eight_three",
+   "title": "28-3",
+   "blurb": "New England trailed by 25. Eight points and 91 yards still to go.",
+   "season": 2016,
+   "week": 21,
+   "away": "ne",
+   "home": "atl",
+   "user": "ne",
+   "drive": {
+    "team": "ne",
+    "period": 4,
+    "clock": "3:35"
+   },
+   "rating": {
+    "ne": 95,
+    "atl": 93
+   },
+   "stars": {
+    "Tom Brady": 97,
+    "Julian Edelman": 91,
+    "James White": 85,
+    "Danny Amendola": 81,
+    "Malcolm Mitchell": 77,
+    "Devin McCourty": 90,
+    "Dont'a Hightower": 91,
+    "Matt Ryan": 96,
+    "Julio Jones": 98,
+    "Devonta Freeman": 91,
+    "Vic Beasley": 88,
+    "Deion Jones": 86
+   }
+  },
+  {
+   "id": "minneapolis",
+   "title": "Minneapolis Miracle",
+   "blurb": "A field goal wins it, but Minnesota is a long way off with 25 seconds left.",
+   "season": 2017,
+   "week": 19,
+   "away": "no",
+   "home": "min",
+   "user": "min",
+   "drive": {
+    "team": "min",
+    "period": 4,
+    "clock": "0:25"
+   },
+   "rating": {
+    "no": 92,
+    "min": 93
+   },
+   "stars": {
+    "Case Keenum": 86,
+    "Stefon Diggs": 90,
+    "Adam Thielen": 91,
+    "Kyle Rudolph": 86,
+    "Harrison Smith": 95,
+    "Xavier Rhodes": 92,
+    "Everson Griffen": 91,
+    "Drew Brees": 94,
+    "Michael Thomas": 94,
+    "Alvin Kamara": 92,
+    "Cameron Jordan": 94,
+    "Marcus Williams": 82
+   }
+  },
+  {
+   "id": "philly_ring",
+   "title": "Backup to Champion",
+   "blurb": "Philadelphia has lost the lead for the first time. The backup has the ball.",
+   "season": 2017,
+   "week": 21,
+   "away": "phi",
+   "home": "ne",
+   "user": "phi",
+   "drive": {
+    "team": "phi",
+    "period": 4,
+    "clock": "9:25"
+   },
+   "rating": {
+    "phi": 92,
+    "ne": 95
+   },
+   "stars": {
+    "Nick Foles": 87,
+    "Zach Ertz": 92,
+    "Alshon Jeffery": 88,
+    "Nelson Agholor": 84,
+    "Jay Ajayi": 86,
+    "Fletcher Cox": 95,
+    "Brandon Graham": 91,
+    "Tom Brady": 97,
+    "Rob Gronkowski": 97,
+    "Danny Amendola": 83,
+    "James White": 85,
+    "Devin McCourty": 91
+   }
+  },
+  {
+   "id": "fifty_four",
+   "title": "54-51",
+   "blurb": "The highest-scoring Monday night ever is not over. Los Angeles needs a touchdown.",
+   "season": 2018,
+   "week": 11,
+   "away": "kc",
+   "home": "lar",
+   "user": "lar",
+   "drive": {
+    "team": "lar",
+    "period": 4,
+    "clock": "2:50"
+   },
+   "rating": {
+    "kc": 94,
+    "lar": 95
+   },
+   "stars": {
+    "Jared Goff": 89,
+    "Todd Gurley": 96,
+    "Brandin Cooks": 90,
+    "Robert Woods": 89,
+    "Gerald Everett": 78,
+    "Aaron Donald": 99,
+    "Patrick Mahomes": 97,
+    "Tyreek Hill": 96,
+    "Travis Kelce": 96,
+    "Chris Jones": 93,
+    "Justin Houston": 90
+   }
+  },
+  {
+   "id": "miami_miracle",
+   "title": "Miami Miracle",
+   "blurb": "Seven seconds, 69 yards, and nobody expects it.",
+   "season": 2018,
+   "week": 14,
+   "away": "ne",
+   "home": "mia",
+   "user": "mia",
+   "drive": {
+    "team": "mia",
+    "period": 4,
+    "clock": "0:07"
+   },
+   "rating": {
+    "ne": 92,
+    "mia": 80
+   },
+   "stars": {
+    "Ryan Tannehill": 80,
+    "Kenyan Drake": 83,
+    "Kenny Stills": 82,
+    "DeVante Parker": 80,
+    "Xavien Howard": 91,
+    "Tom Brady": 94,
+    "Rob Gronkowski": 89,
+    "Julian Edelman": 88,
+    "Josh Gordon": 86,
+    "Stephon Gilmore": 95
+   }
+  },
+  {
+   "id": "no_call",
+   "title": "The No-Call",
+   "blurb": "The flag never came. Los Angeles still has to drive for the tie.",
+   "season": 2018,
+   "week": 20,
+   "away": "lar",
+   "home": "no",
+   "user": "lar",
+   "drive": {
+    "team": "lar",
+    "period": 4,
+    "clock": "1:41"
+   },
+   "rating": {
+    "lar": 93,
+    "no": 95
+   },
+   "stars": {
+    "Jared Goff": 88,
+    "Todd Gurley": 91,
+    "C.J. Anderson": 83,
+    "Brandin Cooks": 89,
+    "Robert Woods": 89,
+    "Aaron Donald": 99,
+    "Greg Zuerlein": 91,
+    "Drew Brees": 96,
+    "Michael Thomas": 97,
+    "Alvin Kamara": 95,
+    "Cameron Jordan": 94,
+    "Marshon Lattimore": 90
+   }
+  },
+  {
+   "id": "arrowhead_2018",
+   "title": "Cold Night at Arrowhead",
+   "blurb": "The lead has changed hands again. Under two minutes left in the conference title game.",
+   "season": 2018,
+   "week": 20,
+   "away": "ne",
+   "home": "kc",
+   "user": "ne",
+   "drive": {
+    "team": "ne",
+    "period": 4,
+    "clock": "2:03"
+   },
+   "rating": {
+    "ne": 92,
+    "kc": 94
+   },
+   "stars": {
+    "Tom Brady": 94,
+    "Julian Edelman": 90,
+    "Rob Gronkowski": 89,
+    "Sony Michel": 84,
+    "James White": 85,
+    "Stephon Gilmore": 95,
+    "Patrick Mahomes": 98,
+    "Travis Kelce": 97,
+    "Tyreek Hill": 96,
+    "Chris Jones": 94,
+    "Dee Ford": 90
+   }
+  },
+  {
+   "id": "wasp",
+   "title": "Third and 15",
+   "blurb": "Kansas City trails by ten in the fourth quarter of the Super Bowl.",
+   "season": 2019,
+   "week": 21,
+   "away": "sf",
+   "home": "kc",
+   "user": "kc",
+   "drive": {
+    "team": "kc",
+    "period": 4,
+    "clock": "8:55"
+   },
+   "rating": {
+    "sf": 94,
+    "kc": 95
+   },
+   "stars": {
+    "Patrick Mahomes": 97,
+    "Tyreek Hill": 96,
+    "Travis Kelce": 97,
+    "Damien Williams": 84,
+    "Sammy Watkins": 85,
+    "Chris Jones": 95,
+    "Tyrann Mathieu": 92,
+    "Jimmy Garoppolo": 87,
+    "George Kittle": 98,
+    "Deebo Samuel": 87,
+    "Raheem Mostert": 86,
+    "Nick Bosa": 94,
+    "DeForest Buckner": 92,
+    "Richard Sherman": 93
+   }
+  },
+  {
+   "id": "thirteen_seconds",
+   "title": "13 Seconds",
+   "blurb": "Down three. Thirteen seconds. That is plenty.",
+   "season": 2021,
+   "week": 20,
+   "away": "buf",
+   "home": "kc",
+   "user": "kc",
+   "drive": {
+    "team": "kc",
+    "period": 4,
+    "clock": "0:13"
+   },
+   "rating": {
+    "buf": 95,
+    "kc": 95
+   },
+   "stars": {
+    "Patrick Mahomes": 97,
+    "Travis Kelce": 97,
+    "Tyreek Hill": 97,
+    "Harrison Butker": 90,
+    "Chris Jones": 95,
+    "Josh Allen": 97,
+    "Stefon Diggs": 93,
+    "Gabe Davis": 84,
+    "Jordan Poyer": 92,
+    "Micah Hyde": 91
+   }
+  },
+  {
+   "id": "kupp_tampa",
+   "title": "Do Not Blitz",
+   "blurb": "A 27-3 lead is gone. Los Angeles has 42 seconds to avoid overtime.",
+   "season": 2021,
+   "week": 20,
+   "away": "lar",
+   "home": "tb",
+   "user": "lar",
+   "drive": {
+    "team": "lar",
+    "period": 4,
+    "clock": "0:42"
+   },
+   "rating": {
+    "lar": 94,
+    "tb": 95
+   },
+   "stars": {
+    "Matthew Stafford": 92,
+    "Cooper Kupp": 99,
+    "Odell Beckham": 85,
+    "Aaron Donald": 99,
+    "Von Miller": 90,
+    "Jalen Ramsey": 97,
+    "Tom Brady": 97,
+    "Mike Evans": 93,
+    "Rob Gronkowski": 89,
+    "Leonard Fournette": 87,
+    "Devin White": 88
+   }
+  },
+  {
+   "id": "kupp_ring",
+   "title": "One Drive for the Ring",
+   "blurb": "Los Angeles trails by four and has lost its second-best receiver.",
+   "season": 2021,
+   "week": 22,
+   "away": "lar",
+   "home": "cin",
+   "user": "lar",
+   "drive": {
+    "team": "lar",
+    "period": 4,
+    "clock": "6:20"
+   },
+   "rating": {
+    "lar": 94,
+    "cin": 91
+   },
+   "stars": {
+    "Matthew Stafford": 92,
+    "Cooper Kupp": 99,
+    "Aaron Donald": 99,
+    "Von Miller": 91,
+    "Jalen Ramsey": 96,
+    "Joe Burrow": 94,
+    "Ja'Marr Chase": 94,
+    "Tee Higgins": 88,
+    "Joe Mixon": 90,
+    "Trey Hendrickson": 91,
+    "Jessie Bates": 88
+   }
+  },
+  {
+   "id": "jacksonville_27",
+   "title": "Down 27",
+   "blurb": "Four interceptions in one half, a 27-point hole, and one touchdown before the break.",
+   "season": 2022,
+   "week": 19,
+   "away": "lac",
+   "home": "jax",
+   "user": "jax",
+   "drive": {
+    "team": "jax",
+    "period": 3,
+    "clock": "15:00"
+   },
+   "rating": {
+    "lac": 90,
+    "jax": 85
+   },
+   "stars": {
+    "Trevor Lawrence": 87,
+    "Travis Etienne": 86,
+    "Christian Kirk": 84,
+    "Zay Jones": 81,
+    "Evan Engram": 83,
+    "Justin Herbert": 92,
+    "Austin Ekeler": 91,
+    "Keenan Allen": 90,
+    "Joey Bosa": 92,
+    "Khalil Mack": 91,
+    "Derwin James": 95
+   }
+  },
+  {
+   "id": "vikings_33",
+   "title": "Down 33",
+   "blurb": "No team has ever come back from 33 points behind.",
+   "season": 2022,
+   "week": 15,
+   "away": "ind",
+   "home": "min",
+   "user": "min",
+   "drive": {
+    "team": "min",
+    "period": 3,
+    "clock": "15:00"
+   },
+   "rating": {
+    "ind": 78,
+    "min": 90
+   },
+   "stars": {
+    "Kirk Cousins": 87,
+    "Justin Jefferson": 98,
+    "Dalvin Cook": 89,
+    "K.J. Osborn": 80,
+    "Adam Thielen": 83,
+    "T.J. Hockenson": 87,
+    "Za'Darius Smith": 89,
+    "Matt Ryan": 78,
+    "Jonathan Taylor": 90,
+    "Michael Pittman": 84,
+    "DeForest Buckner": 91
+   }
+  },
+  {
+   "id": "hurts_mahomes",
+   "title": "Tied at 35",
+   "blurb": "Five minutes left, tied at 35, and Kansas City can end it with one long drive.",
+   "season": 2022,
+   "week": 22,
+   "away": "kc",
+   "home": "phi",
+   "user": "kc",
+   "drive": {
+    "team": "kc",
+    "period": 4,
+    "clock": "5:20"
+   },
+   "rating": {
+    "kc": 95,
+    "phi": 96
+   },
+   "stars": {
+    "Patrick Mahomes": 99,
+    "Travis Kelce": 98,
+    "Isiah Pacheco": 82,
+    "JuJu Smith-Schuster": 83,
+    "Chris Jones": 97,
+    "Jalen Hurts": 94,
+    "A.J. Brown": 95,
+    "DeVonta Smith": 91,
+    "Haason Reddick": 93,
+    "Darius Slay": 92,
+    "Fletcher Cox": 87
+   }
+  },
+  {
+   "id": "vegas_overtime",
+   "title": "Overtime in Las Vegas",
+   "blurb": "San Francisco kicked a field goal. A touchdown wins the Super Bowl.",
+   "season": 2023,
+   "week": 22,
+   "away": "sf",
+   "home": "kc",
+   "user": "kc",
+   "drive": {
+    "team": "kc",
+    "period": 5,
+    "clock": "8:00"
+   },
+   "rating": {
+    "sf": 96,
+    "kc": 94
+   },
+   "stars": {
+    "Patrick Mahomes": 97,
+    "Travis Kelce": 93,
+    "Rashee Rice": 83,
+    "Isiah Pacheco": 85,
+    "Chris Jones": 97,
+    "Trent McDuffie": 92,
+    "Brock Purdy": 90,
+    "Christian McCaffrey": 98,
+    "George Kittle": 95,
+    "Deebo Samuel": 91,
+    "Brandon Aiyuk": 91,
+    "Nick Bosa": 94,
+    "Fred Warner": 98
+   }
+  },
+  {
+   "id": "washington_hail_mary",
+   "title": "Hail Mary in Maryland",
+   "blurb": "A rookie quarterback, a deficit of three, and time for a couple of snaps.",
+   "season": 2024,
+   "week": 8,
+   "away": "chi",
+   "home": "was",
+   "user": "was",
+   "drive": {
+    "team": "was",
+    "period": 4,
+    "clock": "0:22"
+   },
+   "rating": {
+    "chi": 82,
+    "was": 86
+   },
+   "stars": {
+    "Jayden Daniels": 88,
+    "Terry McLaurin": 90,
+    "Noah Brown": 77,
+    "Zach Ertz": 82,
+    "Austin Ekeler": 80,
+    "Bobby Wagner": 87,
+    "Caleb Williams": 80,
+    "DJ Moore": 86,
+    "Cole Kmet": 81,
+    "D'Andre Swift": 82,
+    "Jaylon Johnson": 90
+   }
+  }
+ ]
+}

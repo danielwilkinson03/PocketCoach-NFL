@@ -1,0 +1,65 @@
+{
+ "_note": "Real names of the NFL's awards, by the game's award id (hand-kept in build_history.py). Swap these for fictional names if licensing requires it; the game falls back to generic names for any award missing here.",
+ "awards": [
+  {
+   "id": "MVP",
+   "name": "AP Most Valuable Player",
+   "short": "MVP",
+   "blurb": "The league's most valuable player"
+  },
+  {
+   "id": "OPOY",
+   "name": "AP Offensive Player of the Year",
+   "short": "OPOY",
+   "blurb": "Best season by an offensive player"
+  },
+  {
+   "id": "DPOY",
+   "name": "AP Defensive Player of the Year",
+   "short": "DPOY",
+   "blurb": "Best season by a defensive player"
+  },
+  {
+   "id": "OROY",
+   "name": "AP Offensive Rookie of the Year",
+   "short": "OROY",
+   "blurb": "Best offensive rookie"
+  },
+  {
+   "id": "DROY",
+   "name": "AP Defensive Rookie of the Year",
+   "short": "DROY",
+   "blurb": "Best defensive rookie"
+  },
+  {
+   "id": "COMEBACK",
+   "name": "AP Comeback Player of the Year",
+   "short": "CPOY",
+   "blurb": "Best return from injury or a lost season"
+  },
+  {
+   "id": "PROTECTOR",
+   "name": "Protector of the Year",
+   "short": "Protector",
+   "blurb": "Best offensive lineman"
+  },
+  {
+   "id": "COACH",
+   "name": "AP Coach of the Year",
+   "short": "COTY",
+   "blurb": "Best head coach"
+  },
+  {
+   "id": "ASSISTANT",
+   "name": "AP Assistant Coach of the Year",
+   "short": "ACOTY",
+   "blurb": "Best coordinator or assistant"
+  },
+  {
+   "id": "SB_MVP",
+   "name": "Super Bowl MVP",
+   "short": "SB MVP",
+   "blurb": "Best player in the Super Bowl"
+  }
+ ]
+}

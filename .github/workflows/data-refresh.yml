@@ -1,0 +1,38 @@
+name: Refresh real-world data
+
+# Push any commit to a branch named data-refresh/<anything> to rebuild the data pack from the newest free nflverse
+# data. The rebuilt pack is committed back to that same branch for review. The raw download is not kept.
+# Club ratings, rosters and careers change with real life, so run the engine tests on the result before merging.
+on:
+  push:
+    branches: ["data-refresh/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: "!contains(github.event.head_commit.message, '[data pack]')"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy
+      - name: Download the nflverse snapshot
+        run: python3 tools/datapack/fetch_nflverse.py "$RUNNER_TEMP/raw"
+      - name: Build the data pack
+        run: |
+          python3 tools/datapack/build_datapack.py "$RUNNER_TEMP/raw"
+          python3 tools/datapack/build_history.py "$RUNNER_TEMP/raw"
+          python3 tools/datapack/build_historic.py "$RUNNER_TEMP/raw"
+      - name: Commit the pack
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add engine/src/main/resources/datapack
+          git diff --cached --quiet && { echo "Nothing changed"; exit 0; }
+          git commit -m "Refresh NFL data [data pack]"
+          git push
