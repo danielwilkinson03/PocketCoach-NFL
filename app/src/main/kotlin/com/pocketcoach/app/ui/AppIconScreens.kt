@@ -78,7 +78,7 @@ fun AppIconRow(vm: AppViewModel, back: Screen = Screen.Title) {
     val team = vm.pack.teams.firstOrNull { it.id == vm.prefs.iconTeam }
     PcCard(Modifier.fillMaxWidth(), onClick = { vm.go(Screen.AppIcon(back)) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            HeadsetIcon(team?.let { TeamTheme.of(it) } ?: TeamTheme.DEFAULT_MENU.colors, 40.dp)
+            HeadsetIcon(team?.let { TeamTheme.of(it) } ?: TeamTheme.DEFAULT_ICON, 40.dp)
             HGap(12.dp)
             Column(Modifier.weight(1f)) {
                 Text("App icon", style = FoType.bodyStrong)
@@ -113,11 +113,11 @@ fun AppIconScreen(vm: AppViewModel, back: Screen) {
             Gap(10.dp)
             PcCard(Modifier.fillMaxWidth(), highlight = picked == null, onClick = { choose(null) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    HeadsetIcon(TeamTheme.DEFAULT_MENU.colors, 40.dp)
+                    HeadsetIcon(TeamTheme.DEFAULT_ICON, 40.dp)
                     HGap(12.dp)
                     Column(Modifier.weight(1f)) {
                         Text("Default", style = FoType.bodyStrong)
-                        Text(TeamTheme.DEFAULT_MENU.label, style = FoType.small)
+                        Text(TeamTheme.DEFAULT_ICON_LABEL, style = FoType.small)
                     }
                 }
             }

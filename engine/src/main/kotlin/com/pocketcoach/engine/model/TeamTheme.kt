@@ -40,6 +40,16 @@ enum class MenuLook(val label: String, val colors: ThemeColors) {
 object TeamTheme {
     val DEFAULT_MENU = MenuLook.PLAYOFF
 
+    /**
+     * The app icon when no club is picked: a metallic blue headset on black (Daniel, Dec 2026), so it can't be
+     * mistaken for PocketCoach CFB's gold one. Only the icon: the menus keep [DEFAULT_MENU].
+     */
+    val DEFAULT_ICON = ThemeColors(
+        bar = 0x000000, accent = 0x3D80F5, fill = 0x2F74F2, onFill = 0xFFFFFF,
+        sheen = listOf(0x1B4FC4, 0x2F74F2, 0xB9D6FF, 0x3D80F5, 0x1B4FC4),
+    )
+    const val DEFAULT_ICON_LABEL = "Blue headset"
+
     /** The graphite screen background the accent must read on (Fo.Navy in the app, before any tint). */
     const val GRAPHITE = 0x111316
     private const val WHITE = 0xFFFFFF
