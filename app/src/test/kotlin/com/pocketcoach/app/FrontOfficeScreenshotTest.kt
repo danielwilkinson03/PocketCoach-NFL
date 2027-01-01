@@ -336,7 +336,7 @@ class FrontOfficeScreenshotTest {
         paparazzi.snapshot {
             Studio(career()) {
                 FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    HeadsetIcon(TeamTheme.DEFAULT_MENU.colors, 64.dp)
+                    HeadsetIcon(TeamTheme.DEFAULT_ICON, 64.dp)
                     teams.forEach { HeadsetIcon(TeamTheme.of(it), 64.dp) }
                 }
             }
@@ -354,7 +354,7 @@ class FrontOfficeScreenshotTest {
                         com.pocketcoach.app.ui.FoTopBar(title = "Exhibition", subtitle = "Pick any two teams", onBack = {}, action = "Kick off", onAction = {})
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             com.pocketcoach.app.ui.BigButton("Start career", Modifier.fillMaxWidth(), gold = true) {}
-                            HeadsetIcon(TeamTheme.DEFAULT_MENU.colors, 120.dp)
+                            HeadsetIcon(TeamTheme.DEFAULT_ICON, 120.dp)
                         }
                     }
                 }
